@@ -2250,6 +2250,9 @@ iframe.preview-media {
   opacity: 1;
   transform: none;
 }
+.reveal.is-instant {
+  transition: none;
+}
 
 /* --- collapsible fold (Collapsible.tsx) --- */
 .fold {
@@ -5598,3 +5601,13 @@ dialog.sheet.is-in::backdrop {
     animation-duration: 2s;
   }
 }
+
+/* Notification switches in Settings: label left, the app's on/off switch right. */
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 44px;
+}
+.switch-row .schedule-switch:disabled { opacity: 0.6; cursor: default; }

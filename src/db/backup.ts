@@ -9,10 +9,11 @@ import {
 } from '../domain/backup'
 import type { VehicleDocument } from '../types'
 import { CALENDAR_FEED_KEY } from './calendarFeed'
+import { PUSH_KEY } from './push'
 
 /** appMeta records that belong to THIS device: never exported, and a restore
  * keeps the device's current copy instead of wiping or replacing it. */
-const DEVICE_ONLY_META_KEYS = [CALENDAR_FEED_KEY]
+const DEVICE_ONLY_META_KEYS = [CALENDAR_FEED_KEY, PUSH_KEY]
 
 // The impure half of Milestone 8: reads every table, turns document blobs into
 // base64 for a single portable JSON file, and restores that file by wiping the
@@ -184,18 +185,11 @@ export async function importGarage(backup: BackupFile): Promise<void> {
 
 // --- browser file I/O (no-ops in the pure test env, exercised in the browser) --
 
-/** Trigger a download of the JSON as a file. */
-export function downloadBackup(json: string, filename: string): void {
-  const blob = new Blob([json], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.rel = 'noopener'
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 0)
+import { saveFile } from '../components/saveFile'
+
+/** Save the JSON as a file. False when the user cancels the share sheet. */
+export function downloadBackup(json: string, filename: string): Promise<boolean> {
+  return saveFile(new Blob([json], { type: 'application/json' }), filename)
 }
 
 /** Read a picked file and JSON.parse it. Throws on unreadable/invalid JSON —
