@@ -139,7 +139,7 @@ html {
 body {
   min-height: 100dvh;
   font-family: var(--font-sans);
-  background: var(--bg);
+  background: var(--frame);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -153,6 +153,7 @@ body {
 
 /* ---------- App shell ---------- */
 .app-shell {
+  background: var(--bg); /* body is navy (pull-down area); the app paints its own canvas */
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
