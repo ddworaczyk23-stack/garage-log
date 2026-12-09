@@ -49,6 +49,61 @@ function useHashRoute(): string {
   return hash.replace(/^#/, '') || '/'
 }
 
+// Pull down at the top of the page to reload. Phones installed to the home
+// screen have no built-in refresh, so this adds one.
+const PULL_TO_REFRESH_PX = 80
+
+function PullToRefresh() {
+  const [pull, setPull] = useState(0)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    let startY: number | null = null
+    let dist = 0
+    const onStart = (e: TouchEvent) => {
+      startY = window.scrollY <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null
+      dist = 0
+    }
+    const onMove = (e: TouchEvent) => {
+      if (startY === null) return
+      dist = Math.max(0, e.touches[0].clientY - startY)
+      setPull(dist)
+    }
+    const onEnd = () => {
+      if (startY !== null && dist >= PULL_TO_REFRESH_PX) {
+        setBusy(true)
+        setTimeout(() => window.location.reload(), 400)
+      } else {
+        setPull(0)
+      }
+      startY = null
+    }
+    window.addEventListener('touchstart', onStart, { passive: true })
+    window.addEventListener('touchmove', onMove, { passive: true })
+    window.addEventListener('touchend', onEnd)
+    window.addEventListener('touchcancel', onEnd)
+    return () => {
+      window.removeEventListener('touchstart', onStart)
+      window.removeEventListener('touchmove', onMove)
+      window.removeEventListener('touchend', onEnd)
+      window.removeEventListener('touchcancel', onEnd)
+    }
+  }, [])
+  const show = busy || pull > 20
+  return (
+    <div
+      class={`ptr${show ? ' show' : ''}${busy ? ' spin' : ''}`}
+      role="status"
+      aria-label={busy ? 'Refreshing' : undefined}
+      style={busy ? undefined : { transform: `rotate(${Math.min(pull, 120) * 3}deg)` }}
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+        <path d="M20 12a8 8 0 1 1-2.6-5.9" />
+        <path d="M20 4v5h-5" />
+      </svg>
+    </div>
+  )
+}
+
 export function App() {
   const route = useHashRoute()
 
@@ -80,6 +135,7 @@ export function App() {
 
   return (
     <div class="app-shell">
+      <PullToRefresh />
       <header class="app-header">
         <svg class="app-mark" viewBox="0 0 22 22" aria-hidden="true">
           <circle cx="11" cy="11" r="9" fill="none" stroke="currentColor" stroke-width="2.6" />
