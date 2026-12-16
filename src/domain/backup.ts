@@ -155,3 +155,26 @@ export function summarizeBackup(backup: BackupFile): { label: string; count: num
 export function backupFilename(date: Date): string {
   return `garage-log-backup-${date.toISOString().slice(0, 10)}.json`
 }
+
+/** Days of no backup before the home screen nudges. */
+export const BACKUP_STALE_DAYS = 30
+
+/** Filename for the automatic copy of current data saved just before a restore. */
+export function preRestoreFilename(date: Date): string {
+  return `garage-log-before-restore-${date.toISOString().slice(0, 10)}.json`
+}
+
+/**
+ * How out of date the last backup is: `never` (no backup recorded), `stale`
+ * (older than BACKUP_STALE_DAYS) or `fresh`. `days` is whole days since the
+ * backup (null for never or an unreadable date, which counts as never).
+ */
+export function backupStatus(
+  lastBackupAt: string | null | undefined,
+  now: Date,
+): { state: 'never' | 'stale' | 'fresh'; days: number | null } {
+  const t = lastBackupAt ? Date.parse(lastBackupAt) : NaN
+  if (Number.isNaN(t)) return { state: 'never', days: null }
+  const days = Math.max(0, Math.floor((now.getTime() - t) / 86_400_000))
+  return { state: days >= BACKUP_STALE_DAYS ? 'stale' : 'fresh', days }
+}

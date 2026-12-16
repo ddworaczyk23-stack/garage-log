@@ -7,7 +7,7 @@ import {
   readBackupFile,
   serializeBackupToJson,
 } from '../db/backup'
-import { backupFilename, summarizeBackup, validateBackup, type BackupFile } from '../domain/backup'
+import { backupFilename, preRestoreFilename, summarizeBackup, validateBackup, type BackupFile } from '../domain/backup'
 import { formatShortDate, localDateISO } from '../domain/format'
 import { useQuery } from '../db/useQuery'
 import { ConfirmButton, PageHeader } from '../components/ui'
@@ -78,6 +78,17 @@ export function Backup() {
     setRestoring(true)
     setRestoreNotice(null)
     try {
+      // Safety net: save a copy of what's on this device first, so a restore of
+      // the wrong file is never the end of the road. If the save is cancelled
+      // or fails, nothing is replaced.
+      const snapshot = await exportGarage()
+      if (!(await downloadBackup(serializeBackupToJson(snapshot), preRestoreFilename(new Date())))) {
+        setRestoreNotice({
+          kind: 'error',
+          text: 'Restore cancelled: your current data wasn’t saved first, so nothing was changed.',
+        })
+        return
+      }
       await importGarage(pending)
       setRestoreNotice({
         kind: 'success',
@@ -127,7 +138,7 @@ export function Backup() {
         <section class="card box">
           <div class="box-head"><h3>Restore</h3></div>
           <div class="box-body">
-          <p class="muted small">Replaces <strong>all data on this device</strong>.</p>
+          <p class="muted small">Replaces <strong>all data on this device</strong>. A copy of your current data is saved first.</p>
 
           <div class="admin-field">
             <span class="muted small">Backup file (.json)</span>

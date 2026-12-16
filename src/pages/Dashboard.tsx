@@ -14,6 +14,8 @@ import {
   RULER_ZONES,
   type VerdictBand,
 } from '../domain/verdict'
+import { backupStatus } from '../domain/backup'
+import { db } from '../db/db'
 import { vehicleBody, vehicleLabel } from '../domain/vehicle'
 import { visitBundle } from '../domain/bundles'
 import { PageHeader, Skel } from '../components/ui'
@@ -32,6 +34,14 @@ import type { Vehicle } from '../types'
 // (db/summary); this page only re-narrates the engine, it never re-decides.
 export function Dashboard() {
   const summary = useQuery(getGarageSummary, [], 'garage-summary')
+  const lastBackup = useQuery(
+    async () => {
+      const r = await db.appMeta.get('lastBackupAt')
+      return { at: typeof r?.value === 'string' ? r.value : null }
+    },
+    [],
+    'last-backup',
+  )
 
   if (!summary) {
     return (
@@ -89,6 +99,8 @@ export function Dashboard() {
       >
         <QuickActions vehicles={summary.vehicles.map((s) => s.vehicle)} />
       </PageHeader>
+
+      {lastBackup && hasHistory && <BackupNudge at={lastBackup.at} />}
 
       {/* Stacks on mobile; a 2-up board on desktop (see .gb-today-grid, R2). */}
       <div class="gb-today-grid">
@@ -318,5 +330,17 @@ function GaugeIcon() {
       <path d="M12 16l4-5" />
       <circle cx="12" cy="16" r="1.2" fill="currentColor" />
     </svg>
+  )
+}
+
+// One quiet line when the garage has no recent backup. Everything lives on this
+// phone, so this is the only protection against a lost or wiped device.
+function BackupNudge({ at }: { at: string | null }) {
+  const { state, days } = backupStatus(at, new Date())
+  if (state === 'fresh') return null
+  return (
+    <a class="fr-note" href="#/backup" role="status">
+      {state === 'never' ? 'No backup yet.' : `Last backup ${days} days ago.`} Tap to back up your garage.
+    </a>
   )
 }
