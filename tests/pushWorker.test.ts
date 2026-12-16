@@ -206,6 +206,38 @@ describe('due-date alerts', () => {
     expect(await sendDueAlerts(store, ok.send, MORNING + 3_600_000)).toBe(1)
   })
 
+  it('replacing alerts is all or nothing', async () => {
+    const { store, send } = await setup()
+    await put(store, send, [alert('a', '2026-11-19')])
+    // A duplicate key makes the insert fail part-way: the old list must survive.
+    await expect(
+      store.replaceAlerts(ID, [alert('x', '2026-11-19'), alert('x', '2026-11-19')]),
+    ).rejects.toThrow()
+    expect(await sendDueAlerts(store, send, MORNING)).toBe(1)
+  })
+
+  it('ignores a repeated alert key instead of failing the upload', () => {
+    expect(cleanAlerts([alert('a', '2026-11-19'), alert('a', '2026-11-20')])).toHaveLength(1)
+  })
+
+  it('never sends the same alert twice, and releases it when the push fails', async () => {
+    const { store, send, calls } = await setup()
+    await put(store, send, [alert('a', '2026-11-19')])
+    // The claim is recorded before the send, so a slow second run can't double-send.
+    let during = -1
+    const spy: Sender = async (sub, m) => {
+      during = (await store.dueAlerts('2026-11-01', '2026-12-01')).length
+      return send(sub, m)
+    }
+    expect(await sendDueAlerts(store, spy, MORNING)).toBe(1)
+    expect(during).toBe(0)
+    // A non-2xx answer (push service down) releases the claim for the next run.
+    await put(store, send, [alert('b', '2026-11-19')])
+    expect(await sendDueAlerts(store, fakeSender(503).send, MORNING)).toBe(0)
+    expect(await sendDueAlerts(store, send, MORNING + 3_600_000)).toBe(1)
+    expect(calls.map((c) => c.title)).toEqual(['T a', 'T b'])
+  })
+
   it('forgets a phone that dropped its subscription', async () => {
     const { store, send } = await setup()
     await put(store, send, [alert('a', '2026-11-19')])

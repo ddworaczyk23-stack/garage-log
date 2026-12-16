@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import { alertPrefs, disablePush, currentPushSupport, enablePush, getPushState, sendTestPush, setAlertPref } from '../db/push'
-import type { AlertPrefs } from '../domain/push'
+import { syncLine, type AlertPrefs } from '../domain/push'
 import { useQuery } from '../db/useQuery'
 import { ConfirmButton } from './ui'
 
@@ -62,6 +62,14 @@ export function NotificationsCard() {
         {support === 'ready' && state && (
           <>
             <p class="muted small">On for this phone. Sent at 9am Eastern.</p>
+            {(() => {
+              const line = syncLine(state, new Date())
+              return line && (
+                <p class={`small ${line.isError ? 'notice notice-error' : 'muted'}`} role={line.isError ? 'alert' : undefined}>
+                  {line.text}
+                </p>
+              )
+            })()}
             {ALERT_SWITCHES.map(([kind, label]) => {
               const on = alertPrefs(state)[kind]
               return (

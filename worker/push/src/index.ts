@@ -45,6 +45,8 @@ export interface SubStore {
   /** Unsent alerts dated in [from, to], oldest first, with their subscriptions. */
   dueAlerts(from: string, to: string): Promise<DueAlert[]>
   markSent(subId: string, key: string): Promise<void>
+  /** Undo markSent, when the push didn't go out after all. */
+  markUnsent(subId: string, key: string): Promise<void>
   /** Drop alerts dated before `date`. */
   pruneAlerts(date: string): Promise<void>
   get(id: string): Promise<SubRecord | null>
@@ -64,6 +66,8 @@ interface D1Statement {
 }
 export interface D1Like {
   prepare(sql: string): D1Statement
+  /** Runs the statements in order as ONE transaction: all apply, or none do. */
+  batch(statements: D1Statement[]): Promise<unknown>
 }
 
 export interface Env {
@@ -117,13 +121,16 @@ export function d1Store(db: D1Like): SubStore {
         .bind(subId)
         .all<{ key: string; date: string }>()
       const sent = new Set(prior.results.map((r) => `${r.key}|${r.date}`))
-      await db.prepare('DELETE FROM alerts WHERE sub_id = ?').bind(subId).run()
-      for (const a of alerts) {
-        await db
-          .prepare('INSERT INTO alerts (sub_id, key, date, title, body, hash, sent) VALUES (?, ?, ?, ?, ?, ?, ?)')
-          .bind(subId, a.key, a.date, a.title, a.body, a.hash, sent.has(`${a.key}|${a.date}`) ? 1 : 0)
-          .run()
-      }
+      // One transaction: a failure part-way leaves the old list untouched
+      // instead of a device with half (or none) of its alerts.
+      await db.batch([
+        db.prepare('DELETE FROM alerts WHERE sub_id = ?').bind(subId),
+        ...alerts.map((a) =>
+          db
+            .prepare('INSERT INTO alerts (sub_id, key, date, title, body, hash, sent) VALUES (?, ?, ?, ?, ?, ?, ?)')
+            .bind(subId, a.key, a.date, a.title, a.body, a.hash, sent.has(`${a.key}|${a.date}`) ? 1 : 0),
+        ),
+      ])
     },
     async dueAlerts(from, to) {
       const rows = await db
@@ -149,6 +156,9 @@ export function d1Store(db: D1Like): SubStore {
     },
     async markSent(subId, key) {
       await db.prepare('UPDATE alerts SET sent = 1 WHERE sub_id = ? AND key = ?').bind(subId, key).run()
+    },
+    async markUnsent(subId, key) {
+      await db.prepare('UPDATE alerts SET sent = 0 WHERE sub_id = ? AND key = ?').bind(subId, key).run()
     },
     async pruneAlerts(date) {
       await db.prepare('DELETE FROM alerts WHERE date < ?').bind(date).run()
@@ -227,10 +237,13 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 export function cleanAlerts(raw: unknown): AlertInput[] | null {
   if (!Array.isArray(raw) || raw.length > MAX_ALERTS) return null
   const out: AlertInput[] = []
+  const seen = new Set<string>()
   for (const a of raw) {
     if (!a || typeof a !== 'object') return null
     const { key, date, title, body, hash } = a as Record<string, unknown>
     if (typeof key !== 'string' || !key || key.length > 200) return null
+    if (seen.has(key)) continue // keys are unique per device; a repeat would fail the whole replace
+    seen.add(key)
     if (typeof date !== 'string' || !DATE.test(date)) return null
     if (typeof title !== 'string' || typeof body !== 'string') return null
     if (hash !== undefined && typeof hash !== 'string') return null
@@ -292,21 +305,27 @@ export async function sendDueAlerts(store: SubStore, send: Sender, now = Date.no
     const n = perSub.get(a.subId) ?? 0
     if (n >= MAX_PER_RUN) continue
     perSub.set(a.subId, n + 1)
+    // Claim the alert BEFORE sending: if the write that records it failed after a
+    // successful send, the next hourly run would send it a second time. A crash
+    // between claim and send costs one missed notification instead.
+    await store.markSent(a.subId, a.key)
     let status: number
     try {
       status = await send(a.sub, { title: a.title, body: a.body, url: `./${a.hash}` })
     } catch (err) {
       // One device's failure (bad key, network) must not stop the others; the
-      // alert stays unsent and is retried on the next hourly run in the window.
+      // alert is released and retried on the next hourly run in the window.
       console.error('push send failed', a.subId, err)
+      await store.markUnsent(a.subId, a.key)
       continue
     }
     if (status === 404 || status === 410) {
       gone.add(a.subId)
       await store.delete(a.subId)
     } else if (status >= 200 && status < 300) {
-      await store.markSent(a.subId, a.key)
       sent++
+    } else {
+      await store.markUnsent(a.subId, a.key)
     }
   }
   return sent

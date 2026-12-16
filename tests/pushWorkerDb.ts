@@ -12,15 +12,26 @@ const MIGRATIONS = ['0001_init.sql', '0002_alerts.sql'].map((f) =>
 export function pushStore(): SubStore {
   const db = new DatabaseSync(':memory:')
   for (const m of MIGRATIONS) db.exec(m)
+  type Stmt = { bind(...v: unknown[]): Stmt; first<T>(): Promise<T | null>; all<T>(): Promise<{ results: T[] }>; run(): Promise<unknown>; exec(): unknown }
+  const stmt = (sql: string, values: unknown[]): Stmt => ({
+    bind: (...v: unknown[]) => stmt(sql, v),
+    first: async <T,>() => ((db.prepare(sql).get(...(values as never[])) as T | undefined) ?? null),
+    all: async <T,>() => ({ results: db.prepare(sql).all(...(values as never[])) as T[] }),
+    run: async () => db.prepare(sql).run(...(values as never[])),
+    exec: () => db.prepare(sql).run(...(values as never[])),
+  })
   const d1: D1Like = {
-    prepare(sql) {
-      const stmt = (values: unknown[]) => ({
-        bind: (...v: unknown[]) => stmt(v),
-        first: async <T,>() => ((db.prepare(sql).get(...(values as never[])) as T | undefined) ?? null),
-        all: async <T,>() => ({ results: db.prepare(sql).all(...(values as never[])) as T[] }),
-        run: async () => db.prepare(sql).run(...(values as never[])),
-      })
-      return stmt([])
+    prepare: (sql) => stmt(sql, []),
+    // Like D1's batch: one transaction, rolled back if any statement fails.
+    async batch(statements) {
+      db.exec('BEGIN')
+      try {
+        for (const st of statements) (st as unknown as Stmt).exec()
+        db.exec('COMMIT')
+      } catch (err) {
+        db.exec('ROLLBACK')
+        throw err
+      }
     },
   }
   return d1Store(d1)

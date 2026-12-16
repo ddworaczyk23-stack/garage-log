@@ -190,3 +190,28 @@ export function buildUploadAlerts({ items, vehicles, readings, lastBackupAt, pre
     .sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key))
     .slice(0, MAX_UPLOAD_ALERTS)
 }
+
+/** One plain line for Settings about the alert list's last upload. Null when nothing has happened yet. */
+export function syncLine(
+  state: { lastSyncAt?: string; lastError?: string; lastErrorAt?: string },
+  now: Date,
+): { text: string; isError: boolean } | null {
+  const ago = (iso: string) => {
+    const mins = Math.max(0, Math.floor((now.getTime() - Date.parse(iso)) / 60_000))
+    if (mins < 1) return 'just now'
+    if (mins < 60) return `${mins} min ago`
+    const hours = Math.floor(mins / 60)
+    if (hours < 24) return `${hours} hr ago`
+    const days = Math.floor(hours / 24)
+    return days === 1 ? '1 day ago' : `${days} days ago`
+  }
+  if (state.lastError) {
+    const when = state.lastErrorAt && !Number.isNaN(Date.parse(state.lastErrorAt)) ? ` (${ago(state.lastErrorAt)})` : ''
+    const ok = state.lastSyncAt ? ` Last worked ${ago(state.lastSyncAt)}.` : ''
+    return { text: `Alerts did not sync${when}: ${state.lastError}${ok}`, isError: true }
+  }
+  if (state.lastSyncAt && !Number.isNaN(Date.parse(state.lastSyncAt))) {
+    return { text: `Alerts last synced ${ago(state.lastSyncAt)}.`, isError: false }
+  }
+  return null
+}
