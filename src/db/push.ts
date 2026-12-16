@@ -35,6 +35,29 @@ export interface PushState {
   lastHash?: string
 }
 
+/** appMeta key of the last upload's outcome. Kept apart from PUSH_KEY on purpose:
+ * startPushSync() watches the push record, so writing the outcome there would
+ * make a failed upload schedule its own retry, forever. Device-only, like PUSH_KEY. */
+export const PUSH_STATUS_KEY = 'pushSyncStatus'
+
+export interface PushSyncStatus {
+  /** ISO time the Worker last accepted this device's alert list. */
+  lastSyncAt?: string
+  /** Plain-language reason the last upload failed; cleared by the next success. */
+  lastError?: string
+  /** ISO time of that failure. */
+  lastErrorAt?: string
+}
+
+export async function getPushSyncStatus(): Promise<PushSyncStatus> {
+  return ((await db.appMeta.get(PUSH_STATUS_KEY))?.value as PushSyncStatus | undefined) ?? {}
+}
+
+async function setSyncStatus(patch: PushSyncStatus): Promise<void> {
+  const prev = await getPushSyncStatus()
+  await db.appMeta.put({ key: PUSH_STATUS_KEY, value: { ...prev, ...patch } })
+}
+
 export function alertPrefs(state: PushState | null): AlertPrefs {
   return { ...DEFAULT_ALERT_PREFS, ...state?.prefs }
 }
@@ -105,7 +128,8 @@ export async function enablePush(): Promise<PushState> {
     throw new Error(`Could not register this phone (${res.status}).`)
   }
   await db.appMeta.put({ key: PUSH_KEY, value: state })
-  // Best effort: the alerts catch up on the next change or app open if this fails.
+  // Best effort: the alerts catch up on the next change or app open if this fails
+  // (the reason is saved on the push record and shown in Settings).
   await pushAlerts(true).catch(() => {})
   return (await getPushState()) ?? state
 }
@@ -135,6 +159,7 @@ export async function disablePush(): Promise<void> {
     if (!res.ok && res.status !== 404) throw new Error(`Could not turn off (${res.status}).`)
   }
   await db.appMeta.delete(PUSH_KEY)
+  await db.appMeta.delete(PUSH_STATUS_KEY)
 }
 
 // Alert uploads run one at a time so a slow upload can't overwrite a newer one
@@ -151,28 +176,42 @@ async function hash(s: string): Promise<string> {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+/** Re-read the record and merge `patch` into it (prefs may have changed mid-upload). */
+async function patchState(patch: Partial<PushState>): Promise<void> {
+  const latest = await getPushState()
+  if (latest) await db.appMeta.put({ key: PUSH_KEY, value: { ...latest, ...patch } })
+}
+
 async function pushAlertsNow(force: boolean): Promise<void> {
   const state = await getPushState()
   if (!state || !baseUrl()) return
-  const asOf = new Date()
-  const backup = (await db.appMeta.get('lastBackupAt'))?.value
-  const alerts = buildUploadAlerts({
-    items: await collectCalendarItems(undefined, asOf),
-    vehicles: await db.vehicles.toArray(),
-    // Mileage logged with a service counts as a reading too (as in the reminder engine).
-    readings: [...(await db.odometerReadings.toArray()), ...(await db.events.toArray())],
-    lastBackupAt: typeof backup === 'string' ? backup : null,
-    prefs: alertPrefs(state),
-    asOf,
-  })
-  const h = await hash(JSON.stringify(alerts))
-  if (!force && h === state.lastHash) return
-  const res = await call('PUT', '/alerts', state, { alerts })
-  if (res.status === 404 || res.status === 410) return // subscription is gone; the next test or enable repairs it
-  if (!res.ok) throw new Error(`Alert upload failed (${res.status})`)
-  // Re-read: the state may have changed (prefs) while the upload was in flight.
-  const latest = await getPushState()
-  if (latest) await db.appMeta.put({ key: PUSH_KEY, value: { ...latest, lastHash: h } })
+  try {
+    const asOf = new Date()
+    const backup = (await db.appMeta.get('lastBackupAt'))?.value
+    const alerts = buildUploadAlerts({
+      items: await collectCalendarItems(undefined, asOf),
+      vehicles: await db.vehicles.toArray(),
+      // Mileage logged with a service counts as a reading too (as in the reminder engine).
+      readings: [...(await db.odometerReadings.toArray()), ...(await db.events.toArray())],
+      lastBackupAt: typeof backup === 'string' ? backup : null,
+      prefs: alertPrefs(state),
+      asOf,
+    })
+    const h = await hash(JSON.stringify(alerts))
+    if (!force && h === state.lastHash) return
+    const res = await call('PUT', '/alerts', state, { alerts })
+    if (res.status === 404 || res.status === 410) {
+      // The server forgot this phone; the next test or "turn on" repairs it.
+      throw new Error('The server no longer has this phone. Turn notifications off and on again.')
+    }
+    if (!res.ok) throw new Error(`The server refused the alert list (${res.status}).`)
+    await patchState({ lastHash: h })
+    await setSyncStatus({ lastSyncAt: new Date().toISOString(), lastError: undefined, lastErrorAt: undefined })
+  } catch (err) {
+    const message = err instanceof TypeError ? 'Could not reach the server.' : err instanceof Error ? err.message : 'Alert upload failed.'
+    await setSyncStatus({ lastError: message, lastErrorAt: new Date().toISOString() }).catch(() => {})
+    throw err
+  }
 }
 
 /** Upload the alert list if it changed. No-op while notifications are off. */
@@ -195,7 +234,8 @@ export async function setAlertPref(kind: keyof AlertPrefs, on: boolean): Promise
  */
 export function startPushSync(): void {
   if (!pushConfigured()) return
-  const quiet = () => pushAlerts().catch(() => {})
+  // The failure is saved on the push record (lastError), where Settings shows it.
+  const quiet = () => pushAlerts().catch((err) => console.warn('[push] alert sync failed', err))
   let timer: ReturnType<typeof setTimeout> | undefined
   let first = true
   liveQuery(async () => {
