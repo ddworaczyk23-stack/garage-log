@@ -33,12 +33,29 @@ export interface PushState {
   prefs?: AlertPrefs
   /** Hash of the last uploaded alert list, to skip identical uploads. */
   lastHash?: string
+}
+
+/** appMeta key of the last upload's outcome. Kept apart from PUSH_KEY on purpose:
+ * startPushSync() watches the push record, so writing the outcome there would
+ * make a failed upload schedule its own retry, forever. Device-only, like PUSH_KEY. */
+export const PUSH_STATUS_KEY = 'pushSyncStatus'
+
+export interface PushSyncStatus {
   /** ISO time the Worker last accepted this device's alert list. */
   lastSyncAt?: string
   /** Plain-language reason the last upload failed; cleared by the next success. */
   lastError?: string
   /** ISO time of that failure. */
   lastErrorAt?: string
+}
+
+export async function getPushSyncStatus(): Promise<PushSyncStatus> {
+  return ((await db.appMeta.get(PUSH_STATUS_KEY))?.value as PushSyncStatus | undefined) ?? {}
+}
+
+async function setSyncStatus(patch: PushSyncStatus): Promise<void> {
+  const prev = await getPushSyncStatus()
+  await db.appMeta.put({ key: PUSH_STATUS_KEY, value: { ...prev, ...patch } })
 }
 
 export function alertPrefs(state: PushState | null): AlertPrefs {
@@ -142,6 +159,7 @@ export async function disablePush(): Promise<void> {
     if (!res.ok && res.status !== 404) throw new Error(`Could not turn off (${res.status}).`)
   }
   await db.appMeta.delete(PUSH_KEY)
+  await db.appMeta.delete(PUSH_STATUS_KEY)
 }
 
 // Alert uploads run one at a time so a slow upload can't overwrite a newer one
@@ -187,10 +205,11 @@ async function pushAlertsNow(force: boolean): Promise<void> {
       throw new Error('The server no longer has this phone. Turn notifications off and on again.')
     }
     if (!res.ok) throw new Error(`The server refused the alert list (${res.status}).`)
-    await patchState({ lastHash: h, lastSyncAt: new Date().toISOString(), lastError: undefined, lastErrorAt: undefined })
+    await patchState({ lastHash: h })
+    await setSyncStatus({ lastSyncAt: new Date().toISOString(), lastError: undefined, lastErrorAt: undefined })
   } catch (err) {
     const message = err instanceof TypeError ? 'Could not reach the server.' : err instanceof Error ? err.message : 'Alert upload failed.'
-    await patchState({ lastError: message, lastErrorAt: new Date().toISOString() }).catch(() => {})
+    await setSyncStatus({ lastError: message, lastErrorAt: new Date().toISOString() }).catch(() => {})
     throw err
   }
 }

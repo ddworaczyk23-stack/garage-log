@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks'
-import { alertPrefs, disablePush, currentPushSupport, enablePush, getPushState, sendTestPush, setAlertPref } from '../db/push'
+import { alertPrefs, disablePush, currentPushSupport, enablePush, getPushState, getPushSyncStatus, sendTestPush, setAlertPref } from '../db/push'
 import { syncLine, type AlertPrefs } from '../domain/push'
 import { useQuery } from '../db/useQuery'
 import { ConfirmButton } from './ui'
@@ -16,6 +16,7 @@ const ALERT_SWITCHES: [keyof AlertPrefs, string][] = [
  * Rendered only when the build has the push Worker configured. */
 export function NotificationsCard() {
   const state = useQuery(async () => (await getPushState()) ?? null)
+  const syncStatus = useQuery(getPushSyncStatus)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState('')
   const support = currentPushSupport()
@@ -63,7 +64,7 @@ export function NotificationsCard() {
           <>
             <p class="muted small">On for this phone. Sent at 9am Eastern.</p>
             {(() => {
-              const line = syncLine(state, new Date())
+              const line = syncLine(syncStatus ?? {}, new Date())
               return line && (
                 <p class={`small ${line.isError ? 'notice notice-error' : 'muted'}`} role={line.isError ? 'alert' : undefined}>
                   {line.text}
