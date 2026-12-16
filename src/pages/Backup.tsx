@@ -31,6 +31,10 @@ export function Backup() {
   const [restoreError, setRestoreError] = useState<string | null>(null)
   const [restoring, setRestoring] = useState(false)
   const [restoreNotice, setRestoreNotice] = useState<Notice>(null)
+  // Web only: a browser can't tell us whether the safety copy was really saved
+  // (the download prompt can be cancelled), so the restore waits for a second,
+  // explicit "I saved it" tap. The store app's share sheet reports cancels itself.
+  const [safetyOffered, setSafetyOffered] = useState(false)
 
   async function onExport() {
     setExporting(true)
@@ -56,6 +60,7 @@ export function Backup() {
     input.value = '' // allow re-picking the same file
     setFileName(file?.name ?? '')
     setPending(null)
+    setSafetyOffered(false)
     setRestoreError(null)
     setRestoreNotice(null)
     if (!file) return
@@ -74,27 +79,44 @@ export function Backup() {
 
   async function onConfirmRestore() {
     if (!pending) return
+    if (!safetyOffered) {
+      setRestoring(true)
+      setRestoreNotice(null)
+      try {
+        const snapshot = await exportGarage()
+        if (!(await downloadBackup(serializeBackupToJson(snapshot), preRestoreFilename(new Date())))) {
+          setRestoreNotice({
+            kind: 'error',
+            text: 'Restore cancelled: your current data wasn’t saved first, so nothing was changed.',
+          })
+          return
+        }
+        if (import.meta.env.MODE !== 'capacitor') {
+          setSafetyOffered(true)
+          setRestoreNotice({
+            kind: 'success',
+            text: 'Your current data was downloaded as a before-restore file. Check that it saved, then tap “I saved it, restore now”.',
+          })
+          return
+        }
+      } catch (e) {
+        setRestoreNotice({ kind: 'error', text: `Couldn’t save a copy first: ${(e as Error).message}. Nothing was changed.` })
+        return
+      } finally {
+        setRestoring(false)
+      }
+    }
     const when = new Date(pending.exportedAt).toLocaleString()
     setRestoring(true)
     setRestoreNotice(null)
     try {
-      // Safety net: save a copy of what's on this device first, so a restore of
-      // the wrong file is never the end of the road. If the save is cancelled
-      // or fails, nothing is replaced.
-      const snapshot = await exportGarage()
-      if (!(await downloadBackup(serializeBackupToJson(snapshot), preRestoreFilename(new Date())))) {
-        setRestoreNotice({
-          kind: 'error',
-          text: 'Restore cancelled: your current data wasn’t saved first, so nothing was changed.',
-        })
-        return
-      }
       await importGarage(pending)
       setRestoreNotice({
         kind: 'success',
         text: `Restore complete — local data replaced with the backup from ${when}.`,
       })
       setPending(null)
+      setSafetyOffered(false)
     } catch (e) {
       setRestoreNotice({
         kind: 'error',
@@ -174,12 +196,12 @@ export function Backup() {
               <div class="form-actions">
                 <ConfirmButton
                   class="btn btn-danger"
-                  label="Replace all data & restore"
-                  confirmLabel={restoring ? 'Restoring…' : 'Yes, replace everything'}
+                  label={safetyOffered ? 'I saved it, restore now' : 'Replace all data & restore'}
+                  confirmLabel={restoring ? 'Restoring…' : safetyOffered ? 'Yes, replace everything now' : 'Yes, save a copy first'}
                   busyLabel="Restoring…"
                   onConfirm={onConfirmRestore}
                 />
-                <button class="btn-link" type="button" onClick={() => setPending(null)} disabled={restoring}>
+                <button class="btn-link" type="button" onClick={() => { setPending(null); setSafetyOffered(false) }} disabled={restoring}>
                   Cancel
                 </button>
               </div>
