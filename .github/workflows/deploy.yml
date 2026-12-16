@@ -26,9 +26,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
       - run: npm ci
+      # Gate: a failing typecheck or test stops the deploy before anything is built.
+      - run: npm run typecheck
+      - run: npm test
       # Bundled model/trim lists for "Add a car" (instant, offline), built from
       # the EPA's vehicle data into public/catalog/. If the download fails the
       # deploy still ships; the form falls back to live lookups.

@@ -1,0 +1,29 @@
+name: CI
+
+# Node 24: the Worker tests use the built-in node:sqlite (Node 22.5+).
+# Typecheck + tests (the push and calendar Worker tests are part of `npm test`).
+# Runs on every pull request, and deploy.yml runs the same checks before it
+# publishes, so a failing test can't reach the live site.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
