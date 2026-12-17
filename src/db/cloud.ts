@@ -51,6 +51,24 @@ export function useCloudUser(): UserLogin | undefined {
   return user
 }
 
+/**
+ * Ask the server for changes now. Dexie Cloud only runs a sync when something
+ * changed (a local edit or a server push), so on a quiet phone its "last
+ * synced" stamp can sit for days even though sync is healthy. Pulling when
+ * Settings opens (and when the app returns to the foreground) makes the stamp
+ * reflect a real, recent check.
+ */
+export function useCheckSyncOnOpen(active: boolean): void {
+  useEffect(() => {
+    if (!cloudConfigured || !active) return
+    const check = () => { db.cloud.sync({ purpose: 'pull', wait: false }).catch(() => {}) }
+    check()
+    const onVisible = () => { if (document.visibilityState === 'visible') check() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [active])
+}
+
 /** Reactive sync health for Settings. Timestamp is the last persisted server sync. */
 export function useSyncState(): { state: SyncState | undefined; lastSynced: Date | undefined } {
   const [state, setState] = useState<SyncState>()
