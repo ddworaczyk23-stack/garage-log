@@ -1,4 +1,4 @@
-import { cloudConfigured, login, logout, useCloudUser, useSyncState } from '../db/cloud'
+import { cloudConfigured, login, logout, useCheckSyncOnOpen, useCloudUser, useSyncState } from '../db/cloud'
 import { db } from '../db/db'
 import { deleteVehicle } from '../db/vehicles'
 import { useQuery } from '../db/useQuery'
@@ -73,6 +73,7 @@ function VehiclesCard() {
 function SyncCard() {
   const user = useCloudUser()
   const { state, lastSynced } = useSyncState()
+  useCheckSyncOnOpen(!!user?.isLoggedIn)
   if (user === undefined) return null // still resolving initial auth state
 
   return (
@@ -85,7 +86,7 @@ function SyncCard() {
           : 'Not signed in'}
       </p>
       {user.isLoggedIn && <p class="muted small">{syncStatus(state)}</p>}
-      {user.isLoggedIn && lastSynced && <p class="muted small">Last synced {relativeTime(lastSynced)}</p>}
+      {user.isLoggedIn && lastSynced && <p class="muted small">Last checked {relativeTime(lastSynced)}</p>}
       {user.isLoggedIn ? (
         <ConfirmButton
           label="Sign out"
