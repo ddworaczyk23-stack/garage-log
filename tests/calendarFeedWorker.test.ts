@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { handle, MAX_ICS_BYTES, WRITES_PER_HOUR, type FeedStore } from '../worker/calendar-feed/src/index'
+import { handle, MAX_ICS_BYTES, WRITES_PER_HOUR, type FeedStore, type Limiter } from '../worker/calendar-feed/src/index'
 import { sqliteStore } from './feedWorkerDb'
 
 const BASE = 'https://feed.example'
@@ -74,7 +74,7 @@ describe('calendar feed worker rate limit', () => {
     expect((await put()).status).toBe(429)
     expect(await e.hits('unknown', Math.floor(now / 3_600_000))).toBe(WRITES_PER_HOUR)
     expect((await worker.fetch(req('DELETE', `/feed/${ID}`, { key: KEY }), e, now)).status).toBe(429)
-    // Reads are never limited.
+    // The write cap never blocks a calendar app reading the feed.
     expect((await worker.fetch(req('GET', `/feed/${ID}.ics`), e, now)).status).toBe(200)
     expect((await put(now + 3_600_000)).status).toBe(204)
   })
@@ -95,5 +95,80 @@ describe('calendar feed worker rate limit', () => {
     for (let i = 0; i < WRITES_PER_HOUR; i++) await put('1.1.1.1')
     expect((await put('1.1.1.1')).status).toBe(429)
     expect((await put('2.2.2.2')).status).toBe(204)
+  })
+})
+
+describe('calendar feed worker guards', () => {
+  /** Counts per key and refuses past `max`, like Cloudflare's binding. */
+  function fakeLimiter(max: number): Limiter {
+    const n = new Map<string, number>()
+    return {
+      async limit({ key }) {
+        n.set(key, (n.get(key) ?? 0) + 1)
+        return { success: n.get(key)! <= max }
+      },
+    }
+  }
+  const get = (id: string, ip: string) =>
+    new Request(`${BASE}/feed/${id}.ics`, { headers: { 'CF-Connecting-IP': ip } })
+
+  it('stops reading an upload that is too large', async () => {
+    const e = env()
+    let pulled = 0
+    const body = new ReadableStream<Uint8Array>({
+      pull(c) {
+        // Would go on for 100 MB if nobody stopped it.
+        if (++pulled > 1600) return c.close()
+        c.enqueue(new Uint8Array(64 * 1024).fill(32))
+      },
+    })
+    const big = new Request(`${BASE}/feed/${ID}`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${KEY}` },
+      body,
+      duplex: 'half',
+    } as RequestInit)
+    expect((await handle(big, e)).status).toBe(413)
+    expect(pulled).toBeLessThan(10)
+    expect(await e.get(ID)).toBeNull()
+  })
+
+  it('keeps an accented calendar byte for byte', async () => {
+    const e = env()
+    const ics = `BEGIN:VCALENDAR\r\n${'é€🚗'.repeat(5000)}\r\nEND:VCALENDAR\r\n`
+    expect((await handle(req('PUT', `/feed/${ID}`, { key: KEY, body: ics }), e)).status).toBe(204)
+    expect(await (await handle(req('GET', `/feed/${ID}.ics`), e)).text()).toBe(ics)
+  })
+
+  it('limits one feed asked for over and over, and leaves other feeds alone', async () => {
+    const e = env()
+    const other = 'b'.repeat(43)
+    for (const id of [ID, other]) await handle(req('PUT', `/feed/${id}`, { key: KEY, body: ICS }), e)
+    const limits = { feed: fakeLimiter(2) }
+    expect((await handle(get(ID, '1.1.1.1'), e, undefined, limits)).status).toBe(200)
+    expect((await handle(get(ID, '2.2.2.2'), e, undefined, limits)).status).toBe(200)
+    const over = await handle(get(ID, '3.3.3.3'), e, undefined, limits)
+    expect(over.status).toBe(429)
+    expect(over.headers.get('Retry-After')).toBe('60')
+    expect((await handle(get(other, '1.1.1.1'), e, undefined, limits)).status).toBe(200)
+  })
+
+  it('limits a caller who makes up a new id each time, before any lookup', async () => {
+    const e = env()
+    let lookups = 0
+    const store: FeedStore = { ...e, get: (id) => (lookups++, e.get(id)) }
+    const limits = { caller: fakeLimiter(2) }
+    const ids = ['c', 'd', 'e'].map((c) => c.repeat(43))
+    const statuses = []
+    for (const id of ids) statuses.push((await handle(get(id, '1.1.1.1'), store, undefined, limits)).status)
+    expect(statuses).toEqual([404, 404, 429])
+    expect(lookups).toBe(2)
+  })
+
+  it('still serves the calendar when the limiter is down', async () => {
+    const e = env()
+    await handle(req('PUT', `/feed/${ID}`, { key: KEY, body: ICS }), e)
+    const down: Limiter = { limit: () => Promise.reject(new Error('down')) }
+    expect((await handle(get(ID, '1.1.1.1'), e, undefined, { feed: down, caller: down })).status).toBe(200)
   })
 })

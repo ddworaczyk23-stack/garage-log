@@ -14,8 +14,12 @@
 // by design (anyone may create a feed), so PUT/DELETE are capped per client IP
 // per hour with an EXACT counter in D1 (Cloudflare's rate-limit binding is
 // approximate and didn't enforce in a live test). The counter is read before
-// it is written, so requests over the cap cost no writes. Residual risk: a
-// flood past the free plan's 100k requests/day stops the Worker until reset.
+// it is written, so requests over the cap cost no writes.
+//
+// Downloads use that approximate binding instead: counting each one in D1 would
+// cost a write per read. It is a soft guard on database reads: per feed, and per
+// caller address for made-up ids. Residual risk: a flood past the free plan's
+// 100k requests/day still stops the Worker until reset.
 
 export interface FeedRecord {
   keyHash: string
@@ -46,8 +50,21 @@ export interface D1Like {
   prepare(sql: string): D1Statement
 }
 
+/** Cloudflare's rate limit binding (limits are set in wrangler.toml). */
+export interface Limiter {
+  limit(opts: { key: string }): Promise<{ success: boolean }>
+}
+export interface ReadLimits {
+  /** Per feed: one feed asked for over and over. */
+  feed?: Limiter
+  /** Per caller address: made-up ids. Roomy, because Google fetches for many people. */
+  caller?: Limiter
+}
+
 export interface Env {
   DB: D1Like
+  FEED_LIMIT?: Limiter
+  CALLER_LIMIT?: Limiter
 }
 
 const ID = /^[A-Za-z0-9_-]{43}$/
@@ -127,7 +144,45 @@ function bearer(req: Request): string | null {
   return m && ID.test(m[1]) ? m[1] : null
 }
 
-export async function handle(req: Request, store: FeedStore, now = Date.now()): Promise<Response> {
+/** Is this key over its limit? A missing or broken limiter never blocks a calendar. */
+async function limited(limiter: Limiter | undefined, key: string): Promise<boolean> {
+  if (!limiter) return false
+  try {
+    return !(await limiter.limit({ key })).success
+  } catch (err) {
+    console.error('rate limiter failed', err)
+    return false
+  }
+}
+
+/**
+ * The body as text, or null once it passes MAX_ICS_BYTES. Stops reading there,
+ * so a huge request never sits in memory. Same as readBody in worker/push.
+ */
+async function readBody(req: Request): Promise<string | null> {
+  if (!req.body) return ''
+  const reader = req.body.getReader()
+  const decoder = new TextDecoder()
+  let size = 0
+  let text = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) return text + decoder.decode()
+    size += value.byteLength
+    if (size > MAX_ICS_BYTES) {
+      await reader.cancel()
+      return null
+    }
+    text += decoder.decode(value, { stream: true })
+  }
+}
+
+export async function handle(
+  req: Request,
+  store: FeedStore,
+  now = Date.now(),
+  limits: ReadLimits = {},
+): Promise<Response> {
   const url = new URL(req.url)
   const origin = req.headers.get('Origin')
   const m = /^\/feed\/([A-Za-z0-9_-]+?)(\.ics)?$/.exec(url.pathname)
@@ -139,6 +194,10 @@ export async function handle(req: Request, store: FeedStore, now = Date.now()): 
   if (req.method === 'OPTIONS') return reply(null, allowedOrigin(origin) ? 204 : 403)
 
   if (req.method === 'GET' && ics) {
+    const caller = req.headers.get('CF-Connecting-IP') ?? 'unknown'
+    if ((await limited(limits.caller, caller)) || (await limited(limits.feed, id))) {
+      return new Response('Too many requests', { status: 429, headers: { 'Retry-After': '60' } })
+    }
     const rec = await store.get(id)
     if (!rec) return reply('Not found', 404)
     return new Response(rec.ics, {
@@ -171,8 +230,8 @@ export async function handle(req: Request, store: FeedStore, now = Date.now()): 
     return reply(null, 204)
   }
 
-  const body = await req.text()
-  if (new TextEncoder().encode(body).length > MAX_ICS_BYTES) return reply('Too large', 413)
+  const body = await readBody(req)
+  if (body === null) return reply('Too large', 413)
   if (!body.startsWith('BEGIN:VCALENDAR')) return reply('Not a calendar', 400)
   await store.put(id, { keyHash, ics: body, updated: new Date(now).toISOString() })
   return reply(null, 204)
@@ -180,6 +239,6 @@ export async function handle(req: Request, store: FeedStore, now = Date.now()): 
 
 export default {
   fetch(req: Request, env: Env): Promise<Response> {
-    return handle(req, d1Store(env.DB))
+    return handle(req, d1Store(env.DB), Date.now(), { feed: env.FEED_LIMIT, caller: env.CALLER_LIMIT })
   },
 }

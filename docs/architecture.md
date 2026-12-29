@@ -107,6 +107,8 @@
   the download, the text copy and the feed. Worker live at
   `https://coast-calendar-feed.calendar-feed.workers.dev`; redeploy from
   `worker/calendar-feed/` with `npx wrangler deploy` (David's Cloudflare login).
+  Downloads have soft limits (Cloudflare's rate limit binding, set in its
+  `wrangler.toml`): per feed, and per caller address for made-up ids.
 - **`src/db/push.ts`** (+ pure `domain/push.ts`, `components/NotificationsCard.tsx`,
   `public/push-sw.js`) — web push. Settings card turns notifications on
   (permission, `pushManager.subscribe` with the VAPID public key), registers
