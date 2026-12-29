@@ -93,6 +93,18 @@ export function fileTypeOf(mimeType: string): DocFileType {
   return 'other'
 }
 
+/**
+ * The type a stored file may be opened as. A web page or an SVG picture can carry
+ * code, and a stored file opens at Coast's own address, where that code could read
+ * the whole garage. So only PDFs and plain pictures keep their type; the rest
+ * can only be downloaded. (An <img> never runs code, so previews need no check.)
+ */
+export function openableType(mimeType: string): string {
+  const type = mimeType.trim().toLowerCase()
+  const safe = type === 'application/pdf' || /^image\/(?!svg)[\w.+-]+$/.test(type)
+  return safe ? type : 'application/octet-stream'
+}
+
 export interface DocumentFilter {
   vehicleId?: string | null
   source?: DocSource | null

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  callerKey,
   cleanAlerts,
   handle,
   MAX_ALERTS,
@@ -130,6 +131,14 @@ describe('push worker', () => {
     expect((await handle(req('POST', `/sub/${ID}`, { key: KEY, body: { endpoint: SUB.endpoint } }), store, send)).status).toBe(400)
   })
 
+  it('answers 400, not a crash, when the body is the word null', async () => {
+    const store = pushStore()
+    const { send } = fakeSender()
+    await handle(req('POST', `/sub/${ID}`, { key: KEY, body: SUB }), store, send)
+    expect((await handle(req('POST', `/sub/${ID}`, { key: KEY, body: 'null' }), store, send)).status).toBe(400)
+    expect((await handle(req('PUT', `/sub/${ID}/alerts`, { key: KEY, body: 'null' }), store, send)).status).toBe(400)
+  })
+
   it('forgets a subscription the phone has dropped (410) and says so', async () => {
     const store = pushStore()
     await handle(req('POST', `/sub/${ID}`, { key: KEY, body: SUB }), store, fakeSender().send)
@@ -171,6 +180,15 @@ describe('push worker', () => {
     expect((await handle(req('POST', `/sub/${ID}/test`, { key: KEY }), store, send, now)).status).toBe(429)
     // The next hour starts a fresh count.
     expect((await handle(req('POST', `/sub/${ID}/test`, { key: KEY }), store, send, now + 3_600_000)).status).toBe(204)
+  })
+
+  it('counts a whole IPv6 block as one caller, and the next block as another', () => {
+    const from = (ip: string) => callerKey(new Request(BASE, { headers: { 'CF-Connecting-IP': ip } }))
+    const home = from('2001:db8:1:2:aaaa:bbbb:cccc:dddd')
+    for (const ip of ['2001:db8:1:2::1', '2001:0DB8:0001:0002:0:0:0:9']) expect(from(ip)).toBe(home)
+    expect(from('2001:db8:1:3::1')).not.toBe(home)
+    expect(from('2001:db8::1')).toBe(from('2001:db8:0:0:5::'))
+    expect(from('1.1.1.1')).toBe('1.1.1.1')
   })
 })
 

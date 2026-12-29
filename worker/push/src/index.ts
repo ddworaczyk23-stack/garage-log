@@ -211,6 +211,24 @@ async function sha256(s: string): Promise<string> {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+/**
+ * Who a limit counts. One home or phone holds a whole block of IPv6 addresses (a
+ * /64, the first four groups) and can use a new one for every request, so the
+ * block counts as one caller. Same as callerKey in worker/calendar-feed.
+ */
+export function callerKey(req: Request): string {
+  const ip = req.headers.get('CF-Connecting-IP') ?? 'unknown'
+  if (!ip.includes(':') || ip.includes('.')) return ip
+  const [head, tail] = ip.toLowerCase().split('::')
+  const groups = head ? head.split(':') : []
+  if (tail !== undefined) {
+    const end = tail ? tail.split(':') : []
+    while (groups.length + end.length < 8) groups.push('0')
+    groups.push(...end)
+  }
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`
+}
+
 function bearer(req: Request): string | null {
   const m = /^Bearer (\S+)$/.exec(req.headers.get('Authorization') ?? '')
   return m && ID.test(m[1]) ? m[1] : null
@@ -375,7 +393,7 @@ export async function handle(req: Request, store: SubStore, send: Sender, now = 
   if (!isTest && !isSub && !isAlerts) return reply('Method not allowed', 405)
 
   // Rate limit before anything else costs a write or a send.
-  const ip = req.headers.get('CF-Connecting-IP') ?? 'unknown'
+  const ip = callerKey(req)
   const hour = Math.floor(now / 3_600_000)
   if ((await store.hits(ip, hour)) >= WRITES_PER_HOUR) return reply('Too many requests', 429)
   await store.addHit(ip, hour)
@@ -404,7 +422,7 @@ export async function handle(req: Request, store: SubStore, send: Sender, now = 
     if (raw === null) return reply('Too large', 413)
     let parsed: { alerts?: unknown }
     try {
-      parsed = JSON.parse(raw)
+      parsed = JSON.parse(raw) ?? {}
     } catch {
       return reply('Bad JSON', 400)
     }
@@ -423,7 +441,7 @@ export async function handle(req: Request, store: SubStore, send: Sender, now = 
   if (raw === null) return reply('Too large', 413)
   let sub: { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } }
   try {
-    sub = JSON.parse(raw)
+    sub = JSON.parse(raw) ?? {}
   } catch {
     return reply('Bad JSON', 400)
   }

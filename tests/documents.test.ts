@@ -8,6 +8,7 @@ import {
   fitWithin,
   formatBytes,
   keptSmaller,
+  openableType,
   parseTags,
   shouldCompressImage,
   sortDocumentsByDateDesc,
@@ -198,5 +199,15 @@ describe('collectTags', () => {
   it('returns the sorted distinct tag set', () => {
     const entries = [entry({ tags: ['b', 'a'] }), entry({ tags: ['a', 'c'] }), entry({ tags: undefined })]
     expect(collectTags(entries)).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('openableType', () => {
+  it('keeps PDFs and plain pictures, and turns anything that can carry code into a download', () => {
+    expect(openableType('application/pdf')).toBe('application/pdf')
+    expect(openableType('image/jpeg')).toBe('image/jpeg')
+    expect(openableType('image/heic')).toBe('image/heic')
+    for (const type of ['text/html', 'image/svg+xml', 'IMAGE/SVG+XML', ' image/svg+xml', 'application/xhtml+xml', 'text/xml', 'image/png, text/html', ''])
+      expect(openableType(type)).toBe('application/octet-stream')
   })
 })
