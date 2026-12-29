@@ -7,6 +7,7 @@ import { formatShortDate, localDateISO } from '../domain/format'
 import { vehicleLabel } from '../domain/vehicle'
 import { ChevronRightIcon } from '../components/icons'
 import { ConfirmButton, PageHeader } from '../components/ui'
+import { OpeningCard } from '../components/OpeningCard'
 import { NotificationsCard } from '../components/NotificationsCard'
 import { pushConfigured } from '../db/push'
 
@@ -25,6 +26,8 @@ export function Settings() {
       {cloudConfigured && <SyncCard />}
 
       {pushConfigured() && <NotificationsCard />}
+
+      <OpeningCard />
 
       <VehiclesCard />
 

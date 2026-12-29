@@ -5738,6 +5738,31 @@ dialog.sheet.is-in::backdrop {
 }
 .switch-row .schedule-switch:disabled { opacity: 0.6; cursor: default; }
 
+/* The pit stop played from Settings: phone-shaped, also on a computer. */
+.pit-stop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #0f2a44;
+  cursor: pointer;
+}
+.pit-stop-stage {
+  position: relative;
+  width: min(100vw, 56vh);
+  height: 100%;
+  overflow: hidden;
+}
+@media (max-width: 520px) { .pit-stop-stage { width: 100%; } }
+
 /* =========================================================================
    SIGN-IN SCREEN (components/SignIn.tsx). The drawing's own shapes are in
    motion/scene.ts, shared with the loading screen; this only places them and

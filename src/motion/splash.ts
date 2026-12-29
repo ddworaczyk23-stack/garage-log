@@ -1,3 +1,4 @@
+import { capybaraOpening, playsPitStop } from './opening'
 import { prefersReducedMotion } from './still'
 
 // Hands the loading screen (motion/scene.ts, already on screen from
@@ -8,6 +9,10 @@ import { prefersReducedMotion } from './still'
 // moment the page was ready was far too fast). A tap or a key skips the rest.
 // A reload, such as pull to refresh, never waits: it is someone in the middle
 // of using the app. Once it starts to leave, taps go through to the app.
+//
+// Between the entrance and the hand-off comes the capybara pit stop
+// (pitStop.ts), unless it is switched off in Settings (opening.ts). It is a
+// separate file, fetched once the page is up, so it never delays the opening.
 
 /** How long the entrance in scene.ts takes, and a breath to look at it. */
 export const HOLD_MS = 1450
@@ -17,6 +22,8 @@ const MOVE_FAST_MS = 380
 const MOVE = 'cubic-bezier(0.3, 0.7, 0.2, 1)'
 /** Go anyway after this long, so a page that is slow or broken is never hidden. */
 const READY_LIMIT_MS = 1200
+/** Open without the pit stop if its code takes longer than this to arrive. */
+const PIT_STOP_LIMIT_MS = 600
 
 type Box = { left: number; top: number; width: number }
 
@@ -52,8 +59,18 @@ export function leaveSplashWhenReady(): void {
   let held = false
   let gone = false
   let hold = 0
+  const pitStop = playsPitStop({
+    on: capybaraOpening(),
+    quick,
+    route: location.hash.replace(/^#/, ''),
+    width: innerWidth,
+  })
+    ? import('./pitStop').catch(() => null)
+    : null
+  let playing = false
+  let stopPitStop = () => {}
   const go = () => {
-    if (gone) return
+    if (gone || playing) return
     ready = true
     clearTimeout(hold)
     // Counted from when the drawing really started to move, not from the page
@@ -68,6 +85,28 @@ export function leaveSplashWhenReady(): void {
       }, left)
       return
     }
+    if (pitStop && !quick && !document.hidden) {
+      playing = true
+      void runPitStop(pitStop).then(finish, finish)
+      return
+    }
+    finish()
+  }
+  const runPitStop = async (code: NonNullable<typeof pitStop>) => {
+    const late = new Promise<null>((resolve) => setTimeout(resolve, PIT_STOP_LIMIT_MS, null))
+    const mod = await Promise.race([code, late])
+    if (!mod || quick) return
+    const road = splash.querySelector('.sc-road circle')
+    const show = mod.playPitStop(splash, mod.STORY_AT_REST, mod.openingSound(), road ? parseFloat(getComputedStyle(road).strokeDashoffset) || 0 : 0)
+    stopPitStop = show.stop
+    await show.done
+    // It drove off. Skipped, the parked car underneath leaves as usual.
+    if (!quick) splash.querySelector<HTMLElement>('.sc-car')!.style.visibility = 'hidden'
+    await show.canvas.animate({ opacity: 0 }, { duration: 140, fill: 'forwards' }).finished
+    show.canvas.remove()
+  }
+  const finish = () => {
+    if (gone) return
     gone = true
     watch.disconnect()
     clearTimeout(limit)
@@ -80,7 +119,8 @@ export function leaveSplashWhenReady(): void {
   // it is remembered.
   const skip = () => {
     quick = true
-    if (ready) go()
+    if (playing) stopPitStop()
+    else if (ready) go()
   }
   splash.addEventListener('click', skip)
   document.addEventListener('keydown', skip)
