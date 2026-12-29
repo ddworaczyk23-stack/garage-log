@@ -109,6 +109,8 @@
 
   /* Over the page, behind a sheet */
   --scrim: rgba(15, 42, 68, 0.45);
+  /* Over the page underneath, during a swipe back */
+  --page-dim: rgba(15, 42, 68, 0.22);
 
   /* The glass tab bar's lit edges */
   --glass-edge: rgba(255, 255, 255, 0.75);
@@ -170,6 +172,7 @@
     --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.6);
 
     --scrim: rgba(0, 0, 0, 0.6);
+    --page-dim: rgba(0, 0, 0, 0.4);
 
     --glass-edge: rgba(255, 255, 255, 0.16);
     --glass-shine: rgba(255, 255, 255, 0.1);
