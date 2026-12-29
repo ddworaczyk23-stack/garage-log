@@ -107,9 +107,37 @@ export function Toast({
 }
 
 /**
+ * The phone's Back button (or a swipe back) closes a popup instead of leaving
+ * the page under it. Adds one history entry while the popup is open. Return
+ * true from `onBack` to stay open, so the next Back lands here again.
+ */
+export function useBackCloses(onBack: () => boolean | void) {
+  const latest = useRef(onBack)
+  latest.current = onBack
+  useEffect(() => {
+    const id = `popup-${Date.now()}-${Math.random()}`
+    const mark = () => history.pushState({ ...history.state, popup: id }, '')
+    const isOurs = () => history.state?.popup === id
+    mark()
+    const onPop = () => {
+      if (!isOurs() && latest.current()) mark()
+    }
+    window.addEventListener('popstate', onPop)
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      if (isOurs()) history.back()
+    }
+  }, [])
+}
+
+/**
  * Bottom sheet for logging. A modal <dialog>, so it sits above the tab bar,
  * traps focus and closes on Escape for free. Also closes on a tap on the
  * scrim, the ✕, or a downward swipe on the header. Centered card on desktop.
+ *
+ * Once something inside has been typed or picked, every one of those asks
+ * first ("Keep editing" / "Discard"). Saving unmounts the sheet from the
+ * parent and never asks.
  */
 export function Sheet({
   eyebrow,
@@ -126,10 +154,36 @@ export function Sheet({
   const drag = useRef<{ y: number; dy: number } | null>(null)
   const titleId = useId()
   const closing = useRef(false)
+  const edited = useRef(false)
+  const [asking, setAsking] = useState(false)
+  const keepRef = useRef<HTMLButtonElement>(null)
 
-  // Slide down (desktop: fade) first, THEN unmount. Used by ✕, scrim, Escape
-  // and swipe. A save still unmounts at once from the parent.
+  // Every way out except Save lands here.
   function requestClose() {
+    if (closing.current) return
+    if (!edited.current) {
+      close()
+      return
+    }
+    // A swipe may have left the panel part way down.
+    setOffset(0)
+    setAsking(true)
+  }
+
+  useBackCloses(() => {
+    requestClose()
+    return edited.current && !closing.current
+  })
+
+  // Focusing the button also puts the phone's keyboard away, so the question
+  // at the bottom of the sheet can be seen.
+  useEffect(() => {
+    if (asking) keepRef.current?.focus()
+  }, [asking])
+
+  // Slide down (desktop: fade) first, THEN unmount. A save still unmounts at
+  // once from the parent.
+  function close() {
     const dialog = ref.current
     if (closing.current) return
     closing.current = true
@@ -183,7 +237,15 @@ export function Sheet({
       class="sheet"
       aria-labelledby={titleId}
       onCancel={(e) => {
+        // Backing out of the photo picker sends the same event from its input.
+        if (e.target !== ref.current) return
         e.preventDefault()
+        requestClose()
+      }}
+      onClose={() => {
+        // Chrome closes a dialog on a second Escape without asking.
+        if (closing.current) return
+        if (edited.current) ref.current?.showModal()
         requestClose()
       }}
       onClick={(e) => {
@@ -230,7 +292,32 @@ export function Sheet({
             </button>
           </header>
         </div>
-        <div class="sheet-body">{children}</div>
+        <div
+          class="sheet-body"
+          inert={asking}
+          onInput={() => {
+            edited.current = true
+          }}
+          onChange={() => {
+            edited.current = true
+          }}
+          onClick={(e) => {
+            if ((e.target as Element).closest('[data-edits]')) edited.current = true
+          }}
+        >
+          {children}
+        </div>
+        {asking && (
+          <div class="sheet-ask" role="alertdialog" aria-labelledby={`${titleId}-ask`}>
+            <p id={`${titleId}-ask`}>Discard what you entered?</p>
+            <button type="button" class="btn btn-secondary" onClick={close}>
+              Discard
+            </button>
+            <button type="button" class="btn" ref={keepRef} onClick={() => setAsking(false)}>
+              Keep editing
+            </button>
+          </div>
+        )}
       </div>
     </dialog>
   )

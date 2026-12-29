@@ -874,6 +874,9 @@ input::placeholder {
   gap: 10px;
 }
 .doc-thumb {
+  width: 100%;
+  font: inherit;
+  cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1535,6 +1538,15 @@ code {
   position: fixed;
   inset: 0;
   z-index: 100;
+  /* It is a <dialog>: undo the browser's own box. */
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: inherit;
   background: rgba(23, 27, 32, 0.4);
   display: flex;
   align-items: flex-end;
@@ -1584,8 +1596,8 @@ code {
   background: var(--bg-inset);
   border: none;
   color: var(--text-muted);
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   font-size: 0.85rem;
   cursor: pointer;
@@ -3379,6 +3391,11 @@ a.list-row:hover {
   color: var(--text-muted);
   max-width: 34ch;
 }
+.fr-backup {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
 /* Under a not-set-up verdict on VehicleDetail: the import-history setup
    action. Odometer updates live in the quiet odometer row. */
 .vd-setup {
@@ -4898,7 +4915,10 @@ a.list-row:hover {
   margin-top: 8px;
 }
 .ms-chip {
-  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 14px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--bg-card);
@@ -5539,6 +5559,25 @@ dialog.sheet.is-in::backdrop {
   font-size: 1.02rem;
 }
 .sheet .form-actions .btn-link {
+  display: none;
+}
+/* "Discard what you entered?" takes the place of Save while it asks. */
+.sheet-ask {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 14px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+}
+.sheet-ask p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 700;
+}
+.sheet-ask .btn {
+  min-height: 50px;
+}
+.sheet-body[inert] .form-actions {
   display: none;
 }
 .more-options {

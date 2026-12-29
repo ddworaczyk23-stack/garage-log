@@ -3,10 +3,10 @@ import { formatBytes } from '../domain/documents'
 import { Tooltip } from './ui'
 import type { VehicleDocument } from '../types'
 import { DocumentIcon } from './icons'
-import { openInApp } from './saveFile'
 
 interface Props {
   documents: VehicleDocument[]
+  onOpen: (id: string) => void
   /** When provided, each thumbnail gets a delete control that calls this. */
   onRemove?: (id: string) => void
 }
@@ -14,7 +14,7 @@ interface Props {
 // Renders attached receipts/photos/PDFs as clickable thumbnails. Object URLs
 // are created per-document and revoked on unmount/change — the only cleanup
 // this needs since blobs themselves live in IndexedDB, not here.
-export function DocumentGrid({ documents, onRemove }: Props) {
+export function DocumentGrid({ documents, onOpen, onRemove }: Props) {
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [confirmingId, setConfirmingId] = useState<string | null>(null)
 
@@ -54,14 +54,7 @@ export function DocumentGrid({ documents, onRemove }: Props) {
         const isImage = doc.mimeType.startsWith('image/')
         return (
           <div key={doc.id} class="doc-cell">
-            <a
-              class="doc-thumb"
-              href={url}
-              target="_blank"
-              rel="noreferrer"
-              title={doc.filename}
-              onClick={openInApp(doc.blob, doc.filename)}
-            >
+            <button type="button" class="doc-thumb" title={doc.filename} onClick={() => onOpen(doc.id)}>
               {isImage && url ? (
                 <img src={url} alt={doc.filename} />
               ) : (
@@ -74,7 +67,7 @@ export function DocumentGrid({ documents, onRemove }: Props) {
                 {formatBytes(doc.sizeBytes)}
                 {doc.optimized ? ' · optimized' : ''}
               </span>
-            </a>
+            </button>
             {onRemove &&
               (confirmingId === doc.id ? (
                 <span class="doc-confirm" role="group" aria-label={`Delete ${doc.filename}?`}>

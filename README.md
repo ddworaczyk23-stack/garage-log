@@ -53,7 +53,9 @@ Two ways to test on a phone:
    but phones treat `http://<laptop-ip>:5173` as insecure, so the install prompt
    usually won't appear. Fine for previewing, not for testing install.
 
-**iPhone (Safari):** open the site → Share → *Add to Home Screen*.
+**iPhone (Safari):** open the site → Share → *Add to Home Screen*. Safari and the
+Home Screen app keep separate data: add Coast first, or save a backup in Safari
+and restore it in the app.
 **Android (Chrome):** open the site → menu → *Install app* / *Add to Home screen*.
 
 ## Verifying it works

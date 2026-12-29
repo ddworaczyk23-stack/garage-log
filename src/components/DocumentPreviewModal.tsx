@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { useQuery } from '../db/useQuery'
 import {
   deleteDocument,
@@ -9,7 +9,7 @@ import {
 import { formatBytes } from '../domain/documents'
 import { CATEGORY_LABELS, type VehicleDocument } from '../types'
 import type { DocumentIndexEntry } from '../domain/documents'
-import { ConfirmButton, Tooltip } from './ui'
+import { ConfirmButton, Tooltip, useBackCloses } from './ui'
 import { openInApp } from './saveFile'
 
 interface Props {
@@ -33,12 +33,16 @@ export function DocumentPreviewModal({ entry, onClose }: Props) {
   const [tagInput, setTagInput] = useState((doc.tags ?? []).join(', '))
   const [tagSaved, setTagSaved] = useState(false)
 
-  // Close on Escape for keyboard/desktop use.
+  // A modal <dialog>: it covers the page from anywhere, also from inside a
+  // folded section on the car page, and gives focus and Escape for free.
+  const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+    ref.current?.showModal()
+    const root = document.documentElement
+    root.classList.add('sheet-open')
+    return () => root.classList.remove('sheet-open')
+  }, [])
+  useBackCloses(() => onClose())
 
   const currentTarget = doc.linkedTo.type === 'event' ? doc.linkedTo.id : GLOVEBOX_VALUE
 
@@ -64,14 +68,16 @@ export function DocumentPreviewModal({ entry, onClose }: Props) {
   }
 
   return (
-    <div class="modal-backdrop" onClick={onClose}>
-      <div
-        class="modal-panel"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="doc-modal-title"
-      >
+    <dialog
+      ref={ref}
+      class="modal-backdrop"
+      aria-labelledby="doc-modal-title"
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === ref.current) onClose()
+      }}
+    >
+      <div class="modal-panel">
         <div class="modal-head">
           <h3 id="doc-modal-title" class="modal-title" title={doc.filename}>
             {doc.filename}
@@ -172,6 +178,6 @@ export function DocumentPreviewModal({ entry, onClose }: Props) {
         />
         <p class="muted small">Removing deletes the file only — the service/repair entry stays.</p>
       </div>
-    </div>
+    </dialog>
   )
 }

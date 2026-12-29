@@ -44,7 +44,8 @@ export function NotificationsCard() {
         {support === 'needs-install' && (
           <p class="muted small">
             On iPhone, notifications work once Coast is on your Home Screen. Tap Share, then Add to Home Screen,
-            and open Coast from there.
+            and open Coast from there. <strong>It starts empty there:</strong>{' '}
+            <a href="#/backup">save a backup</a> here first, then restore it in the Home Screen app.
           </p>
         )}
         {support === 'ready' && !state && (
