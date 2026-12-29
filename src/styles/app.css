@@ -145,6 +145,13 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Lower half of a page: a flick past the end shows the page color, not the
+   navy meant for the top (components/pageEnd.ts sets the class). */
+html.near-end,
+html.near-end body {
+  background: var(--bg);
+}
+
 /* Consistent, visible keyboard focus everywhere. */
 :focus-visible {
   outline: 2px solid var(--accent);

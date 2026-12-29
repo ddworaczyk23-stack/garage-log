@@ -146,6 +146,9 @@
   typed; EPA versions fill a separate "Engine & drive" picker. The onboarding
   "reference data" adapters that used to live here
   (`maintenanceProvider.ts`, mock-only) were removed — see git history.
+- **`src/components/pageEnd.ts`** — phones: stops a drag past the last line of a
+  page, and turns the color behind the app from navy (pull-down area) to the
+  page color in the lower half, for the bounce a flick still makes.
 - **`src/components/`** — `EventForm` (shared maintenance+repair, add+edit via
   `kind`/`existing`; owns attachment picker + next-due override), `OdometerForm`,
   `EventListItem`/`OdometerListItem`, `DocumentGrid`, `DocumentPreviewModal`,
