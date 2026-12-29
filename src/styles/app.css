@@ -1706,6 +1706,10 @@ iframe.preview-media {
   font-size: 14px;
   border: 0.5px solid var(--border);
 }
+.notice a {
+  color: inherit;
+  font-weight: 600;
+}
 .notice-success {
   background: var(--c-ok-bg);
   border-color: color-mix(in srgb, var(--c-ok) 35%, transparent);
@@ -3451,6 +3455,7 @@ a.list-row:hover {
   height: 26px;
 }
 .install-add {
+  font-size: 14px;
   font-weight: 700;
 }
 .install-text,

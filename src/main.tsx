@@ -1,5 +1,6 @@
 import { render } from 'preact'
 import { App } from './app'
+import { watchInstallPrompt } from './components/installPrompt'
 import { guardPageEnd } from './components/pageEnd'
 import { seedIfEmpty } from './db/seed'
 import { startFeedSync } from './db/calendarFeed'
@@ -9,6 +10,8 @@ import { leaveSplashWhenReady, removeSplash } from './motion/splash'
 import './styles/fonts'
 import './styles/app.css'
 import './styles/motion.css'
+
+watchInstallPrompt()
 
 async function boot() {
   // Best-effort request to make IndexedDB persistent so the browser is less

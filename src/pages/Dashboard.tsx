@@ -18,7 +18,9 @@ import { backupStatus } from '../domain/backup'
 import { db } from '../db/db'
 import { inIosBrowser } from '../db/push'
 import { InstallGuide } from '../components/InstallGuide'
-import { SignInLink, SignInOffer } from '../components/SignInOffer'
+import { AndroidInstallCard } from '../components/AndroidInstallCard'
+import { HomeOffers } from '../components/HomeOffers'
+import { SignInLink } from '../components/SignInOffer'
 import { vehicleBody, vehicleLabel } from '../domain/vehicle'
 import { visitBundle } from '../domain/bundles'
 import { PageHeader, Skel } from '../components/ui'
@@ -82,6 +84,7 @@ export function Dashboard() {
           <span class="fr-note">Takes about a minute.</span>
         </div>
         {!inIosBrowser() && <SignInLink />}
+        <AndroidInstallCard />
         {inIosBrowser() && (
           <section class="card box fr-install">
             <div class="box-head"><h3>Put Coast on your Home Screen</h3></div>
@@ -128,7 +131,7 @@ export function Dashboard() {
         ))}
       </div>
 
-      <SignInOffer />
+      <HomeOffers hasHistory={hasHistory} />
 
       <div class="hm-grid">
         {/* Also shown with an empty list once history exists: it carries the

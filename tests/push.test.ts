@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildUploadAlerts, DEFAULT_ALERT_PREFS, pushSupport, randomToken, urlBase64ToBytes } from '../src/domain/push'
+import { buildUploadAlerts, DEFAULT_ALERT_PREFS, offerReminders, pushSupport, randomToken, urlBase64ToBytes } from '../src/domain/push'
 
 describe('pushSupport', () => {
   it('is ready wherever the browser has PushManager', () => {
@@ -13,6 +13,19 @@ describe('pushSupport', () => {
     expect(pushSupport({ hasPushManager: false, isIos: false, isStandalone: false })).toBe('unsupported')
     // Installed iOS app that still lacks push (iOS older than 16.4).
     expect(pushSupport({ hasPushManager: false, isIos: true, isStandalone: true })).toBe('unsupported')
+  })
+})
+
+describe('offering reminders on Home', () => {
+  const ask = { hasHistory: true, support: 'ready' as const, on: false, declined: false, blocked: false }
+  it('starts with the first logged service', () => {
+    expect(offerReminders(ask)).toBe(true)
+    expect(offerReminders({ ...ask, hasHistory: false })).toBe(false)
+  })
+  it('stops once it is on, turned down or blocked, and where it cannot work', () => {
+    for (const change of [{ on: true }, { declined: true }, { blocked: true }, { support: 'needs-install' as const }, { support: 'unsupported' as const }]) {
+      expect(offerReminders({ ...ask, ...change })).toBe(false)
+    }
   })
 })
 
