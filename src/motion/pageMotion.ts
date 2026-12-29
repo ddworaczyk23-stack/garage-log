@@ -80,6 +80,7 @@ export function movePage(kind: PageMove, toY?: number): void {
   const main = document.querySelector<HTMLElement>('.app-main')
   const slot = document.querySelector<HTMLElement>('.page-ghost-slot')
   if (!main || !slot) return
+  landing++ // a swipe still settling must not cut this move short
   if (running?.waiting) {
     // Moved on before the last page even showed: keep the picture that is up.
     running.toY = toY
@@ -185,15 +186,41 @@ export function trackSystemSwipes(): void {
 export function cameFromSystemSwipe(clicked: boolean): boolean {
   return systemMoved || (!clicked && performance.now() - edgeTouchAt < 1500)
 }
-/** The system already moved the page: just land in the right place. */
+/** How long parts that load late still arrive without an entrance. */
+const LAND_MS = 400
+let landing = 0
+/** Jump whatever just started moving in the page or the tab bar to its end. */
+function finishEntrances(): void {
+  for (const a of document.getAnimations()) {
+    const effect = a.effect
+    if (!(effect instanceof KeyframeEffect) || !effect.target?.closest('.app-main, .bottom-nav')) continue
+    if (effect.getComputedTiming().endTime !== Infinity) a.finish()
+  }
+}
+/**
+ * The system already moved the page: just land in the right place. The swipe
+ * showed the finished page, so the tab bar's pill, its icon and the page's own
+ * parts must not play their entrances again; that reads as a flicker.
+ */
 export function placePage(toY: number): void {
   running?.end()
   const main = document.querySelector<HTMLElement>('.app-main')
   if (!main) return
   const start = performance.now()
+  const turn = ++landing
+  let placed = false
+  // A touch starts new motion: leave that alone.
+  let touched = false
+  addEventListener('pointerdown', () => (touched = true), { once: true, capture: true })
   const settle = () => {
-    scroller(main).scrollTop = toY
-    if (stillLoading(main, start)) requestAnimationFrame(settle)
+    if (turn !== landing) return
+    if (!placed) {
+      scroller(main).scrollTop = toY
+      placed = !stillLoading(main, start)
+    }
+    const quiet = !touched && performance.now() - start < LAND_MS
+    if (quiet) finishEntrances()
+    if (!placed || quiet) requestAnimationFrame(settle)
   }
   requestAnimationFrame(settle)
 }
