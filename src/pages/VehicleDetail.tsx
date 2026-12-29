@@ -22,7 +22,7 @@ import { NicknameEditor } from '../components/NicknameEditor'
 import { VehicleSpecsEditor } from '../components/VehicleSpecsEditor'
 import { AnnualMileageEditor } from '../components/AnnualMileageEditor'
 import { ConcernList } from '../components/ConcernList'
-import { Loading, Skel, InfoTip, PageHeader, Sheet, Toast } from '../components/ui'
+import { CappedList, Loading, Skel, InfoTip, PageHeader, Sheet, Toast } from '../components/ui'
 import { PencilIcon } from '../components/icons'
 import { Reveal } from '../components/motion/Reveal'
 import { Collapsible } from '../components/motion/Collapsible'
@@ -652,11 +652,11 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
             ) : maintenanceEvents.length === 0 ? (
               <p class="muted small">Nothing logged yet.</p>
             ) : (
-              <ul class="list">
-                {maintenanceEvents.map((e) => (
-                  <EventListItem key={e.id} vehicleId={id} event={e} />
-                ))}
-              </ul>
+              <CappedList
+                key={id}
+                items={maintenanceEvents}
+                render={(e) => <EventListItem key={e.id} vehicleId={id} event={e} />}
+              />
             )}
             <MileageHistory vehicleId={id} embedded />
           </Collapsible>
@@ -666,11 +666,11 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
             ) : repairEvents.length === 0 ? (
               <p class="muted small">No repairs yet.</p>
             ) : (
-              <ul class="list">
-                {repairEvents.map((e) => (
-                  <EventListItem key={e.id} vehicleId={id} event={e} />
-                ))}
-              </ul>
+              <CappedList
+                key={id}
+                items={repairEvents}
+                render={(e) => <EventListItem key={e.id} vehicleId={id} event={e} />}
+              />
             )}
           </Collapsible>
           <VehicleDocuments vehicleId={id} eventDocuments={documents ?? []} embedded />

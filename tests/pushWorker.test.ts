@@ -3,6 +3,7 @@ import {
   cleanAlerts,
   handle,
   MAX_ALERTS,
+  MAX_BODY_BYTES,
   MAX_PER_RUN,
   newYorkNow,
   sendDueAlerts,
@@ -69,6 +70,48 @@ describe('push worker', () => {
     expect(calls).toHaveLength(0)
     expect((await handle(req('DELETE', `/sub/${ID}`, { key: KEY }), store, send)).status).toBe(204)
     expect((await handle(req('POST', `/sub/${ID}/test`, { key: KEY }), store, send)).status).toBe(404)
+  })
+
+  it('stops reading a request that is too large, on both routes that take a body', async () => {
+    const store = pushStore()
+    const { send } = fakeSender()
+    await handle(req('POST', `/sub/${ID}`, { key: KEY, body: SUB }), store, send)
+    for (const [method, path] of [['POST', `/sub/${ID}`], ['PUT', `/sub/${ID}/alerts`]]) {
+      let pulled = 0
+      const body = new ReadableStream<Uint8Array>({
+        pull(c) {
+          // Would go on for 100 MB if nobody stopped it.
+          if (++pulled > 1600) return c.close()
+          c.enqueue(new Uint8Array(64 * 1024).fill(32))
+        },
+      })
+      const big = new Request(`${BASE}${path}`, {
+        method,
+        headers: { Authorization: `Bearer ${KEY}` },
+        body,
+        duplex: 'half',
+      } as RequestInit)
+      expect((await handle(big, store, send)).status).toBe(413)
+      expect(pulled).toBeLessThan(10)
+    }
+    // The saved phone is untouched.
+    expect((await handle(req('POST', `/sub/${ID}/test`, { key: KEY }), store, send)).status).toBe(204)
+  })
+
+  it('leaves room for the fullest real alert list', async () => {
+    const store = pushStore()
+    const { send } = fakeSender()
+    await handle(req('POST', `/sub/${ID}`, { key: KEY, body: SUB }), store, send)
+    const alerts = Array.from({ length: MAX_ALERTS }, (_, i) => ({
+      key: `${i}-`.padEnd(200, 'k'),
+      date: '2027-01-01',
+      title: 'é'.repeat(200),
+      body: 'é'.repeat(200),
+      hash: '#/vehicle/veh-1',
+    }))
+    const body = JSON.stringify({ alerts })
+    expect(new TextEncoder().encode(body).length).toBeLessThan(MAX_BODY_BYTES)
+    expect((await handle(req('PUT', `/sub/${ID}/alerts`, { key: KEY, body }), store, send)).status).toBe(204)
   })
 
   it('refuses keys that are not a P-256 point and a 16-byte secret', async () => {

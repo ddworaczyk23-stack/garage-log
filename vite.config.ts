@@ -57,6 +57,8 @@ export default defineConfig(({ mode }) => ({
         // generated service worker.
         importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
+        // Only link previews in Messages and Mail use this; phones never need it.
+        globIgnores: ['link-preview.png'],
         // Per-make model/trim files (scripts/build-vehicle-catalog.mjs): cached
         // on first use so a make's pickers work offline after that, refreshed
         // in the background on the next deploy's data.

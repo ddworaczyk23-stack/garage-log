@@ -87,6 +87,8 @@ export const WRITES_PER_HOUR = 60
 /** Most alerts one device may hold, and the length caps for their text. */
 export const MAX_ALERTS = 60
 const MAX_TEXT = 200
+/** Largest request body read. The biggest real one (60 alerts) is well under this. */
+export const MAX_BODY_BYTES = 128 * 1024
 /** Notifications one device gets in a single morning run. */
 export const MAX_PER_RUN = 5
 
@@ -281,6 +283,29 @@ function addDays(date: string, days: number): string {
   return d.toISOString().slice(0, 10)
 }
 
+/**
+ * The body as text, or null once it passes MAX_BODY_BYTES. Stops reading there,
+ * so a huge request never sits in memory. Counts real bytes, because a
+ * Content-Length header can be missing or wrong.
+ */
+async function readBody(req: Request): Promise<string | null> {
+  if (!req.body) return ''
+  const reader = req.body.getReader()
+  const decoder = new TextDecoder()
+  let size = 0
+  let text = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) return text + decoder.decode()
+    size += value.byteLength
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel()
+      return null
+    }
+    text += decoder.decode(value, { stream: true })
+  }
+}
+
 /** Alerts older than this many days are dropped unsent instead of arriving late. */
 const CATCH_UP_DAYS = 2
 /** Mornings are 9:00 to 11:59 Eastern: the cron runs hourly, so a missed run catches up. */
@@ -375,9 +400,11 @@ export async function handle(req: Request, store: SubStore, send: Sender, now = 
 
   if (isAlerts) {
     if (!existing) return reply('Not found', 404)
+    const raw = await readBody(req)
+    if (raw === null) return reply('Too large', 413)
     let parsed: { alerts?: unknown }
     try {
-      parsed = JSON.parse(await req.text())
+      parsed = JSON.parse(raw)
     } catch {
       return reply('Bad JSON', 400)
     }
@@ -392,9 +419,11 @@ export async function handle(req: Request, store: SubStore, send: Sender, now = 
     return reply(null, 204)
   }
 
+  const raw = await readBody(req)
+  if (raw === null) return reply('Too large', 413)
   let sub: { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } }
   try {
-    sub = JSON.parse(await req.text())
+    sub = JSON.parse(raw)
   } catch {
     return reply('Bad JSON', 400)
   }

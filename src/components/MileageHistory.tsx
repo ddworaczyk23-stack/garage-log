@@ -3,7 +3,7 @@ import { useQuery } from '../db/useQuery'
 import { formatMiles, formatShortDate } from '../domain/format'
 import { OdometerListItem } from './OdometerListItem'
 import { Collapsible } from './motion/Collapsible'
-import { Loading } from './ui'
+import { CappedList, Loading } from './ui'
 import { CATEGORY_LABELS, type MaintenanceEvent, type OdometerReading } from '../types'
 
 type Item =
@@ -48,8 +48,10 @@ export function MileageHistory({ vehicleId, embedded = false }: { vehicleId: str
   ) : items.length === 0 ? (
     <p class="muted small">No mileage yet — use + Log to add an odometer reading, or log a service.</p>
   ) : (
-    <ul class="list">
-      {items.map((it) =>
+    <CappedList
+      key={vehicleId}
+      items={items}
+      render={(it) =>
         it.kind === 'reading' ? (
           <OdometerListItem key={`r-${it.reading.id}`} vehicleId={vehicleId} reading={it.reading} />
         ) : (
@@ -62,9 +64,9 @@ export function MileageHistory({ vehicleId, embedded = false }: { vehicleId: str
             </span>
             <span class="box-row-value">{formatMiles(it.miles)}</span>
           </li>
-        ),
-      )}
-    </ul>
+        )
+      }
+    />
   )
 
   if (embedded) {
