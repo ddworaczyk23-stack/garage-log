@@ -110,8 +110,8 @@ export function ScheduleReview({ identity, traits, templateKey, unsure, edits, c
       </a>
 
       <header class="schedule-review-head">
-        <div class="schedule-progress" aria-hidden="true"><i class="is-on" /><i class="is-on" /><i /></div>
-        <p class="eyebrow">Step 2 of 3 · Schedule</p>
+        <div class="schedule-progress" aria-hidden="true"><i class="is-on" /><i class="is-on" /></div>
+        <p class="eyebrow">Step 2 of 2 · Schedule</p>
         <h1>Here’s the plan for your {identity.year} {identity.make} {identity.model}</h1>
         <p>Built for {traitText(traits, unsure.includes('transmission-fluid'))}. Tap a row to change it. Switch off what you don’t need.</p>
       </header>

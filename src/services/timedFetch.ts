@@ -1,5 +1,5 @@
 // A request on a weak signal can hang with no answer and no error, which left
-// buttons on "Decoding…" for good. Every network call goes through here so it
+// buttons on "Finding your car…" for good. Every network call goes through here so it
 // fails after a while and the screen can offer another try.
 
 export const NETWORK_TIMEOUT_MS = 15_000

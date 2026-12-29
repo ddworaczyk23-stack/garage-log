@@ -61,13 +61,13 @@ export async function decodeVin(vin: string): Promise<VinDecodeResult> {
       `https://vpic.nhtsa.dot.gov/api/vehicles/decodevinvalues/${encodeURIComponent(trimmed)}?format=json`,
     )
     if (!res.ok) {
-      return { ok: false, error: `VIN decode service returned an error (${res.status}).` }
+      return { ok: false, error: `The VIN lookup isn’t working right now (error ${res.status}). Try again, or use Manual entry.` }
     }
     body = (await res.json()) as { Results?: VpicDecodedVehicle[] }
   } catch {
     return {
       ok: false,
-      error: 'Could not reach the VIN decode service. Check your connection and try again, or use Manual entry.',
+      error: 'Couldn’t reach the VIN lookup. Check your connection and try again, or use Manual entry.',
     }
   }
   const result = body.Results?.[0]
@@ -78,7 +78,7 @@ export async function decodeVin(vin: string): Promise<VinDecodeResult> {
   const style = result?.BodyClass?.trim() || undefined
 
   if (!year || !make || !model) {
-    return { ok: false, error: "That VIN didn't decode to a recognizable vehicle. Try entering details manually." }
+    return { ok: false, error: 'We couldn’t find a car for that VIN. Check it for a typo, or use Manual entry.' }
   }
 
   const identity: VehicleIdentity = {
