@@ -38,10 +38,7 @@ export function Vehicles() {
 
   return (
     <section class="page">
-      <PageHeader
-        title="Vehicles"
-        meta={<a class="btn btn-on-frame" href="#/add-vehicle">+ Add a car</a>}
-      />
+      <PageHeader title="Vehicles" />
 
       <Reveal>
         <ul class="list">
@@ -54,6 +51,17 @@ export function Vehicles() {
               />
             </li>
           ))}
+          {/* An empty spot where the next car goes. */}
+          <li>
+            <a class="list-row vehicle-row add-car-row" href="#/add-vehicle">
+              <span class="add-car-plus" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </span>
+              <span class="list-row-title">Add a car</span>
+            </a>
+          </li>
         </ul>
       </Reveal>
     </section>

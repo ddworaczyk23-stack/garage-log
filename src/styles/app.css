@@ -356,6 +356,31 @@ html.near-end body {
   width: 26px;
   height: 26px;
 }
+/* Vehicles list, last row: an empty spot for the next car. Outline only, so
+   the cars stay the main thing. */
+a.list-row.add-car-row {
+  min-height: 72px;
+  background: transparent;
+  border: 1.5px dashed color-mix(in srgb, var(--text-muted) 65%, transparent);
+  box-shadow: none;
+  color: var(--text-muted);
+}
+.add-car-plus {
+  width: 44px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.add-car-plus svg {
+  width: 24px;
+  height: 24px;
+}
+@media (hover: hover) {
+  a.list-row.add-car-row:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
 .vehicle-emoji.lg {
   font-size: 1.9rem;
   width: 56px;
@@ -3294,22 +3319,6 @@ a.list-row:hover {
  * verbatim; none of these are numbers a driver came to this screen to read.
  * Plain text links instead — the numbers still live on their destination
  * pages (Costs, Backup), with the context that makes them meaningful. */
-/* Rounded button that sits on the navy title band (e.g. "+ Add a car"). */
-.btn.btn-on-frame {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 9px 14px;
-  min-height: 40px;
-  border: 1px solid var(--frame-line);
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--on-frame);
-  font-size: 0.88rem;
-}
-.btn.btn-on-frame:hover {
-  background: rgba(255, 255, 255, 0.18);
-}
-
 @media (max-width: 760px) {
   .gb-board {
     grid-template-columns: 1fr;
