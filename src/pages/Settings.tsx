@@ -1,5 +1,6 @@
-import { cloudConfigured, login, logout, useCheckSyncOnOpen, useCloudUser, useSyncState } from '../db/cloud'
+import { cloudConfigured, logout, useCheckSyncOnOpen, useCloudUser, useSyncState } from '../db/cloud'
 import { db } from '../db/db'
+import { openSignIn } from '../db/signIn'
 import { deleteVehicle } from '../db/vehicles'
 import { useQuery } from '../db/useQuery'
 import { formatShortDate, localDateISO } from '../domain/format'
@@ -90,12 +91,12 @@ function SyncCard() {
       {user.isLoggedIn ? (
         <ConfirmButton
           label="Sign out"
-          confirmLabel="Sign out? Data stays on this device."
+          confirmLabel="Sign out? Your cars leave this device until you sign in again."
           onConfirm={logout}
           class="btn-link"
         />
       ) : (
-        <button type="button" class="btn-link" onClick={login}>Sign in to sync</button>
+        <button type="button" class="btn-link" onClick={openSignIn}>Sign in to sync</button>
       )}
       </div>
     </div>

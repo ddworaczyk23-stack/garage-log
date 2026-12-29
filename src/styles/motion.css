@@ -298,3 +298,11 @@ dialog.sheet.is-in::backdrop {
   .sheet-seg::before { transition: transform 0.3s var(--ease-glide); }
   .sheet-seg button { transition: color 0.2s ease; }
 }
+
+/* ---------- Sign-in screen ---------- */
+.sign-in.is-leaving { pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .sign-in.is-entering { animation: fade-in 0.22s ease-out; }
+  .sign-in.is-leaving { animation: si-out 0.2s ease-in both; }
+  @keyframes si-out { to { opacity: 0; } }
+}

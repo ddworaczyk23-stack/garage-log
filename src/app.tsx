@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'preact/hooks'
 import { Nav } from './components/Nav'
 import { Settings } from './pages/Settings'
+import { SignIn } from './components/SignIn'
+import { cloudConfigured } from './db/cloud'
 import { mayPull, trackTyping } from './components/pullGuard'
 import { ErrorBoundary } from './components/ui'
 import { cameFromSystemSwipe, movePage, pageScroll, placePage, trackSystemSwipes } from './motion/pageMotion'
@@ -170,6 +172,7 @@ export function App() {
   else page = <Dashboard />
 
   return (
+    <>
     <div class="app-shell">
       <PullToRefresh />
       <header class="app-header">
@@ -196,5 +199,7 @@ export function App() {
       <div class="page-ghost-slot" aria-hidden="true" />
       <Nav route={route} />
     </div>
+    {cloudConfigured && <SignIn />}
+    </>
   )
 }
