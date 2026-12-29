@@ -3,6 +3,8 @@ import { Nav } from './components/Nav'
 import { Settings } from './pages/Settings'
 import { mayPull, trackTyping } from './components/pullGuard'
 import { ErrorBoundary } from './components/ui'
+import { cameFromSystemSwipe, movePage, pageScroll, placePage, trackSystemSwipes } from './motion/pageMotion'
+import { pageMove } from './motion/route'
 import { Dashboard } from './pages/Dashboard'
 import { Vehicles } from './pages/Vehicles'
 import { AddVehicle } from './pages/AddVehicle'
@@ -40,14 +42,43 @@ import { ReminderDebug } from './pages/ReminderDebug'
 //   #/settings              -> Settings (sync account, links to Backup)
 //   #/backup                -> Backup & restore
 //   #/debug                 -> IndexedDB debug view
+const currentRoute = () => window.location.hash.replace(/^#/, '') || '/'
+
 function useHashRoute(): string {
-  const [hash, setHash] = useState(() => window.location.hash || '#/')
+  const [route, setRoute] = useState(currentRoute)
   useEffect(() => {
-    const onChange = () => setHash(window.location.hash || '#/')
+    // Going back returns to the same place in the list. The browser's own
+    // version fails here: the page is still empty when it tries.
+    const left = new Map<string, number>()
+    history.scrollRestoration = 'manual'
+    trackSystemSwipes()
+    let from = currentRoute()
+    let click: { tab: boolean; at: number } | null = null
+    const onClick = (e: MouseEvent) => {
+      click = { tab: !!(e.target as Element | null)?.closest?.('.bottom-nav'), at: performance.now() }
+    }
+    const onChange = () => {
+      const to = currentRoute()
+      const recent = click && performance.now() - click.at < 700 ? click : null
+      click = null
+      const kind = pageMove(from, to, recent?.tab ?? false)
+      if (kind) {
+        left.set(from, pageScroll())
+        const y = kind === 'pop' ? (left.get(to) ?? 0) : 0
+        if (cameFromSystemSwipe(!!recent)) placePage(y)
+        else movePage(kind, y)
+      }
+      from = to
+      setRoute(to)
+    }
+    window.addEventListener('click', onClick, true)
     window.addEventListener('hashchange', onChange)
-    return () => window.removeEventListener('hashchange', onChange)
+    return () => {
+      window.removeEventListener('click', onClick, true)
+      window.removeEventListener('hashchange', onChange)
+    }
   }, [])
-  return hash.replace(/^#/, '') || '/'
+  return route
 }
 
 // Pull down at the top of the page to reload. Phones installed to the home
@@ -63,8 +94,7 @@ function PullToRefresh() {
     let dist = 0
     const typing = trackTyping()
     const onStart = (e: TouchEvent) => {
-      const route = window.location.hash.replace(/^#/, '') || '/'
-      const ok = window.scrollY <= 0 && e.touches.length === 1 && mayPull(route, document, typing.fields)
+      const ok = window.scrollY <= 0 && e.touches.length === 1 && mayPull(currentRoute(), document, typing.fields)
       startY = ok ? e.touches[0].clientY : null
       dist = 0
     }
@@ -162,6 +192,8 @@ export function App() {
             (VehicleDetail keeps the old car up until the new one loads). */}
         <ErrorBoundary key={route.startsWith('/vehicle/') ? '/vehicle/' : route}>{page}</ErrorBoundary>
       </main>
+      {/* Filled by motion/pageMotion.ts while a page change plays. */}
+      <div class="page-ghost-slot" aria-hidden="true" />
       <Nav route={route} />
     </div>
   )

@@ -1,3 +1,4 @@
+import { movePage } from '../motion/pageMotion'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { addVehicle } from '../db/vehicleOnboarding'
 import { db } from '../db/db'
@@ -273,6 +274,7 @@ export function AddVehicle() {
       return
     }
     setEdits((prev) => seedUnsureEdits(prev, unsure))
+    movePage('push', 0)
     setStep('schedule')
   }
 
@@ -306,7 +308,7 @@ export function AddVehicle() {
     }
   }
 
-  if (step === 'schedule' && identity) return <ScheduleReview identity={identity} traits={traits} templateKey={traitsKey(traits)} unsure={unsure} edits={edits} currentMiles={currentMiles} onChange={(nextEdits, nextMiles) => { setEdits(nextEdits); setCurrentMiles(nextMiles) }} onBack={() => setStep('car')} onSubmit={submit} submitting={submitting} error={submitError} />
+  if (step === 'schedule' && identity) return <ScheduleReview identity={identity} traits={traits} templateKey={traitsKey(traits)} unsure={unsure} edits={edits} currentMiles={currentMiles} onChange={(nextEdits, nextMiles) => { setEdits(nextEdits); setCurrentMiles(nextMiles) }} onBack={() => { movePage('pop', 0); setStep('car') }} onSubmit={submit} submitting={submitting} error={submitError} />
 
   return (
     <section class="page">

@@ -28,6 +28,7 @@ import { VehicleRow } from '../components/VehicleRow'
 import { ChevronRightIcon } from '../components/icons'
 import { Collapsible } from '../components/motion/Collapsible'
 import { useReducedMotion } from '../motion/hooks'
+import { movePage } from '../motion/pageMotion'
 import { ConcernList } from '../components/ConcernList'
 import { ShopBriefView } from '../components/ShopBriefView'
 
@@ -160,13 +161,17 @@ function CheckVehicle({ vehicleId }: { vehicleId: string }) {
 
   useEffect(() => {
     function onPopState(event: PopStateEvent) {
+      // Leaving for another page: that page change plays its own motion.
+      if (!window.location.hash.startsWith(`#/check/${vehicleId}`)) return
       const targetDepth = typeof event.state?.chk === 'number' ? event.state.chk : 0
       // Depth 0 is the symptom list (the entry before the first push).
       if (targetDepth === 0) {
+        if (playbookId) movePage('pop', 0)
         reset()
         return
       }
       if (targetDepth < historyDepth && trail.length > 0) {
+        movePage('pop', 0)
         const last = trail[trail.length - 1]
         setTrail((t) => t.slice(0, -1))
         setAnswers((a) => {
@@ -212,6 +217,7 @@ function CheckVehicle({ vehicleId }: { vehicleId: string }) {
   }
 
   function choosePlaybook(pb: Playbook) {
+    movePage('push', 0)
     setPlaybookId(pb.id)
     setAnswers({})
     setTrail([])
@@ -221,6 +227,7 @@ function CheckVehicle({ vehicleId }: { vehicleId: string }) {
   }
 
   function answer(qid: string, value: string) {
+    movePage('push', 0)
     setAnswers((a) => ({ ...a, [qid]: value }))
     setTrail((t) => [...t, qid])
     history.pushState({ chk: trail.length + 2 }, '')
@@ -325,7 +332,7 @@ function CheckVehicle({ vehicleId }: { vehicleId: string }) {
         </div>
       </div>
 
-      <div class="cv-ruler" role="img" aria-label={`Urgency: ${tone.label}`}>
+      <div class="cv-ruler chk-ruler" role="img" aria-label={`Urgency: ${tone.label}`}>
         <div class="cv-ruler-wrap">
           <div class="cv-ruler-track">
             <i class="cv-red" /><i class="cv-amber" /><i class="cv-blue" />

@@ -1,0 +1,300 @@
+/* =========================================================================
+   MOTION. Loaded after app.css. One feel across the app:
+   - things you open glide in on --ease-glide and leave a little faster
+   - they come from, and go back to, where you tapped
+   - only transform and opacity move
+   Rules and reasons: DESIGN.md, "Motion". Everything that moves lives in the
+   no-preference block, so Reduce Motion switches it off in one place.
+   ========================================================================= */
+:root {
+  --ease-glide: cubic-bezier(0.32, 0.72, 0, 1); /* pages, sheets: fast start, long soft landing */
+  --ease-leave: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* ---------- Page changes (motion/pageMotion.ts) ---------- */
+.app-shell {
+  overflow-x: clip; /* a page waiting off to the right must not widen the app */
+}
+.page-ghost,
+.page-dim {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.page-ghost {
+  z-index: 13;
+  overflow: hidden;
+  background: var(--bg);
+  will-change: transform, opacity;
+}
+/* The picture is still: nothing in it may start its own entrance again. */
+.page-ghost *,
+.page-ghost *::before,
+.page-ghost *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.page-ghost .reveal {
+  opacity: 1;
+  transform: none;
+}
+.page-dim {
+  z-index: 12;
+  opacity: 0;
+  background: rgba(15, 42, 68, 0.22);
+}
+.app-main[data-moving],
+.app-header[data-moving] {
+  position: relative;
+  will-change: transform;
+}
+.app-main[data-moving] {
+  background: var(--bg);
+  /* The navy title band reaches far past both sides of its page. */
+  clip-path: inset(0);
+}
+/* Under the tab bar (20), over everything on the page. */
+.page-ghost[data-layer='under'],
+.app-main[data-moving='under'],
+.app-header[data-moving='under'] {
+  z-index: 11;
+}
+.app-main[data-moving='over'],
+.app-header[data-moving='over'] {
+  z-index: 13;
+}
+.app-header[data-moving='still'] {
+  z-index: 14;
+}
+/* Pinned controls would ride along with a moving page. They come in once it lands. */
+.app-main[data-moving] .vd-sticky,
+.app-main[data-moving] .schedule-footer {
+  display: none;
+}
+
+/* ---------- Bottom sheet ---------- */
+dialog.sheet::backdrop {
+  opacity: 0;
+}
+dialog.sheet.is-in::backdrop {
+  opacity: var(--sheet-scrim, 1);
+}
+@media (max-width: 1023px) {
+  /* White continues below the sheet, so it can ride up without showing a gap. */
+  dialog.sheet {
+    box-shadow:
+      0 120px 0 var(--bg-card),
+      0 240px 0 var(--bg-card),
+      0 360px 0 var(--bg-card),
+      0 480px 0 var(--bg-card),
+      var(--shadow-modal);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.sheet {
+    transition: transform var(--sheet-ms, 0.4s) var(--ease-glide);
+  }
+  dialog.sheet::backdrop {
+    transition: opacity 0.3s ease-out;
+  }
+  dialog.sheet.is-dragging,
+  dialog.sheet.is-dragging::backdrop {
+    transition: none;
+  }
+  /* The copy a saved sheet leaves behind (motion/leave.ts). */
+  dialog.sheet.is-leaving {
+    z-index: 200;
+    transition: none;
+    animation: sheet-leave 0.3s var(--ease-glide) both;
+    pointer-events: none;
+  }
+  @keyframes sheet-leave {
+    from { transform: var(--from, none); }
+    to { transform: translateY(105%); }
+  }
+  /* Service / Repair / Odometer: the form that comes in fades up. */
+  .sheet-body > form,
+  .sheet-body > div,
+  .sheet-ask {
+    animation: swap-in 0.22s var(--ease-paper);
+  }
+  @media (min-width: 1024px) {
+    dialog.sheet {
+      transform: scale(0.96);
+      transition: opacity 0.2s ease-out, transform 0.28s var(--ease-glide);
+    }
+    dialog.sheet.is-in {
+      transform: none;
+    }
+    dialog.sheet.is-leaving {
+      animation: panel-leave 0.16s var(--ease-leave) both;
+    }
+  }
+
+  /* ---------- Document viewer ---------- */
+  /* It dims the page itself; the browser's own scrim on top would double it. */
+  .modal-backdrop {
+    animation: fade-in 0.22s ease-out;
+  }
+  .modal-panel {
+    animation: rise-in 0.36s var(--ease-glide);
+  }
+  .modal-backdrop.is-leaving {
+    pointer-events: none;
+    animation: fade-out 0.2s ease-out both;
+  }
+  .modal-backdrop.is-leaving .modal-panel {
+    animation: sink-out 0.2s var(--ease-leave) both;
+  }
+  @media (min-width: 640px) {
+    .modal-panel {
+      animation: panel-in 0.28s var(--ease-glide);
+    }
+    .modal-backdrop.is-leaving .modal-panel {
+      animation: panel-leave 0.16s var(--ease-leave) both;
+    }
+  }
+
+  /* ---------- + Log: the menu grows out of its button, + turns into × ---------- */
+  .vd-log-sheet {
+    transform-origin: calc(100% - 44px) calc(100% + 34px);
+    animation: menu-in 0.26s var(--ease-glide);
+  }
+  .vd-log-sheet.is-leaving {
+    pointer-events: none;
+    animation: menu-out 0.14s var(--ease-leave) both;
+  }
+  .vd-sticky {
+    transition: scale 0.12s ease-out, background 0.15s ease;
+  }
+  /* Switching cars: the button was already there, so it doesn't arrive again. */
+  .vd-sticky.is-staying {
+    animation: none;
+  }
+  .vd-sticky svg {
+    transition: rotate 0.26s var(--ease-glide);
+  }
+  .vd-sticky[aria-expanded='true'] svg {
+    rotate: 45deg;
+  }
+
+  /* ---------- Small popups ---------- */
+  .toast {
+    animation: toast-in 0.3s var(--ease-glide);
+  }
+  .toast.is-leaving {
+    pointer-events: none;
+    animation: toast-out 0.18s var(--ease-leave) both;
+  }
+  .infotip-pop {
+    transform-origin: 8px -8px;
+  }
+
+  /* ---------- Things that open in place: editors, "are you sure", the brief ---------- */
+  .confirm-inline,
+  .notice,
+  .nickname-editor,
+  .vd-row-editing > *,
+  .chk-brief-trigger > * {
+    animation: swap-in 0.22s var(--ease-paper);
+  }
+
+  /* ---------- Folds: open softly, close quicker ---------- */
+  .fold-body {
+    transition: grid-template-rows 0.24s var(--ease-glide), opacity 0.16s ease-out;
+  }
+  .fold.is-open .fold-body {
+    transition: grid-template-rows 0.36s var(--ease-glide), opacity 0.28s ease-out;
+  }
+  .fold-inner {
+    transition: padding-top 0.3s var(--ease-glide);
+  }
+  .chev {
+    transition: transform 0.32s var(--ease-glide), background 0.12s ease, color 0.12s ease;
+  }
+
+  /* ---------- Verdict: the sign and pin change smoothly after you log ---------- */
+  .cv-panel {
+    transition: background-color 0.4s ease;
+  }
+  .cv-ruler-pin {
+    transition: left 0.6s var(--ease-glide);
+  }
+  /* A check's answer: the pin travels from the calm end to where it belongs. */
+  .chk-ruler .cv-ruler-pin {
+    animation: pin-arrive 0.8s var(--ease-glide) 0.18s backwards;
+  }
+  @keyframes pin-arrive {
+    from { left: 97%; }
+  }
+
+  /* ---------- A press shows the moment it lands, then eases back ---------- */
+  .vehicle-summary,
+  a.list-row,
+  .chk-choice,
+  .doc-result,
+  .sheet-close,
+  .modal-close,
+  .nav-icon,
+  .nav-check-disc {
+    transition: scale 0.18s ease-out, transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .vehicle-summary:active,
+  a.list-row:active,
+  .chk-choice:active,
+  .doc-result:active {
+    transform: none;
+    scale: 0.98;
+    transition-duration: 0s;
+  }
+  .vd-sticky:active,
+  .nav-check:active .nav-check-disc {
+    scale: 0.94;
+    transition-duration: 0s;
+  }
+  .sheet-close:active,
+  .modal-close:active,
+  .nav-item:active .nav-icon {
+    scale: 0.88;
+    transition-duration: 0s;
+  }
+
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes fade-out { to { opacity: 0; } }
+  @keyframes swap-in { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes rise-in { from { transform: translateY(100%); } }
+  @keyframes sink-out { to { transform: translateY(100%); } }
+  @keyframes panel-in { from { opacity: 0; transform: scale(0.95); } }
+  @keyframes panel-leave { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.97); } }
+  @keyframes menu-in { from { opacity: 0; transform: scale(0.6); } }
+  @keyframes menu-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.8); } }
+  @keyframes toast-out { to { opacity: 0; transform: translateX(-50%) translateY(8px); } }
+}
+
+/* ---------- Service / Repair / Odometer: one white thumb slides under the pick ---------- */
+.sheet-seg {
+  position: relative;
+}
+.sheet-seg::before {
+  content: '';
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc((100% - 6px) / 3);
+  border-radius: var(--radius-control);
+  background: var(--bg-card);
+  box-shadow: 0 1px 3px rgba(35, 39, 43, 0.1);
+}
+.sheet-seg:has(button:nth-of-type(2)[aria-pressed='true'])::before { transform: translateX(100%); }
+.sheet-seg:has(button:nth-of-type(3)[aria-pressed='true'])::before { transform: translateX(200%); }
+.sheet-seg button {
+  position: relative;
+}
+.sheet-seg button[aria-pressed='true'] {
+  background: none;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-seg::before { transition: transform 0.3s var(--ease-glide); }
+  .sheet-seg button { transition: color 0.2s ease; }
+}
