@@ -1,3 +1,4 @@
+import { timedFetch } from './timedFetch'
 import type { VehicleTraits } from '../db/traitTemplates'
 
 // "Engine & drive" choices for "Add a car" manual entry, from the EPA's free
@@ -154,7 +155,7 @@ export function optionToVehicle(id: string, text: string, epaModel: string): Epa
 }
 
 async function getJson(url: string): Promise<unknown> {
-  const res = await fetch(url, { headers: { Accept: 'application/json' } })
+  const res = await timedFetch(url, { headers: { Accept: 'application/json' } })
   if (!res.ok) throw new Error(`EPA ${res.status}`)
   return res.json()
 }

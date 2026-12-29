@@ -13,19 +13,6 @@ aggressively, every time.
 
 ## Open
 
-- **Calendar Worker redeploy (2026-12-29).** The upload size cap and download
-  limits in `worker/calendar-feed` are not live until `npx wrangler deploy`
-  runs there on David's computer, on his OK. Note the current version id first
-  (`npx wrangler deployments list`). No migration. Afterwards check a real feed
-  still loads, and that a quick burst of requests gets some 429s (an earlier
-  live test of Cloudflare's limiter did not enforce). Then delete this entry.
-
-- **Push Worker redeploy for the request size cap (2026-12-29).** The cap in
-  `worker/push/src/index.ts` is not live until `npx wrangler deploy` runs in
-  `worker/push` on David's computer. Note the current version id first
-  (`npx wrangler versions list`) so it can be rolled back. No migration.
-  Delete this entry once deployed and a test notification arrives.
-
 - **Web push alerts (2026-11-19).** Test notification works on David's
   iPhone (PR #99 merged, Worker live at coast-push.calendar-feed.workers.dev).
   Branch `feat/push-due-alerts` adds the five alert switches + hourly cron

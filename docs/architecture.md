@@ -133,6 +133,10 @@
   The Worker holds car and service names with dates, keyed by the device's
   private id; "Turn off" deletes them. Deploys and going back:
   `docs/worker-updates.md`.
+- **Popups:** every way out of `Sheet` (ui.tsx) goes through `requestClose()`,
+  which asks before dropping typed text; `useBackCloses()` makes the phone's
+  Back close a popup. **Network calls** go through `services/timedFetch.ts`
+  (15 s limit), never bare `fetch`.
 - **`src/services/`** — `vinDecode.ts` (REAL NHTSA vPIC `decodevinvalues` call,
   no key). "Add a car" manual pickers: `catalogBundle.ts` reads
   `public/catalog/<make>.json`, built at deploy time by

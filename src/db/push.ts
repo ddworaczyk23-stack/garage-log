@@ -1,3 +1,4 @@
+import { timedFetch, withTimeout } from '../services/timedFetch'
 import { db } from './db'
 import { liveQuery } from 'dexie'
 import { collectCalendarItems } from './calendarExport'
@@ -77,13 +78,28 @@ export function pushConfigured(): boolean {
   return !!baseUrl() && !!vapidKey()
 }
 
-export function currentPushSupport(): PushSupport {
+function platform(): { isIos: boolean; isStandalone: boolean } {
   const nav = navigator as Navigator & { standalone?: boolean }
-  return pushSupport({
-    hasPushManager: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
+  return {
     isIos: /iphone|ipad|ipod/i.test(navigator.userAgent),
     isStandalone: nav.standalone === true || window.matchMedia('(display-mode: standalone)').matches,
+  }
+}
+
+export function currentPushSupport(): PushSupport {
+  return pushSupport({
+    hasPushManager: 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window,
+    ...platform(),
   })
+}
+
+/**
+ * iPhone or iPad, in Safari and not the Home Screen app. The two keep separate
+ * storage, so cars added in one never show in the other.
+ */
+export function inIosBrowser(): boolean {
+  const env = platform()
+  return import.meta.env.MODE !== 'capacitor' && env.isIos && !env.isStandalone
 }
 
 export async function getPushState(): Promise<PushState | null> {
@@ -91,12 +107,25 @@ export async function getPushState(): Promise<PushState | null> {
   return (rec?.value as PushState | undefined) ?? null
 }
 
+/** The service worker, or an error: `ready` never settles if it failed to install. */
+function workerReady(): Promise<ServiceWorkerRegistration> {
+  return withTimeout(
+    navigator.serviceWorker.ready,
+    'Coast is still setting up on this phone. Close it, open it again, then try again.',
+  )
+}
+
 async function call(method: string, path: string, state: PushState, body?: unknown): Promise<Response> {
-  return fetch(`${baseUrl()}/sub/${state.id}${path}`, {
-    method,
-    headers: { Authorization: `Bearer ${state.key}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
-    body: body ? JSON.stringify(body) : undefined,
-  })
+  try {
+    return await timedFetch(`${baseUrl()}/sub/${state.id}${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${state.key}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    })
+  } catch {
+    // No signal, or no answer in time. The browser's own words help nobody.
+    throw new Error('Could not reach the server. Check your signal and try again.')
+  }
 }
 
 /**
@@ -115,11 +144,14 @@ export async function enablePush(): Promise<PushState> {
     throw new Error('Notifications are blocked. Turn them on for Coast in your phone settings, then try again.')
   }
 
-  const reg = await navigator.serviceWorker.ready
-  const sub = await reg.pushManager.subscribe({
-    userVisibleOnly: true, // required by Safari and Chrome
-    applicationServerKey: urlBase64ToBytes(key) as BufferSource,
-  })
+  const reg = await workerReady()
+  const sub = await withTimeout(
+    reg.pushManager.subscribe({
+      userVisibleOnly: true, // required by Safari and Chrome
+      applicationServerKey: urlBase64ToBytes(key) as BufferSource,
+    }),
+    'Your phone took too long to sign up for notifications. Check your signal and try again.',
+  )
 
   const state = (await getPushState()) ?? { id: randomToken(), key: randomToken() }
   const res = await call('POST', '', state, sub.toJSON())
@@ -151,7 +183,7 @@ export async function sendTestPush(): Promise<void> {
 export async function disablePush(): Promise<void> {
   const state = await getPushState()
   if (!state) return
-  const reg = await navigator.serviceWorker.ready
+  const reg = await workerReady()
   const sub = await reg.pushManager.getSubscription()
   await sub?.unsubscribe().catch(() => {})
   if (baseUrl()) {
@@ -208,7 +240,7 @@ async function pushAlertsNow(force: boolean): Promise<void> {
     await patchState({ lastHash: h })
     await setSyncStatus({ lastSyncAt: new Date().toISOString(), lastError: undefined, lastErrorAt: undefined })
   } catch (err) {
-    const message = err instanceof TypeError ? 'Could not reach the server.' : err instanceof Error ? err.message : 'Alert upload failed.'
+    const message = err instanceof Error ? err.message : 'Alert upload failed.'
     await setSyncStatus({ lastError: message, lastErrorAt: new Date().toISOString() }).catch(() => {})
     throw err
   }

@@ -1,7 +1,8 @@
 import { useState } from 'preact/hooks'
 import { useQuery } from '../db/useQuery'
-import { attachVehicleDocument, deleteDocument, getVehicleLevelDocuments } from '../db/documents'
+import { attachVehicleDocument, buildDocumentIndex, deleteDocument, getVehicleLevelDocuments } from '../db/documents'
 import { DocumentGrid } from './DocumentGrid'
+import { DocumentPreviewModal } from './DocumentPreviewModal'
 import { Collapsible } from './motion/Collapsible'
 import type { VehicleDocument } from '../types'
 
@@ -19,6 +20,13 @@ export function VehicleDocuments({ vehicleId, eventDocuments = [], embedded = fa
   const documents = useQuery(() => getVehicleLevelDocuments(vehicleId), [vehicleId])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // A file opens in the same viewer as on the Docs page, never a browser tab:
+  // a Home Screen app has no way back from one.
+  const [openId, setOpenId] = useState<string | null>(null)
+  const openEntry = useQuery(
+    async () => (openId ? (await buildDocumentIndex()).find((e) => e.doc.id === openId) : undefined),
+    [openId],
+  )
 
   async function onFiles(e: Event) {
     const input = e.target as HTMLInputElement
@@ -66,7 +74,7 @@ export function VehicleDocuments({ vehicleId, eventDocuments = [], embedded = fa
       {documents === undefined ? (
         <p class="muted small">Loading…</p>
       ) : (
-        <DocumentGrid documents={documents} onRemove={(id) => void deleteDocument(id)} />
+        <DocumentGrid documents={documents} onOpen={setOpenId} onRemove={(id) => void deleteDocument(id)} />
       )}
 
       <div class="vd-receipts">
@@ -76,8 +84,11 @@ export function VehicleDocuments({ vehicleId, eventDocuments = [], embedded = fa
             Browse all →
           </a>
         </div>
-        <DocumentGrid documents={eventDocuments} />
+        <DocumentGrid documents={eventDocuments} onOpen={setOpenId} />
       </div>
+      {openId && openEntry?.doc.id === openId && (
+        <DocumentPreviewModal entry={openEntry} onClose={() => setOpenId(null)} />
+      )}
     </>
   )
 

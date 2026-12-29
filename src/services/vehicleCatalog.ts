@@ -1,3 +1,5 @@
+import { timedFetch } from './timedFetch'
+
 // Make/model lists for "Add a car" manual entry, for when the VIN isn't handy.
 // Makes are a bundled list (works offline). Models come from NHTSA's free vPIC
 // API, the same no-key, CORS-enabled service vinDecode.ts uses. The form keeps
@@ -47,7 +49,7 @@ export async function fetchModels(make: string, year: number): Promise<ModelList
   const base = `https://vpic.nhtsa.dot.gov/api/vehicles/GetModelsForMakeYear/make/${encodeURIComponent(make)}/modelyear/${year}`
   const responses = await Promise.allSettled(
     VEHICLE_TYPES.map(async (type) => {
-      const res = await fetch(`${base}/vehicletype/${type}?format=json`)
+      const res = await timedFetch(`${base}/vehicletype/${type}?format=json`)
       if (!res.ok) throw new Error(`vPIC ${res.status}`)
       const body = (await res.json()) as { Results?: VpicModel[] }
       return body.Results ?? []

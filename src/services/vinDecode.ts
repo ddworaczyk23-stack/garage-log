@@ -1,3 +1,4 @@
+import { timedFetch } from './timedFetch'
 import { canonicalVehicleId } from '../domain/vehicleIdentity'
 import type { VehicleIdentity } from '../types'
 import type { VehicleTraits } from '../db/traitTemplates'
@@ -45,19 +46,21 @@ export async function decodeVin(vin: string): Promise<VinDecodeResult> {
     return { ok: false, error: 'A VIN is 17 characters.' }
   }
 
-  let res: Response
+  let body: { Results?: VpicDecodedVehicle[] }
   try {
-    res = await fetch(
+    const res = await timedFetch(
       `https://vpic.nhtsa.dot.gov/api/vehicles/decodevinvalues/${encodeURIComponent(trimmed)}?format=json`,
     )
+    if (!res.ok) {
+      return { ok: false, error: `VIN decode service returned an error (${res.status}).` }
+    }
+    body = (await res.json()) as { Results?: VpicDecodedVehicle[] }
   } catch {
-    return { ok: false, error: 'Could not reach the VIN decode service. Check your connection and try again.' }
+    return {
+      ok: false,
+      error: 'Could not reach the VIN decode service. Check your connection and try again, or use Manual entry.',
+    }
   }
-  if (!res.ok) {
-    return { ok: false, error: `VIN decode service returned an error (${res.status}).` }
-  }
-
-  const body = (await res.json()) as { Results?: VpicDecodedVehicle[] }
   const result = body.Results?.[0]
   const year = Number(result?.ModelYear)
   const make = result?.Make?.trim() || ''

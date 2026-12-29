@@ -1,3 +1,4 @@
+import { timedFetch } from '../services/timedFetch'
 import { liveQuery } from 'dexie'
 import { db } from './db'
 import { collectCalendarItems } from './calendarExport'
@@ -73,7 +74,7 @@ async function pushNow(force: boolean): Promise<void> {
   // Hash the items, not the .ics: its DTSTAMP changes on every build.
   const h = await hash(JSON.stringify(items))
   if (!force && h === state.lastHash) return
-  const res = await fetch(`${base}/feed/${state.feedId}`, {
+  const res = await timedFetch(`${base}/feed/${state.feedId}`, {
     method: 'PUT',
     headers: { Authorization: `Bearer ${state.writeKey}`, 'Content-Type': 'text/calendar' },
     body: buildCalendar(items, asOf),
@@ -110,7 +111,7 @@ export function disableFeed(): Promise<void> {
     const state = await getFeedState()
     if (!state) return
     if (base) {
-      const res = await fetch(`${base}/feed/${state.feedId}`, {
+      const res = await timedFetch(`${base}/feed/${state.feedId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${state.writeKey}` },
       })

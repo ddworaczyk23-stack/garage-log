@@ -309,6 +309,7 @@ export function EventForm({
               <button
                 type="button"
                 class="btn-link"
+                data-edits
                 onClick={() => setRemovedDocIds((ids) => [...ids, d.id])}
               >
                 Remove

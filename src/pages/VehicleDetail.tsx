@@ -128,6 +128,10 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
   const intro = useIntroGate(`gl_intro_vehicle_${id}`) && !reduced
 
   const [activeForm, setActiveForm] = useState<ActiveForm>(null)
+  // Which log forms have something typed in, and how often each was saved
+  // (a new key gives a blank form after a save).
+  const typedForms = useRef(new Set<Exclude<ActiveForm, null>>())
+  const [savedForms, setSavedForms] = useState({ service: 0, repair: 0, odometer: 0 })
   const [editingName, setEditingName] = useState(false)
   const [editingSpecs, setEditingSpecs] = useState(false)
   const [changingTraits, setChangingTraits] = useState(false)
@@ -300,6 +304,7 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
   const bundle = visitBundle(list)
 
   function closeForm() {
+    typedForms.current.clear()
     setActiveForm(null)
     setServiceCategory(undefined)
     setServiceAdditionalCategories([])
@@ -310,8 +315,20 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
     setServiceAdditionalCategories(additionalCategories)
     setActiveForm(form)
   }
+  // Saved one form while another still holds something: show that one instead
+  // of closing over it.
+  function finishForm(saved: Exclude<ActiveForm, null>) {
+    typedForms.current.delete(saved)
+    const [next] = typedForms.current
+    if (!next) {
+      closeForm()
+      return
+    }
+    setSavedForms((n) => ({ ...n, [saved]: n[saved] + 1 }))
+    setActiveForm(next)
+  }
   async function handleEventSaved(result: EventFormSaveResult) {
-    closeForm()
+    finishForm(result.kind === 'repair' ? 'repair' : 'service')
     let message =
       result.kind === 'maintenance'
         ? `${CATEGORY_LABELS[result.category]} ${result.editing ? 'updated' : 'logged'}`
@@ -330,7 +347,7 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
   }
 
   function handleOdometerSaved(result: OdometerFormSaveResult) {
-    closeForm()
+    finishForm('odometer')
     setToast({
       id: Date.now(),
       message: `Odometer ${result.editing ? 'updated' : 'logged'} · ${formatMiles(result.miles)}`,
@@ -699,30 +716,33 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
               </button>
             ))}
           </div>
-          {activeForm === 'service' && (
-            <EventForm
-              key={`service-${serviceCategory ?? 'generic'}-${serviceAdditionalCategories.join(',')}`}
-              vehicleId={id}
-              kind="maintenance"
-              initialCategory={serviceCategory}
-              initialAdditionalCategories={serviceAdditionalCategories}
-              defaultOdometer={mileage?.lastActual.miles}
-              onDone={handleEventSaved}
-              onCancel={closeForm}
-            />
-          )}
-          {activeForm === 'repair' && (
-            <EventForm
-              vehicleId={id}
-              kind="repair"
-              defaultOdometer={mileage?.lastActual.miles}
-              onDone={handleEventSaved}
-              onCancel={closeForm}
-            />
-          )}
-          {activeForm === 'odometer' && (
-            <OdometerForm vehicleId={id} onDone={handleOdometerSaved} onCancel={closeForm} />
-          )}
+          {/* All three stay mounted, so switching never drops what was typed. */}
+          {(['service', 'repair', 'odometer'] as const).map((f) => (
+            <div
+              key={`${f}-${savedForms[f]}`}
+              hidden={activeForm !== f}
+              onInput={() => {
+                typedForms.current.add(f)
+              }}
+              onChange={() => {
+                typedForms.current.add(f)
+              }}
+            >
+              {f === 'odometer' ? (
+                <OdometerForm vehicleId={id} onDone={handleOdometerSaved} onCancel={closeForm} />
+              ) : (
+                <EventForm
+                  vehicleId={id}
+                  kind={f === 'service' ? 'maintenance' : 'repair'}
+                  initialCategory={f === 'service' ? serviceCategory : undefined}
+                  initialAdditionalCategories={f === 'service' ? serviceAdditionalCategories : undefined}
+                  defaultOdometer={mileage?.lastActual.miles}
+                  onDone={handleEventSaved}
+                  onCancel={closeForm}
+                />
+              )}
+            </div>
+          ))}
         </Sheet>
       )}
       {!activeForm && logSheetOpen && (

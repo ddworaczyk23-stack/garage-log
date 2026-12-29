@@ -16,6 +16,8 @@ import {
 } from '../domain/verdict'
 import { backupStatus } from '../domain/backup'
 import { db } from '../db/db'
+import { inIosBrowser } from '../db/push'
+import { InstallGuide } from '../components/InstallGuide'
 import { vehicleBody, vehicleLabel } from '../domain/vehicle'
 import { visitBundle } from '../domain/bundles'
 import { PageHeader, Skel } from '../components/ui'
@@ -75,6 +77,18 @@ export function Dashboard() {
           <a class="btn btn-primary" href="#/add-vehicle">Add a car</a>
           <span class="fr-note">Takes about a minute.</span>
         </div>
+        {inIosBrowser() && (
+          <section class="card box fr-install">
+            <div class="box-head"><h3>Put Coast on your Home Screen</h3></div>
+            <div class="box-body">
+              <p class="muted small">
+                <strong>Do this before you add a car.</strong> The Home Screen app keeps its own list, so cars added
+                here won't show there.
+              </p>
+              <InstallGuide />
+            </div>
+          </section>
+        )}
       </section>
     )
   }
@@ -339,7 +353,7 @@ function BackupNudge({ at }: { at: string | null }) {
   const { state, days } = backupStatus(at, new Date())
   if (state === 'fresh') return null
   return (
-    <a class="fr-note" href="#/backup" role="status">
+    <a class="fr-note fr-backup" href="#/backup">
       {state === 'never' ? 'No backup yet.' : `Last backup ${days} days ago.`} Tap to back up your garage.
     </a>
   )

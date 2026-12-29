@@ -1,3 +1,4 @@
+import { timedFetch } from './timedFetch'
 import { toTrimVersion, uniqueVersions, type TrimVersion } from './trimCatalog'
 
 // Make/model/trim lists bundled at deploy time from the EPA's full vehicle list
@@ -30,7 +31,7 @@ export function loadMakeBundle(make: string): Promise<MakeBundle | null> {
   if (!load) {
     // A missing file can come back as the dev server's index.html, so a parse
     // failure counts as "no bundle" too.
-    load = fetch(`./catalog/${slug}.json`)
+    load = timedFetch(`./catalog/${slug}.json`)
       .then((res) => (res.ok ? (res.json() as Promise<MakeBundle>) : null))
       .then((bundle) => (bundle?.years ? bundle : null))
       .catch(() => null)

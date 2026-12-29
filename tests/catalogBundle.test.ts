@@ -56,7 +56,7 @@ describe('loadMakeBundle', () => {
     expect(await loadMakeBundle('Ford')).toEqual(ford)
     expect(await loadMakeBundle('FORD')).toEqual(ford)
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(fetchMock).toHaveBeenCalledWith('./catalog/ford.json')
+    expect(fetchMock).toHaveBeenCalledWith('./catalog/ford.json', expect.anything())
   })
 
   it('treats a missing file or a dev-server HTML page as no bundle, and retries later', async () => {
