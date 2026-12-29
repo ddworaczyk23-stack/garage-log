@@ -117,6 +117,12 @@ so it installs to a phone home screen. The workflow also runs `npm run catalog`
 green even when it fails, so check the log for the `catalog: N makes` line. **Pushing to main auto-deploys — don't
 push unless asked.**
 
+**The two Cloudflare Workers** (`worker/push`, `worker/calendar-feed`) do not
+deploy with the site. `npm run worker` shows what is live and what is waiting;
+`npm run worker -- deploy push|calendar` deploys (only on David's yes). Use it
+instead of a bare `wrangler deploy`, which leaves the version unlabelled.
+Guide, including going back: `docs/worker-updates.md`.
+
 ## Dexie Cloud (sync) — operations runbook
 
 Optional per-user private sync. The app runs fully local without any of this;
