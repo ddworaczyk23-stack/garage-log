@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { Nav } from './components/Nav'
 import { Settings } from './pages/Settings'
+import { mayPull, trackTyping } from './components/pullGuard'
 import { ErrorBoundary } from './components/ui'
 import { Dashboard } from './pages/Dashboard'
 import { Vehicles } from './pages/Vehicles'
@@ -50,7 +51,8 @@ function useHashRoute(): string {
 }
 
 // Pull down at the top of the page to reload. Phones installed to the home
-// screen have no built-in refresh, so this adds one.
+// screen have no built-in refresh, so this adds one. It never starts while a
+// reload could lose something typed (components/pullGuard.ts).
 const PULL_TO_REFRESH_PX = 80
 
 function PullToRefresh() {
@@ -59,8 +61,11 @@ function PullToRefresh() {
   useEffect(() => {
     let startY: number | null = null
     let dist = 0
+    const typing = trackTyping()
     const onStart = (e: TouchEvent) => {
-      startY = window.scrollY <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null
+      const route = window.location.hash.replace(/^#/, '') || '/'
+      const ok = window.scrollY <= 0 && e.touches.length === 1 && mayPull(route, document, typing.fields)
+      startY = ok ? e.touches[0].clientY : null
       dist = 0
     }
     const onMove = (e: TouchEvent) => {
@@ -82,6 +87,7 @@ function PullToRefresh() {
     window.addEventListener('touchend', onEnd)
     window.addEventListener('touchcancel', onEnd)
     return () => {
+      typing.stop()
       window.removeEventListener('touchstart', onStart)
       window.removeEventListener('touchmove', onMove)
       window.removeEventListener('touchend', onEnd)
