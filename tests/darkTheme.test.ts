@@ -52,6 +52,7 @@ describe.each([
     for (const sign of ['--sig-red', '--sig-blue', '--sig-slate']) check('--accent-text', sign, color(theme, sign))
     check('--text', '--bg-picked', color(theme, '--bg-picked'))
     check('--asphalt', '--sig-amber', color(theme, '--sig-amber'))
+    for (const text of ['--on-frame', '--on-frame-accent']) check(text, '--frame', color(theme, '--frame'))
     check('--asphalt', '--on-frame', color(theme, '--on-frame'))
     expect(weak).toEqual([])
   })
@@ -71,14 +72,15 @@ it('keeps Chrome on Android from recoloring either theme', () => {
 describe('which theme shows', () => {
   function boot(saved: string | null, phoneIsDark: boolean) {
     const page = { dataset: {} as Record<string, string> }
+    const statusBar = { content: '' }
     const phone = { matches: phoneIsDark, change: () => {}, addEventListener: (_: string, f: () => void) => void (phone.change = f) }
     new Function('matchMedia', 'localStorage', 'document', 'addEventListener', THEME_SCRIPT)(
       () => phone,
       { getItem: () => saved },
-      { documentElement: page },
+      { documentElement: page, querySelector: () => statusBar },
       () => {},
     )
-    return { theme: () => page.dataset.theme, phone }
+    return { theme: () => page.dataset.theme, statusBar, phone }
   }
 
   it('follows the phone unless a theme was picked', () => {
@@ -86,6 +88,11 @@ describe('which theme shows', () => {
     expect(boot(null, false).theme()).toBe('light')
     expect(boot('light', true).theme()).toBe('light')
     expect(boot('dark', false).theme()).toBe('dark')
+  })
+
+  it('colors the status bar like the top of the page', () => {
+    expect(boot('light', true).statusBar.content).toBe(light['--frame'])
+    expect(boot('dark', false).statusBar.content).toBe(dark['--frame'])
   })
 
   it('changes with the phone while Coast is open', () => {

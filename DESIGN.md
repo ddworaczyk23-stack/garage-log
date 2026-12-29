@@ -119,10 +119,10 @@ A restrained daylight palette under four saturated signal colors that carry all 
 
 ### After dark
 Coast has a dark theme (David, 2026-12-29, after Chrome on Android recolored the light one badly). It follows the phone's setting, and Settings has a Theme choice: Auto, Light or Dark. `src/motion/theme.ts` decides and sets `data-theme` on `<html>`. The colors are one block of tokens right after `:root` in `src/styles/app.css`.
-- **Navy, never black.** The page is a deeper navy than the frame: canvas #0a1724, cards #132436, wells #0e1c2b (darker than cards, as in the light theme). A neutral black page was tried first; David didn't like the blue on it.
-- **What stays:** the navy frame, and the red, amber and slate slabs with the text on them. The solid blue is one step brighter (#2a72c4), because the day blue sinks into navy.
-- **The Check disc** in the phone's tab bar turns white with a navy mark. The desktop rail's Check button stays blue.
-- **What changes:** text #e8edf3, secondary text #a3b2c2. Colored text and links use a lighter shade of the same hue (`--accent` is the header's light blue, #9cc3f0).
+- **Black and gray, with blue as the accent.** Page and header #0a0b0c, cards #212427. Wells, icon tiles and pills are #34393e: lighter than cards, the opposite of the light theme, because a darker tile disappears. Borders are ink at 20%. A navy page was live first; David found it low in contrast and "a lot of navy".
+- **What stays:** the amber sign with its asphalt text, and the navy sky of the opening and sign-in screens.
+- **What changes:** text #f5f6f7, secondary text #c1c5ca. The solid red (#c54733), blue (#2d76ca) and slate (#62676d) are one step brighter. Colored text and links use a lighter shade of the same hue (`--accent` is #a9cdf6).
+- **The Check disc** in the phone's tab bar turns white with a black mark. The desktop rail's Check button stays blue.
 - **Ink and fill are two tokens.** `--accent`, `--danger` and `--c-*` are for text, icons and outlines, and get lighter after dark. A solid fill under white text uses `--sig-*`.
 - **No literal colors** in a rule that should change after dark. See-through lines are `rgb(var(--ink) / 0.13)`. Text that sits on a white pill or a yellow sign uses `--asphalt`.
 - The loading screen is drawn before the styles arrive, so its hill color is written in `src/motion/scene.ts`. `tests/darkTheme.test.ts` checks that it matches, and that text is readable in both themes.
