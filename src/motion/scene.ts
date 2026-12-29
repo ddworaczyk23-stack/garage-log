@@ -3,10 +3,12 @@
 // app can move from one to the other without a cut.
 //
 // vite.config.ts writes the loading screen into index.html from here, so it
-// shows before the app's own code and styles have arrived. Keep this file free
-// of imports. Sizes are in vw where the shape has to fit any screen: the hill
+// shows before the app's own code and styles have arrived. Import nothing here
+// that isn't as self-contained as this file. Sizes are in vw where the shape has to fit any screen: the hill
 // is a circle of radius 208vw, 6vw tall at the screen's edges. The hill and
 // road colors match --bg in styles/app.css, light and dark.
+
+import { THEME_SCRIPT } from './theme'
 
 export const RING = `<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="11" cy="11" r="9" stroke-width="2.6" stroke-linecap="round" pathLength="1" stroke-dasharray="1" transform="rotate(-90 11 11)"/><path d="M6.5 12.5c2-3.5 7-3.5 9-1" stroke-width="2.2" stroke-linecap="round" pathLength="1" stroke-dasharray="1"/></svg>`
 
@@ -24,6 +26,8 @@ const CAR = `<div class="sc-car"><div class="sc-car-in"><svg viewBox="0 0 124 48
 export const SCENE = `<div class="sc-sky"></div><div class="sc-ring">${RING}</div><div class="sc-word">${WORD}</div>${HILL}${CAR}`
 
 export const SCENE_CSS = `
+:root{color-scheme:only light}
+:root[data-theme=dark]{color-scheme:dark}
 .sc{--crest:66.4%;--hill:#efefea;--road:rgba(35,39,43,.2);position:absolute;inset:0;overflow:hidden;color:#fff}
 .sc-sky{position:absolute;inset:0;background:#0f2a44;transform-origin:0 0}
 .sc-ring{--ring:min(132px,16vh);position:absolute;top:23.2%;left:calc(50% - var(--ring)/2);width:var(--ring);height:var(--ring);transform-origin:0 0}
@@ -36,7 +40,7 @@ export const SCENE_CSS = `
 .sc-car{position:absolute;left:50%;top:var(--crest);width:0;height:0}
 .sc-car-in{transform-origin:0 208vw}
 .sc-car svg{position:absolute;left:-62px;top:-46px;width:124px;height:48px}
-@media (prefers-color-scheme:dark){.sc{--hill:#12161a;--road:rgba(233,236,239,.3)}}
+:root[data-theme=dark] .sc{--hill:#0a1724;--road:rgba(232,237,243,.3)}
 `
 
 // The entrance. It plays out in full on a fresh open (HOLD_MS in splash.ts):
@@ -45,7 +49,7 @@ const SPLASH_CSS = `
 #splash{position:fixed;inset:0;z-index:100}
 .sc-slow{position:absolute;left:24px;right:24px;top:calc(var(--crest) + 12vw + 24px);margin:0;text-align:center;font:400 16px/1.45 Overpass,system-ui,sans-serif;color:#5a6167;animation:sc-show .3s 8s both}
 @keyframes sc-show{from{opacity:0;visibility:hidden}}
-@media (prefers-color-scheme:dark){.sc-slow{color:#a9b1b9}}
+:root[data-theme=dark] .sc-slow{color:#a3b2c2}
 @media (prefers-reduced-motion:no-preference){
 #splash .sc-ring circle{animation:sc-draw .85s cubic-bezier(.4,0,.2,1) both}
 #splash .sc-ring path{animation:sc-draw .5s .55s cubic-bezier(.22,.61,.36,1) both,sc-show .2s .6s linear both}
@@ -60,5 +64,5 @@ const SPLASH_CSS = `
 }
 `
 
-export const SPLASH_HEAD = `<style>${(SCENE_CSS + SPLASH_CSS).replace(/\n/g, '')}</style>`
+export const SPLASH_HEAD = `<script>${THEME_SCRIPT}</script><style>${(SCENE_CSS + SPLASH_CSS).replace(/\n/g, '')}</style>`
 export const SPLASH_BODY = `<div id="splash" class="sc" role="status" aria-label="Opening Coast">${SCENE}<p class="sc-slow">Still opening. If this stays, close Coast and open it again.</p></div>`

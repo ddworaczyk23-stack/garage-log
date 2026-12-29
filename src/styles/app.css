@@ -8,7 +8,7 @@
  * language. All class names predate this pass — only presentation changed.
  *
  * Dark theme — the same tokens after sunset, in one block right after :root.
- * It follows the phone's setting; there is no switch in the app. Anything that
+ * It follows the phone's setting, or the choice in Settings. Anything that
  * should change after dark must use a token, never a literal color. */
 
 /* Overpass draws the middle dot (U+00B7, our " · " separator) with zero
@@ -34,6 +34,7 @@
   --bg-elevated: #fafaf7;
   --bg-card: #ffffff; /* sign-face white */
   --bg-inset: #f0f0eb; /* concrete wells inside cards */
+  --bg-picked: #ffffff; /* the chosen part of a segmented control */
   --border: rgb(var(--ink) / 0.13); /* cool hairline */
   --ink: 35 39 43; /* asphalt, for see-through lines and fills: rgb(var(--ink) / 0.13) */
   --text: #23272b; /* asphalt ink */
@@ -116,25 +117,26 @@
   --bar-2: #8fb3dc;
   --bar-3: #5c636b;
 
-  color-scheme: light dark;
+  color-scheme: only light; /* `only`: Chrome on Android must not recolor it */
 }
 
 /* After dark. Same hue, same meaning: the solid signs (--sig-*) and the navy
-   frame stay as they are, and only what sits around them changes. Text on a
-   tint gets a lighter shade of its own color. `screen` keeps a printed shop
+   frame carry over, on a page and cards of deeper navy. Text on a tint gets a
+   lighter shade of its own color. motion/theme.ts sets data-theme. `screen` keeps a printed shop
    brief light. */
-@media screen and (prefers-color-scheme: dark) {
-  :root {
-    --bg: #12161a;
-    --bg-elevated: #242b32;
-    --bg-card: #1e242a;
-    --bg-inset: #161b20;
-    --ink: 233 236 239;
+@media screen {
+  :root[data-theme='dark'] {
+    --bg: #0a1724;
+    --bg-elevated: #1b2e41;
+    --bg-card: #132436;
+    --bg-inset: #0e1c2b;
+    --bg-picked: #2b4460;
+    --ink: 232 237 243;
     --border: rgb(var(--ink) / 0.14);
-    --text: #e9ecef;
-    --text-muted: #a9b1b9;
-    --accent: #8fc0f5;
-    --accent-tint: rgba(143, 192, 245, 0.14);
+    --text: #e8edf3;
+    --text-muted: #a3b2c2;
+    --accent: #9cc3f0;
+    --accent-tint: rgba(156, 195, 240, 0.14);
     --danger: #f79a88;
     --danger-tint: rgba(247, 154, 136, 0.13);
 
@@ -142,14 +144,15 @@
     --c-overdue-bg: rgba(247, 154, 136, 0.15);
     --c-due: #f3c04b;
     --c-due-bg: rgba(243, 192, 75, 0.15);
-    --c-watch-bg: rgba(143, 192, 245, 0.15);
+    --c-watch-bg: rgba(156, 195, 240, 0.15);
     --c-ok: #7fcf9d;
     --c-ok-bg: rgba(127, 207, 157, 0.15);
-    --c-stale: #aeb6be;
-    --c-stale-bg: rgba(174, 182, 190, 0.14);
-    --c-cost: #bcc4cb;
-    --c-cost-bg: rgba(188, 196, 203, 0.13);
+    --c-stale: #a9b7c5;
+    --c-stale-bg: rgba(169, 183, 197, 0.14);
+    --c-cost: #b8c5d2;
+    --c-cost-bg: rgba(184, 197, 210, 0.13);
 
+    --sig-blue: #2a72c4; /* a step brighter: the day blue sinks into navy */
     --sig-amber-ink: #f3c04b;
     --sig-green-ink: #7fcf9d;
 
@@ -163,7 +166,9 @@
 
     --bar-1: #4a8fdd;
     --bar-2: #b9d8f8;
-    --bar-3: #7d868f;
+    --bar-3: #7d8b9a;
+
+    color-scheme: dark;
   }
 }
 
@@ -2185,10 +2190,12 @@ iframe.preview-media {
   cursor: pointer;
 }
 .seg-btn.is-active {
-  background: var(--bg-card);
+  background: var(--bg-picked);
   color: var(--text);
   box-shadow: var(--shadow-card);
 }
+
+.settings-theme .seg { margin-bottom: 0; }
 
 .cost-stats {
   margin-bottom: 10px;
@@ -2818,12 +2825,26 @@ iframe.preview-media {
   border-top: 0;
 }
 .vd-row.is-overdue {
-  margin: 0 -16px;
-  padding-left: 16px;
-  padding-right: 16px;
+  /* Out to the card's edges: undoes .box-body's 20px sides. */
+  margin: 0 -20px;
+  padding-left: 20px;
+  padding-right: 20px;
   /* Heavy red on the left, fading to the card's white on the right. */
   background: linear-gradient(90deg, rgba(179, 64, 46, 0.28), transparent 65%);
   border-top-color: transparent;
+}
+/* At either end of Next jobs the red also covers .box-body's 12px top and 16px
+   bottom, up to the head's line and down to the card's edge. Nothing moves. */
+.vd-next .vd-row.is-overdue:first-child {
+  margin-top: -12px;
+  padding-top: 12px;
+}
+.vd-next .vd-row.is-overdue:last-child {
+  margin-bottom: -16px;
+  padding-bottom: 31px;
+}
+.vd-next .box-body:last-child .vd-row.is-overdue:last-child {
+  border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
 }
 .vd-row.is-overdue + .vd-row {
   border-top-color: transparent;
@@ -4574,14 +4595,6 @@ a.list-row:hover {
   .card {
     padding: 18px 20px;
   }
-  /* Keep the overdue row's edge-to-edge bleed matched to the wider desktop
-     card padding above — otherwise a sliver of card background shows past
-     the gradient before it reaches the card edge. */
-  .vd-row.is-overdue {
-    margin: 0 -20px;
-    padding-left: 20px;
-    padding-right: 20px;
-  }
 
   /* The triage flow stays linear and narrow on EVERY surface: a decision is one
      question at a time, and a 3-option chooser stretched across 900px is harder
@@ -5672,7 +5685,7 @@ dialog.sheet.is-in::backdrop {
   cursor: pointer;
 }
 .sheet-seg button[aria-pressed='true'] {
-  background: var(--bg-card);
+  background: var(--bg-picked);
   color: var(--text);
   box-shadow: 0 1px 3px rgba(35, 39, 43, 0.1);
 }

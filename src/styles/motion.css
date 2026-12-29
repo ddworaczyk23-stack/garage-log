@@ -282,7 +282,7 @@ dialog.sheet.is-in::backdrop {
   inset: 3px auto 3px 3px;
   width: calc((100% - 6px) / 3);
   border-radius: var(--radius-control);
-  background: var(--bg-card);
+  background: var(--bg-picked);
   box-shadow: 0 1px 3px rgba(35, 39, 43, 0.1);
 }
 .sheet-seg:has(button:nth-of-type(2)[aria-pressed='true'])::before { transform: translateX(100%); }

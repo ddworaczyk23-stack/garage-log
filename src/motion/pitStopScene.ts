@@ -12,7 +12,7 @@ import { WORD_PATH } from './scene'
 
 const NAVY = '#0f2a44'
 /** The hill and its road, matching the loading screen (scene.ts) by day and by night. */
-const GROUND = { light: ['#efefea', 'rgba(35, 39, 43, 0.2)'], dark: ['#12161a', 'rgba(233, 236, 239, 0.3)'] } as const
+const GROUND = { light: ['#efefea', 'rgba(35, 39, 43, 0.2)'], dark: ['#0a1724', 'rgba(232, 237, 243, 0.3)'] } as const
 const WHITE = '#fff'
 const SKY_BLUE = '#9cc3f0'
 const WORN = '#8497aa'
