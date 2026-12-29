@@ -40,7 +40,7 @@
   that depends only on the time given; `pitStop.ts` plays it with
   `src/assets/pit-stop.mp3` (made for Coast, no film audio) and is a separate
   chunk; `opening.ts` decides when (never in iPhone Safari, which gets the short
-  opening), and keeps the on/off choice in
+  opening), and keeps the on/off choice (off by default) in
   localStorage. iPhones allow no sound without a tap, so the opening
   shows a "Tap for sound" button (it joins in where the picture is); Settings ›
   Opening plays it with sound from the start. The mp3 is timed to

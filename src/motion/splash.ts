@@ -12,7 +12,7 @@ import { prefersReducedMotion } from './still'
 // of using the app. Once it starts to leave, taps go through to the app.
 //
 // Between the entrance and the hand-off comes the capybara pit stop
-// (pitStop.ts), unless it is switched off in Settings (opening.ts). It is a
+// (pitStop.ts), if it is switched on in Settings (opening.ts). It is a
 // separate file, fetched once the page is up, so it never delays the opening.
 
 /** How long the entrance in scene.ts takes, and a breath to look at it. */
