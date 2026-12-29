@@ -33,15 +33,17 @@ let landingOn: Picture | null = null
 const isIphone = () => 'standalone' in navigator && navigator.maxTouchPoints > 0
 const find = (selector: string) => document.querySelector<HTMLElement>(selector)
 
-/** Call on every page change, while the old page is still on screen. */
-export function leavePage(): void {
+/** Call on every page change, while the old page is still on screen.
+ *  Add a car gets no picture: saving replaces its last step in the history, so
+ *  Back does not return to what was on screen. The iPhone's own swipe does it. */
+export function leavePage(from: string): void {
   const known: unknown = history.state?.at
   const next = typeof known === 'number' ? known : at + 1
   if (known !== next) history.replaceState({ ...history.state, at: next }, '')
   const main = find('.app-main')
   if (next > at && main && isIphone() && innerWidth < SLIDE_MAX_WIDTH) {
     for (const old of pictures.keys()) if (old >= at || old < at - MAX_PICTURES) pictures.delete(old)
-    pictures.set(at, { el: picture(main, find('.app-header')), y: pageScroll(), w: innerWidth, h: innerHeight })
+    if (from !== '/add-vehicle') pictures.set(at, { el: picture(main, find('.app-header')), y: pageScroll(), w: innerWidth, h: innerHeight })
   }
   at = next
 }

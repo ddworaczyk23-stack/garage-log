@@ -66,7 +66,7 @@ function useHashRoute(): string {
       const recent = click && performance.now() - click.at < 700 ? click : null
       click = null
       const kind = pageMove(from, to, recent?.tab ?? false)
-      leavePage() // first: it takes a picture of the page being left
+      leavePage(from) // first: it takes a picture of the page being left
       if (landSwipe()) {
         // The finger already moved the page.
       } else if (kind) {
