@@ -46,6 +46,37 @@ export function Loading({ label = 'Loading…' }: { label?: string }) {
   )
 }
 
+/** Rows a long history list shows before "Show all". */
+const LIST_CAP = 25
+
+/**
+ * A `.list` that draws only its first rows until asked for the rest. Closed
+ * folds still render their content, so an uncapped history slowed the whole
+ * car page even when nobody had opened it.
+ */
+export function CappedList<T>({ items, render }: { items: T[]; render: (item: T) => ComponentChildren }) {
+  const [all, setAll] = useState(false)
+  const listRef = useRef<HTMLUListElement>(null)
+  // The button goes away when used, so move focus to the first new row.
+  useEffect(() => {
+    if (!all) return
+    const row = listRef.current?.children[LIST_CAP] as HTMLElement | undefined
+    row?.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true })
+  }, [all])
+  return (
+    <>
+      <ul class="list" ref={listRef}>
+        {(all ? items : items.slice(0, LIST_CAP)).map(render)}
+      </ul>
+      {!all && items.length > LIST_CAP && (
+        <button type="button" class="btn btn-secondary list-show-all" onClick={() => setAll(true)}>
+          Show all {items.length}
+        </button>
+      )}
+    </>
+  )
+}
+
 /** Brief, non-blocking confirmation announced to assistive technology. */
 export function Toast({
   message,

@@ -1297,8 +1297,12 @@ input::placeholder {
 .btn:hover {
   background: var(--accent-hover);
 }
-.btn:active {
+/* A press shows the moment it lands, then eases back. `scale`, not
+   `transform`, so it adds to the hover lift instead of replacing it. */
+.btn:active:not([disabled]) {
   filter: brightness(0.92);
+  scale: 0.96;
+  transition-duration: 0s;
 }
 .btn[disabled] {
   opacity: 0.55;
@@ -2935,6 +2939,12 @@ iframe.preview-media {
   margin-top: 18px;
   padding-top: 16px;
 }
+/* "Show all" under a capped history list. */
+.list-show-all {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 12px;
+}
 .vd-mileage-inline {
   border-top: 1px solid var(--border);
   margin-top: 18px;
@@ -3038,6 +3048,7 @@ p.muted {
 .btn,
 .btn-link {
   transition:
+    scale 0.12s ease-out,
     background 0.15s ease,
     color 0.15s ease,
     box-shadow 0.15s ease,
@@ -3064,6 +3075,9 @@ a.list-row:hover {
   .vehicle-summary:hover,
   a.list-row:hover {
     transform: none;
+  }
+  .btn:active:not([disabled]) {
+    scale: none;
   }
 }
 
