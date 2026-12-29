@@ -42,11 +42,17 @@ export interface DueAlert extends AlertInput {
 export interface SubStore {
   /** Replace a device's alerts, keeping `sent` for alerts whose key and date are unchanged. */
   replaceAlerts(subId: string, alerts: AlertInput[]): Promise<void>
-  /** Unsent alerts dated in [from, to], oldest first, with their subscriptions. */
+  /**
+   * Unsent alerts dated in [from, to] with their subscriptions, in sending order:
+   * devices that have received one before, then those that fail least, then one
+   * alert per device before anyone's second. At most MAX_PER_RUN per push address.
+   */
   dueAlerts(from: string, to: string): Promise<DueAlert[]>
   markSent(subId: string, key: string): Promise<void>
   /** Undo markSent, when the push didn't go out after all. */
   markUnsent(subId: string, key: string): Promise<void>
+  /** Remember whether this device's push address accepted a notification. */
+  noteSend(subId: string, ok: boolean): Promise<void>
   /** Drop alerts dated before `date`. */
   pruneAlerts(date: string): Promise<void>
   get(id: string): Promise<SubRecord | null>
@@ -91,6 +97,12 @@ const MAX_TEXT = 200
 export const MAX_BODY_BYTES = 128 * 1024
 /** Notifications one device gets in a single morning run. */
 export const MAX_PER_RUN = 5
+/**
+ * Sends in one run, all devices together. Cloudflare's free plan stops a run at
+ * 50 outside requests; past that every send would fail, whoever it is for. What
+ * is left over goes out in the next hourly run.
+ */
+export const MAX_SENDS_PER_RUN = 45
 
 export function d1Store(db: D1Like): SubStore {
   return {
@@ -108,7 +120,10 @@ export function d1Store(db: D1Like): SubStore {
         .prepare(
           'INSERT INTO subs (id, key_hash, endpoint, p256dh, auth, updated) VALUES (?, ?, ?, ?, ?, ?) ' +
             'ON CONFLICT(id) DO UPDATE SET endpoint = excluded.endpoint, p256dh = excluded.p256dh, ' +
-            'auth = excluded.auth, updated = excluded.updated',
+            'auth = excluded.auth, updated = excluded.updated, ' +
+            // A new push address has to prove itself again.
+            'proven = CASE WHEN endpoint = excluded.endpoint THEN proven ELSE 0 END, ' +
+            'fails = CASE WHEN endpoint = excluded.endpoint THEN fails ELSE 0 END',
         )
         .bind(id, rec.keyHash, rec.endpoint, rec.p256dh, rec.auth, rec.updated)
         .run()
@@ -137,9 +152,13 @@ export function d1Store(db: D1Like): SubStore {
     async dueAlerts(from, to) {
       const rows = await db
         .prepare(
-          'SELECT a.sub_id, a.key, a.date, a.title, a.body, a.hash, s.key_hash, s.endpoint, s.p256dh, s.auth, s.updated ' +
+          'SELECT * FROM (SELECT a.sub_id, a.key, a.date, a.title, a.body, a.hash, ' +
+            's.key_hash, s.endpoint, s.p256dh, s.auth, s.updated, s.proven, s.fails, ' +
+            // Counted per push address, so one phone signed up many times is still one phone.
+            'ROW_NUMBER() OVER (PARTITION BY s.endpoint ORDER BY a.date, a.key) AS turn ' +
             'FROM alerts a JOIN subs s ON s.id = a.sub_id ' +
-            'WHERE a.sent = 0 AND a.date >= ? AND a.date <= ? ORDER BY a.date, a.key',
+            'WHERE a.sent = 0 AND a.date >= ? AND a.date <= ?) ' +
+            `WHERE turn <= ${MAX_PER_RUN} ORDER BY proven DESC, fails, turn, date, key LIMIT 500`,
         )
         .bind(from, to)
         .all<{
@@ -161,6 +180,12 @@ export function d1Store(db: D1Like): SubStore {
     },
     async markUnsent(subId, key) {
       await db.prepare('UPDATE alerts SET sent = 0 WHERE sub_id = ? AND key = ?').bind(subId, key).run()
+    },
+    async noteSend(subId, ok) {
+      await db
+        .prepare(`UPDATE subs SET ${ok ? 'proven = 1, fails = 0' : 'fails = fails + 1'} WHERE id = ?`)
+        .bind(subId)
+        .run()
     },
     async pruneAlerts(date) {
       await db.prepare('DELETE FROM alerts WHERE date < ?').bind(date).run()
@@ -332,7 +357,8 @@ const SEND_HOURS = [9, 10, 11]
 /**
  * The hourly cron body. Between 9am and noon Eastern, send each device its alerts
  * dated today (or up to two days back, if a run was missed), at most
- * MAX_PER_RUN per device, then mark them sent. A 404/410 from the push
+ * MAX_PER_RUN per device and MAX_SENDS_PER_RUN in all, then mark them sent. A
+ * device that fails waits for the next run instead of using up more sends. A 404/410 from the push
  * service means the phone dropped the subscription, so it is forgotten.
  */
 export async function sendDueAlerts(store: SubStore, send: Sender, now = Date.now()): Promise<number> {
@@ -340,14 +366,19 @@ export async function sendDueAlerts(store: SubStore, send: Sender, now = Date.no
   if (!SEND_HOURS.includes(hour)) return 0
   await store.pruneAlerts(addDays(date, -7))
   const due = await store.dueAlerts(addDays(date, -CATCH_UP_DAYS), date)
-  const perSub = new Map<string, number>()
-  const gone = new Set<string>()
+  const skip = new Set<string>()
+  const noted = new Set<string>()
+  let tries = 0
   let sent = 0
+  const failed = async (a: DueAlert) => {
+    skip.add(a.subId)
+    await store.markUnsent(a.subId, a.key)
+    await store.noteSend(a.subId, false)
+  }
   for (const a of due) {
-    if (gone.has(a.subId)) continue
-    const n = perSub.get(a.subId) ?? 0
-    if (n >= MAX_PER_RUN) continue
-    perSub.set(a.subId, n + 1)
+    if (skip.has(a.subId)) continue
+    if (tries >= MAX_SENDS_PER_RUN) break
+    tries++
     // Claim the alert BEFORE sending: if the write that records it failed after a
     // successful send, the next hourly run would send it a second time. A crash
     // between claim and send costs one missed notification instead.
@@ -359,16 +390,18 @@ export async function sendDueAlerts(store: SubStore, send: Sender, now = Date.no
       // One device's failure (bad key, network) must not stop the others; the
       // alert is released and retried on the next hourly run in the window.
       console.error('push send failed', a.subId, err)
-      await store.markUnsent(a.subId, a.key)
+      await failed(a)
       continue
     }
     if (status === 404 || status === 410) {
-      gone.add(a.subId)
+      skip.add(a.subId)
       await store.delete(a.subId)
     } else if (status >= 200 && status < 300) {
       sent++
+      if (!noted.has(a.subId)) await store.noteSend(a.subId, true)
+      noted.add(a.subId)
     } else {
-      await store.markUnsent(a.subId, a.key)
+      await failed(a)
     }
   }
   return sent
@@ -413,7 +446,9 @@ export async function handle(req: Request, store: SubStore, send: Sender, now = 
       await store.delete(id)
       return reply('Subscription expired', 410)
     }
-    return status >= 200 && status < 300 ? reply(null, 204) : reply('Push service refused', 502)
+    const ok = status >= 200 && status < 300
+    if (ok) await store.noteSend(id, true)
+    return ok ? reply(null, 204) : reply('Push service refused', 502)
   }
 
   if (isAlerts) {
