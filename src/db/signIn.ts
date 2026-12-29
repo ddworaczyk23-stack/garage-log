@@ -34,6 +34,11 @@ function set(change: Partial<SignInState>): void {
 let question: DXCUserInteraction | undefined
 /** Which try is the current one. An older one that ends late is ignored. */
 let attempt = 0
+/** Someone is waiting for a code. A request can't be called back once it is
+ *  sent, so its question may still arrive after they closed or went back. */
+let waiting = false
+/** Tries whose request has not finished, given up on or not. */
+let running = 0
 let slow: ReturnType<typeof setTimeout> | undefined
 
 function working(): void {
@@ -49,6 +54,7 @@ function stopped(change: Partial<SignInState>): void {
 /** Drop the question on screen, which also ends the try that asked it. */
 function dropQuestion(): void {
   attempt++
+  waiting = false
   const old = question
   question = undefined
   old?.onCancel?.()
@@ -59,10 +65,14 @@ export function startSignIn(): void {
   db.cloud.userInteraction.subscribe((q) => {
     question = q
     if (!q) return set({ notice: null })
-    if (state.open && q.type === 'otp') return stopped({ step: 'code', problem: problemIn(q.alerts) })
+    if (q.type === 'otp') {
+      const sentTo = q.alerts.find((a) => a.messageCode === 'OTP_SENT')?.messageParams?.email ?? state.email
+      if (!state.open || !waiting || sentTo !== state.email) return q.onCancel()
+      return stopped({ step: 'code', problem: problemIn(q.alerts) })
+    }
     if (q.type === 'email') return stopped({ open: true, step: 'email', problem: problemIn(q.alerts) })
-    if (state.open && q.type === 'message-alert') {
-      stopped({ problem: problemIn(q.alerts) ?? q.title })
+    if (q.type === 'message-alert' && (state.open || running > 0)) {
+      if (waiting) stopped({ problem: problemIn(q.alerts) ?? q.title })
       return q.onSubmit({})
     }
     clearTimeout(slow)
@@ -97,10 +107,15 @@ export function closeSignIn(): void {
 export function sendCode(email: string): void {
   set({ email })
   working()
-  if (question?.type === 'email') return question.onSubmit({ email })
+  if (question?.type === 'email') {
+    waiting = true
+    return question.onSubmit({ email })
+  }
   dropQuestion()
+  waiting = true
+  running++
   const mine = attempt
-  db.cloud.login({ email, grant_type: 'otp' }).catch((err: unknown) => {
+  db.cloud.login({ email, grant_type: 'otp' }).finally(() => running--).catch((err: unknown) => {
     if (mine !== attempt || !state.open) return
     console.error('[sign-in]', err)
     stopped({ problem: state.problem ?? 'Couldn’t sign in. Check your connection and try again.' })
@@ -117,6 +132,8 @@ export function changeEmail(): void {
   dropQuestion()
   stopped({ step: 'email', problem: null })
 }
+
+export const signInState = (): SignInState => state
 
 export function useSignIn(): SignInState {
   const [now, setNow] = useState(state)
