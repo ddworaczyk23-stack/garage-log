@@ -93,7 +93,12 @@ export function movePage(kind: PageMove, toY?: number): void {
   if (ghost && header && !rides) header.dataset.moving = 'still'
   const dim = document.createElement('div')
   dim.className = 'page-dim'
-  if (ghost) slot.replaceChildren(dim, ghost)
+  if (ghost) {
+    const y = main.scrollTop
+    slot.replaceChildren(dim, ghost)
+    // On a computer the page scrolls inside itself, and a copy starts at its top.
+    ghost.firstElementChild!.scrollTop = y
+  }
 
   const animations: Animation[] = []
   let over = false
