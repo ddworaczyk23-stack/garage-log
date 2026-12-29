@@ -13,6 +13,13 @@ aggressively, every time.
 
 ## Open
 
+- **Calendar Worker redeploy (2026-12-29).** The upload size cap and download
+  limits in `worker/calendar-feed` are not live until `npx wrangler deploy`
+  runs there on David's computer, on his OK. Note the current version id first
+  (`npx wrangler deployments list`). No migration. Afterwards check a real feed
+  still loads, and that a quick burst of requests gets some 429s (an earlier
+  live test of Cloudflare's limiter did not enforce). Then delete this entry.
+
 - **Push Worker redeploy for the request size cap (2026-12-29).** The cap in
   `worker/push/src/index.ts` is not live until `npx wrangler deploy` runs in
   `worker/push` on David's computer. Note the current version id first

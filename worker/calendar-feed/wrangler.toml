@@ -11,3 +11,16 @@ binding = "DB"
 database_name = "coast-calendar-feed"
 database_id = "5f77b93f-fe2b-49af-ae9d-20b04a75eb81"
 migrations_dir = "migrations"
+
+# Soft limits on downloads (approximate, counted per Cloudflare location).
+# namespace_id must not match another Worker's in this account: a shared id
+# shares the count. TurnBoard uses 1000-1002 and 2000-2002.
+[[ratelimits]]
+name = "FEED_LIMIT"
+namespace_id = "3001"
+simple = { limit = 30, period = 60 }
+
+[[ratelimits]]
+name = "CALLER_LIMIT"
+namespace_id = "3002"
+simple = { limit = 300, period = 60 }
