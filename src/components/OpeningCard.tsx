@@ -51,7 +51,7 @@ function Player({ code, audio, onClose }: { code: typeof PitStopCode; audio: Aud
   const stage = useRef<HTMLDivElement>(null)
   useEffect(() => {
     dialog.current!.showModal()
-    const show = code.playPitStop(stage.current!, 0, audio)
+    const show = code.playPitStop(stage.current!, 0, { audio })
     void show.done.then(onClose)
     return show.stop
   }, [])

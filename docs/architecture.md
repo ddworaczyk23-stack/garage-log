@@ -32,8 +32,9 @@
   that depends only on the time given; `pitStop.ts` plays it with
   `src/assets/pit-stop.mp3` (made for Coast, no film audio) and is a separate
   chunk; `opening.ts` decides when, and keeps the on/off choice in
-  localStorage. iPhones allow no sound without a tap, so the opening is silent
-  there; Settings › Opening plays it with sound. The mp3 is timed to
+  localStorage. iPhones allow no sound without a tap, so the opening
+  shows a "Tap for sound" button (it joins in where the picture is); Settings ›
+  Opening plays it with sound from the start. The mp3 is timed to
   `PACE` in the scene: change one and the other needs redoing.
 - **`src/db/seed.ts`** — seeds the two vehicles on a fresh DB only
   (`seedIfEmpty`). Vehicle ids are fresh `veh-<uuid>` (globally unique — required
