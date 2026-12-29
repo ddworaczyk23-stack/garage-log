@@ -41,9 +41,13 @@ function boxHasRoom(target: EventTarget | null): boolean {
   return false
 }
 
+/** A drag this far back down is a change of direction, not a shaky finger. */
+const TURN_BACK_PX = 6
+
 export function guardPageEnd(): void {
   let startX = 0
   let startY = 0
+  let highestY = 0 // as far up as the finger has gone in this drag
   const paint = () => document.documentElement.classList.toggle('near-end', inLowerHalf(view()))
 
   window.addEventListener('scroll', paint, { passive: true })
@@ -53,7 +57,7 @@ export function guardPageEnd(): void {
     (e) => {
       paint() // the page may have grown or shrunk since the last scroll
       startX = e.touches[0].clientX
-      startY = e.touches[0].clientY
+      startY = highestY = e.touches[0].clientY
     },
     { passive: true },
   )
@@ -61,7 +65,10 @@ export function guardPageEnd(): void {
     'touchmove',
     (e) => {
       if (e.touches.length !== 1 || !e.cancelable) return
-      const up = startY - e.touches[0].clientY
+      const y = e.touches[0].clientY
+      highestY = Math.min(highestY, y)
+      if (y - highestY > TURN_BACK_PX) return // turned around: let the page scroll back up
+      const up = startY - y
       if (up <= 0 || Math.abs(e.touches[0].clientX - startX) > up) return
       if (atPageEnd(view()) && !boxHasRoom(e.target)) e.preventDefault()
     },
