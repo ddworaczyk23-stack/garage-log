@@ -296,7 +296,13 @@ export function EventForm({
             type="file"
             multiple
             accept="image/*,application/pdf"
-            onChange={(e) => setNewFiles(Array.from((e.target as HTMLInputElement).files ?? []))}
+            onChange={(e) => {
+              const input = e.target as HTMLInputElement
+              const picked = Array.from(input.files ?? [])
+              input.value = '' // so the same file can be picked again
+              // Add to what is there: a phone's camera gives one photo at a time.
+              setNewFiles((files) => [...files, ...picked])
+            }}
           />
           <span class="btn btn-secondary file-picker-button">Add file</span>
           <span class="file-picker-summary">
@@ -306,6 +312,23 @@ export function EventForm({
           </span>
         </label>
       </div>
+      {newFiles.length > 0 && (
+        <ul class="doc-remove-list">
+          {newFiles.map((file, i) => (
+            <li key={i}>
+              <span class="muted small">📎 {file.name}</span>
+              <button
+                type="button"
+                class="btn-link"
+                aria-label={`Remove ${file.name}`}
+                onClick={() => setNewFiles((files) => files.filter((f) => f !== file))}
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {remainingDocs.length > 0 && (
         <ul class="doc-remove-list">
           {remainingDocs.map((d) => (

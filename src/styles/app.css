@@ -1179,6 +1179,10 @@ input::placeholder {
   border-radius: 999px;
   white-space: nowrap;
 }
+/* With large text on a small phone the label gives way before the car's name:
+   it wraps instead of lying on top of it. */
+.vehicle-row .status-pill { flex-shrink: 1; white-space: normal; text-align: center; border-radius: 14px; }
+.vehicle-row .list-row-main { min-width: min-content; }
 .status-overdue {
   background: var(--c-overdue-bg);
   color: var(--c-overdue);
@@ -3783,6 +3787,7 @@ a.list-row:hover {
 .hm-sign { margin-top: 12px; padding: 5px; border-radius: 12px; }
 .hm-sign .cv-inner {
   display: flex;
+  flex-wrap: wrap; /* large text: the label drops under the headline */
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
@@ -3792,6 +3797,8 @@ a.list-row:hover {
 .cv-panel.cv-red.hm-sign .cv-inner { border-width: 3px; padding: 8px 10px 7px; }
 .hm-sign-head {
   margin: 0;
+  flex: 1 1 0;
+  min-width: min(100%, 7em);
   font: 800 16.5px/1.2 var(--font-sans);
   letter-spacing: -0.01em;
 }
@@ -5674,6 +5681,7 @@ dialog.sheet.is-in::backdrop {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 14px 16px 0;
+  scroll-padding-bottom: 96px; /* a field never lands behind the Save bar */
 }
 /* "Maintenance type" sheet: trait pickers + live schedule diff. */
 .trait-change-lead { margin: 0 0 4px; }

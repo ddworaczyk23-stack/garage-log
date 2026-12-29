@@ -13,7 +13,8 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(msg.title || 'Coast', {
       body: msg.body || 'Open Coast to see what needs attention.',
       icon: 'icons/icon-192.png',
-      badge: 'icons/icon-192.png',
+      // Android draws only its shape, in one color: a full icon shows as a square.
+      badge: 'icons/badge-96.png',
       data: { url: msg.url || './' },
     }),
   )

@@ -21,7 +21,7 @@ export function formatShortDate(iso: string | null | undefined): string {
 /** Standard mileage display: 40000 -> "40,000 mi". null/NaN -> "—". */
 export function formatMiles(n: number | null | undefined): string {
   if (n == null || Number.isNaN(n)) return '—'
-  return `${Math.round(n).toLocaleString()} mi`
+  return `${(Math.round(n) + 0).toLocaleString()} mi` // + 0 turns -0 into 0
 }
 
 /** Standard currency display: whole dollars omit cents; other values keep two. */
