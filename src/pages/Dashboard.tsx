@@ -17,6 +17,7 @@ import {
 import { backupStatus } from '../domain/backup'
 import { db } from '../db/db'
 import { inIosBrowser } from '../db/push'
+import { InstallGuide } from '../components/InstallGuide'
 import { vehicleBody, vehicleLabel } from '../domain/vehicle'
 import { visitBundle } from '../domain/bundles'
 import { PageHeader, Skel } from '../components/ui'
@@ -77,10 +78,16 @@ export function Dashboard() {
           <span class="fr-note">Takes about a minute.</span>
         </div>
         {inIosBrowser() && (
-          <p class="fr-note">
-            Want Coast on your Home Screen? Add it before your first car: tap Share, then Add to Home Screen. The app
-            there keeps its own list, and cars added here won't show in it.
-          </p>
+          <section class="card box fr-install">
+            <div class="box-head"><h3>Put Coast on your Home Screen</h3></div>
+            <div class="box-body">
+              <p class="muted small">
+                <strong>Do this before you add a car.</strong> The Home Screen app keeps its own list, so cars added
+                here won't show there.
+              </p>
+              <InstallGuide />
+            </div>
+          </section>
         )}
       </section>
     )
