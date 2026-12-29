@@ -139,6 +139,24 @@ async function sha256(s: string): Promise<string> {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+/**
+ * Who a limit counts. One home or phone holds a whole block of IPv6 addresses (a
+ * /64, the first four groups) and can use a new one for every request, so the
+ * block counts as one caller. Same as callerKey in worker/push.
+ */
+export function callerKey(req: Request): string {
+  const ip = req.headers.get('CF-Connecting-IP') ?? 'unknown'
+  if (!ip.includes(':') || ip.includes('.')) return ip
+  const [head, tail] = ip.toLowerCase().split('::')
+  const groups = head ? head.split(':') : []
+  if (tail !== undefined) {
+    const end = tail ? tail.split(':') : []
+    while (groups.length + end.length < 8) groups.push('0')
+    groups.push(...end)
+  }
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`
+}
+
 function bearer(req: Request): string | null {
   const m = /^Bearer (\S+)$/.exec(req.headers.get('Authorization') ?? '')
   return m && ID.test(m[1]) ? m[1] : null
@@ -194,7 +212,7 @@ export async function handle(
   if (req.method === 'OPTIONS') return reply(null, allowedOrigin(origin) ? 204 : 403)
 
   if (req.method === 'GET' && ics) {
-    const caller = req.headers.get('CF-Connecting-IP') ?? 'unknown'
+    const caller = callerKey(req)
     if ((await limited(limits.caller, caller)) || (await limited(limits.feed, id))) {
       return new Response('Too many requests', { status: 429, headers: { 'Retry-After': '60' } })
     }
@@ -205,6 +223,8 @@ export async function handle(
         'Content-Type': 'text/calendar; charset=utf-8',
         'Cache-Control': 'max-age=300',
         'X-Robots-Tag': 'noindex',
+        // Anyone can store a feed, so never let a browser guess it is a web page.
+        'X-Content-Type-Options': 'nosniff',
       },
     })
   }
@@ -212,7 +232,7 @@ export async function handle(
   if (ics || (req.method !== 'PUT' && req.method !== 'DELETE')) return reply('Method not allowed', 405)
 
   // Rate limit before anything else costs a write.
-  const ip = req.headers.get('CF-Connecting-IP') ?? 'unknown'
+  const ip = callerKey(req)
   const hour = Math.floor(now / 3_600_000)
   if ((await store.hits(ip, hour)) >= WRITES_PER_HOUR) return reply('Too many requests', 429)
   await store.addHit(ip, hour)

@@ -6,7 +6,7 @@ import {
   reassignDocument,
   setDocumentTags,
 } from '../db/documents'
-import { formatBytes } from '../domain/documents'
+import { formatBytes, openableType } from '../domain/documents'
 import { CATEGORY_LABELS, type VehicleDocument } from '../types'
 import type { DocumentIndexEntry } from '../domain/documents'
 import { ConfirmButton, Tooltip, useBackCloses } from './ui'
@@ -29,6 +29,9 @@ export function DocumentPreviewModal({ entry, onClose }: Props) {
   const { doc } = entry
   const url = useMemo(() => URL.createObjectURL(doc.blob), [doc.id])
   useEffect(() => () => URL.revokeObjectURL(url), [url])
+  // For anything but an <img>: a page of its own must never run a file's code.
+  const openUrl = useMemo(() => URL.createObjectURL(doc.blob.slice(0, doc.blob.size, openableType(doc.mimeType))), [doc.id])
+  useEffect(() => () => URL.revokeObjectURL(openUrl), [openUrl])
 
   const events = useQuery(() => getVehicleEvents(entry.vehicleId), [entry.vehicleId])
   const [tagInput, setTagInput] = useState((doc.tags ?? []).join(', '))
@@ -95,7 +98,7 @@ export function DocumentPreviewModal({ entry, onClose }: Props) {
           {entry.fileType === 'image' ? (
             <img class="preview-media" src={url} alt={doc.filename} />
           ) : entry.fileType === 'pdf' ? (
-            <iframe class="preview-media" src={url} title={doc.filename} />
+            <iframe class="preview-media" src={openUrl} title={doc.filename} />
           ) : (
             <div class="preview-fallback">
               <span class="preview-fallback-icon" aria-hidden="true">
@@ -132,7 +135,7 @@ export function DocumentPreviewModal({ entry, onClose }: Props) {
 
         <a
           class="btn full"
-          href={url}
+          href={openUrl}
           target="_blank"
           rel="noreferrer"
           download={doc.filename}

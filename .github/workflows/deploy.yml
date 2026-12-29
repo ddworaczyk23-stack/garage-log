@@ -8,11 +8,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Least-privilege token: read the repo, write the Pages deployment.
+# Least-privilege token: the build runs other people's packages, so it can only
+# read. Only the deploy job, which runs none, can publish the site.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # Only one Pages deploy at a time; a newer push supersedes an in-flight one.
 concurrency:
@@ -60,6 +59,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

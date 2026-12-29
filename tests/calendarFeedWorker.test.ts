@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { handle, MAX_ICS_BYTES, WRITES_PER_HOUR, type FeedStore, type Limiter } from '../worker/calendar-feed/src/index'
+import { callerKey, handle, MAX_ICS_BYTES, WRITES_PER_HOUR, type FeedStore, type Limiter } from '../worker/calendar-feed/src/index'
 import { sqliteStore } from './feedWorkerDb'
 
 const BASE = 'https://feed.example'
@@ -95,6 +95,15 @@ describe('calendar feed worker rate limit', () => {
     for (let i = 0; i < WRITES_PER_HOUR; i++) await put('1.1.1.1')
     expect((await put('1.1.1.1')).status).toBe(429)
     expect((await put('2.2.2.2')).status).toBe(204)
+  })
+
+  it('counts a whole IPv6 block as one caller, and the next block as another', () => {
+    const from = (ip: string) => callerKey(new Request(BASE, { headers: { 'CF-Connecting-IP': ip } }))
+    const home = from('2001:db8:1:2:aaaa:bbbb:cccc:dddd')
+    for (const ip of ['2001:db8:1:2::1', '2001:0DB8:0001:0002:0:0:0:9']) expect(from(ip)).toBe(home)
+    expect(from('2001:db8:1:3::1')).not.toBe(home)
+    expect(from('2001:db8::1')).toBe(from('2001:db8:0:0:5::'))
+    expect(from('1.1.1.1')).toBe('1.1.1.1')
   })
 })
 
