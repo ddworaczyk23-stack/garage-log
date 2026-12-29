@@ -107,6 +107,11 @@
   --ease-mech: cubic-bezier(0.34, 0.9, 0.28, 1); /* weighted: meters, bars */
   --ease-snap: cubic-bezier(0.4, 0, 0.2, 1); /* quick: fold toggles */
 
+  /* Over the page, behind a sheet */
+  --scrim: rgba(15, 42, 68, 0.45);
+  /* Over the page underneath, during a swipe back */
+  --page-dim: rgba(15, 42, 68, 0.22);
+
   /* The glass tab bar's lit edges */
   --glass-edge: rgba(255, 255, 255, 0.75);
   --glass-shine: rgba(255, 255, 255, 0.7);
@@ -120,39 +125,42 @@
   color-scheme: only light; /* `only`: Chrome on Android must not recolor it */
 }
 
-/* After dark. Same hue, same meaning: the solid signs (--sig-*) and the navy
-   frame carry over, on a page and cards of deeper navy. Text on a tint gets a
-   lighter shade of its own color. motion/theme.ts sets data-theme. `screen` keeps a printed shop
-   brief light. */
+/* After dark. Same hue, same meaning: the solid signs (--sig-*) carry over.
+   The frame stays navy; everything under it is gray. Text on a tint gets a
+   lighter shade of its own color. motion/theme.ts sets data-theme. `screen`
+   keeps a printed shop brief light. */
 @media screen {
   :root[data-theme='dark'] {
-    --bg: #0a1724;
-    --bg-elevated: #1b2e41;
-    --bg-card: #132436;
-    --bg-inset: #0e1c2b;
-    --bg-picked: #2b4460;
-    --ink: 232 237 243;
-    --border: rgb(var(--ink) / 0.14);
-    --text: #e8edf3;
-    --text-muted: #a3b2c2;
-    --accent: #9cc3f0;
+    --bg: #141618;
+    --bg-elevated: #383c42;
+    --bg-card: #282b2f;
+    --bg-inset: #3a3f45; /* lighter than a card, not darker: a dark tile disappears */
+    --bg-picked: #5b636d;
+    --ink: 240 241 243;
+    --border: rgb(var(--ink) / 0.2);
+    --text: #f5f6f7;
+    --text-muted: #c1c5ca;
+    --accent: #a9cdf6;
     --accent-tint: rgba(156, 195, 240, 0.14);
-    --danger: #f79a88;
+    --danger: #ffab9b;
     --danger-tint: rgba(247, 154, 136, 0.13);
 
-    --c-overdue: #f79a88;
+    --c-overdue: #ffab9b;
     --c-overdue-bg: rgba(247, 154, 136, 0.15);
     --c-due: #f3c04b;
     --c-due-bg: rgba(243, 192, 75, 0.15);
     --c-watch-bg: rgba(156, 195, 240, 0.15);
     --c-ok: #7fcf9d;
     --c-ok-bg: rgba(127, 207, 157, 0.15);
-    --c-stale: #a9b7c5;
-    --c-stale-bg: rgba(169, 183, 197, 0.14);
-    --c-cost: #b8c5d2;
-    --c-cost-bg: rgba(184, 197, 210, 0.13);
+    --c-stale: #b9bec4;
+    --c-stale-bg: rgba(185, 190, 196, 0.14);
+    --c-cost: #c6cacf;
+    --c-cost-bg: rgba(198, 202, 207, 0.13);
 
-    --sig-blue: #2a72c4; /* a step brighter: the day blue sinks into navy */
+    /* A step brighter, as far as white text allows: the day tones look dull here. */
+    --sig-red: #c54733;
+    --sig-blue: #2d76ca;
+    --sig-slate: #62676d;
     --sig-amber-ink: #f3c04b;
     --sig-green-ink: #7fcf9d;
 
@@ -160,13 +168,16 @@
     --shadow-raised: 0 2px 6px rgba(0, 0, 0, 0.35), 0 16px 34px -18px rgba(0, 0, 0, 0.7);
     --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.6);
 
+    --scrim: rgba(0, 0, 0, 0.6);
+    --page-dim: rgba(0, 0, 0, 0.4);
+
     --glass-edge: rgba(255, 255, 255, 0.16);
     --glass-shine: rgba(255, 255, 255, 0.1);
     --glass-ring: rgba(255, 255, 255, 0.12);
 
     --bar-1: #4a8fdd;
     --bar-2: #b9d8f8;
-    --bar-3: #7d8b9a;
+    --bar-3: #858b92;
 
     color-scheme: dark;
   }
@@ -5530,8 +5541,8 @@ span.ms-chip {
       0 0 0 4px var(--glass-ring),
       0 6px 16px rgba(27, 95, 170, 0.38);
   }
-  /* After dark the disc is white with a navy mark (David, 2026-12-29), like
-     the chosen car's tab, so it isn't one more blue on navy. */
+  /* After dark the disc is white with a black mark (David, 2026-12-29), like
+     the chosen car's tab. */
   :root[data-theme='dark'] .nav-check-disc {
     background: var(--on-frame);
     box-shadow:
@@ -5597,7 +5608,7 @@ dialog.sheet.is-in {
   transform: none;
 }
 dialog.sheet::backdrop {
-  background: rgba(15, 42, 68, 0.45);
+  background: var(--scrim);
   opacity: 0;
   transition: opacity 0.28s var(--ease-paper);
 }

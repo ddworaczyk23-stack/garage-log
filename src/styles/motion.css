@@ -41,7 +41,7 @@
 .page-dim {
   z-index: 12;
   opacity: 0;
-  background: rgba(15, 42, 68, 0.22);
+  background: var(--page-dim);
 }
 .app-main[data-moving],
 .app-header[data-moving] {

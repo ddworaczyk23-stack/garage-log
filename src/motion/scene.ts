@@ -40,7 +40,7 @@ export const SCENE_CSS = `
 .sc-car{position:absolute;left:50%;top:var(--crest);width:0;height:0}
 .sc-car-in{transform-origin:0 208vw}
 .sc-car svg{position:absolute;left:-62px;top:-46px;width:124px;height:48px}
-:root[data-theme=dark] .sc{--hill:#0a1724;--road:rgba(232,237,243,.3)}
+:root[data-theme=dark] .sc{--hill:#141618;--road:rgba(240,241,243,.3)}
 `
 
 // The entrance. It plays out in full on a fresh open (HOLD_MS in splash.ts):
@@ -49,7 +49,7 @@ const SPLASH_CSS = `
 #splash{position:fixed;inset:0;z-index:100}
 .sc-slow{position:absolute;left:24px;right:24px;top:calc(var(--crest) + 12vw + 24px);margin:0;text-align:center;font:400 16px/1.45 Overpass,system-ui,sans-serif;color:#5a6167;animation:sc-show .3s 8s both}
 @keyframes sc-show{from{opacity:0;visibility:hidden}}
-:root[data-theme=dark] .sc-slow{color:#a3b2c2}
+:root[data-theme=dark] .sc-slow{color:#c1c5ca}
 @media (prefers-reduced-motion:no-preference){
 #splash .sc-ring circle{animation:sc-draw .85s cubic-bezier(.4,0,.2,1) both}
 #splash .sc-ring path{animation:sc-draw .5s .55s cubic-bezier(.22,.61,.36,1) both,sc-show .2s .6s linear both}

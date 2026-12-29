@@ -52,6 +52,7 @@ describe.each([
     for (const sign of ['--sig-red', '--sig-blue', '--sig-slate']) check('--accent-text', sign, color(theme, sign))
     check('--text', '--bg-picked', color(theme, '--bg-picked'))
     check('--asphalt', '--sig-amber', color(theme, '--sig-amber'))
+    for (const text of ['--on-frame', '--on-frame-accent']) check(text, '--frame', color(theme, '--frame'))
     check('--asphalt', '--on-frame', color(theme, '--on-frame'))
     expect(weak).toEqual([])
   })
