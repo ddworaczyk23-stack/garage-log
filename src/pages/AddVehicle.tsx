@@ -372,7 +372,7 @@ export function AddVehicle() {
           )}
           <div class="form-actions">
             <button class="btn" type="submit" disabled={decoding || vin.trim().length !== 17}>
-              {decoding ? 'Decoding…' : 'Decode VIN'}
+              {decoding ? 'Finding your car…' : 'Find my car'}
             </button>
           </div>
         </form>
