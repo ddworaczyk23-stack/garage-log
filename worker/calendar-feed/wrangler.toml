@@ -1,7 +1,7 @@
-# Coast calendar feed Worker. Deploy from this folder:
-#   npx wrangler login                                              (once)
-#   npx wrangler d1 migrations apply coast-calendar-feed --remote   (after a new migration)
-#   npx wrangler deploy
+# Coast calendar feed Worker.
+# What is live, deploying, going back: docs/worker-updates.md
+# After a new migration, from this folder, before deploying:
+#   npx wrangler d1 migrations apply coast-calendar-feed --remote
 name = "coast-calendar-feed"
 main = "src/index.ts"
 compatibility_date = "2026-09-01"
