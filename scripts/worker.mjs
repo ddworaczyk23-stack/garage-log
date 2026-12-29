@@ -8,7 +8,7 @@
 // Each deploy is labelled with its commit, which is how the status list knows
 // what is live. A deploy refuses unless you are on main, with nothing
 // uncommitted, level with GitHub, and with no database migration waiting.
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
@@ -98,7 +98,7 @@ export function deployArgs(commit, title) {
 
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 
-function wrangler(worker, args, { show = false } = {}) {
+async function wrangler(worker, args, { show = false } = {}) {
   let cmd = 'npx'
   let pre = []
   if (process.platform === 'win32') {
@@ -109,19 +109,25 @@ function wrangler(worker, args, { show = false } = {}) {
     cmd = process.execPath
     pre = [script]
   }
-  const r = spawnSync(cmd, [...pre, '--yes', 'wrangler@4', ...args], {
-    cwd: join(ROOT, worker.dir),
-    encoding: 'utf8',
-    stdio: show ? 'inherit' : ['ignore', 'pipe', 'pipe'],
+  const r = await new Promise((resolve, reject) => {
+    const child = spawn(cmd, [...pre, '--yes', 'wrangler@4', ...args], {
+      cwd: join(ROOT, worker.dir),
+      stdio: show ? 'inherit' : ['ignore', 'pipe', 'pipe'],
+    })
+    let stdout = ''
+    let stderr = ''
+    child.stdout?.setEncoding('utf8').on('data', (d) => { stdout += d })
+    child.stderr?.setEncoding('utf8').on('data', (d) => { stderr += d })
+    child.on('error', reject)
+    child.on('close', (status) => resolve({ status, stdout, stderr }))
   })
-  if (r.error) throw r.error
   if (r.status !== 0) {
     if (show) throw new Error('wrangler stopped with an error (above).')
     const output = (r.stderr + r.stdout).trim()
     if (output.includes('CLOUDFLARE_API_TOKEN')) throw new Error('  Not signed in to Cloudflare here. Run: npx wrangler login')
     throw new Error(output)
   }
-  return r.stdout ?? ''
+  return r.stdout
 }
 
 function fetchMain() {
@@ -133,11 +139,12 @@ function fetchMain() {
   }
 }
 
-function printStatus(worker, remoteHead) {
-  const versions = history(
-    parseList(wrangler(worker, ['deployments', 'list', '--json'])),
-    parseList(wrangler(worker, ['versions', 'list', '--json'])),
-  )
+const readDeployments = (worker) => wrangler(worker, ['deployments', 'list', '--json'])
+const readVersions = (worker) => wrangler(worker, ['versions', 'list', '--json'])
+
+async function printStatus(worker, remoteHead, reads = [readDeployments(worker), readVersions(worker)]) {
+  const [deployments, uploads] = await Promise.all(reads)
+  const versions = history(parseList(deployments), parseList(uploads))
   let waiting = null
   if (versions[0]?.commit && remoteHead) {
     try {
@@ -148,12 +155,20 @@ function printStatus(worker, remoteHead) {
   return versions
 }
 
-function status() {
+async function status() {
+  console.log('Checking Cloudflare. The first run on a computer can take a few minutes.')
   const remoteHead = fetchMain()
   if (!remoteHead) console.log('(Could not reach GitHub, so "Waiting" is unknown.)')
-  for (const worker of Object.values(WORKERS)) {
+  const workers = Object.values(WORKERS)
+  // One call goes first, alone: it downloads wrangler and renews the login if
+  // needed. Several at once could trip over each other doing that.
+  const first = readDeployments(workers[0])
+  await first.catch(() => {})
+  const reads = workers.map((w, i) => [i === 0 ? first : readDeployments(w), readVersions(w)])
+  reads.flat().forEach((r) => r.catch(() => {})) // each failure is reported below, with its worker
+  for (const [i, worker] of workers.entries()) {
     try {
-      printStatus(worker, remoteHead)
+      await printStatus(worker, remoteHead, reads[i])
     } catch (e) {
       console.error(`\n${worker.label} (${worker.name})\n  Could not read it from Cloudflare:\n${e.message}`)
       process.exitCode = 1
@@ -163,6 +178,7 @@ function status() {
 }
 
 async function deploy(worker, yes) {
+  console.log('Checking that it is safe to deploy...')
   const remoteHead = fetchMain()
   const head = git('rev-parse', 'HEAD')
   const problems = refusals({
@@ -173,14 +189,14 @@ async function deploy(worker, yes) {
   })
   if (problems.length) throw new Error(`Not deploying:\n- ${problems.join('\n- ')}`)
 
-  const pending = pendingMigrations(wrangler(worker, ['d1', 'migrations', 'list', worker.name, '--remote']))
+  const pending = pendingMigrations(await wrangler(worker, ['d1', 'migrations', 'list', worker.name, '--remote']))
   if (!pending) throw new Error('Not deploying: could not tell whether the database needs a migration.')
   if (pending.length) {
     throw new Error(`Not deploying: the database needs ${pending.join(', ')} first.\n`
       + `From ${worker.dir}, run: npx wrangler d1 migrations apply ${worker.name} --remote`)
   }
 
-  printStatus(worker, remoteHead)
+  await printStatus(worker, remoteHead)
   const title = git('log', '-1', '--format=%s')
   console.log(`\nAbout to deploy ${head.slice(0, 7)}: ${title}`)
   if (!yes) {
@@ -189,9 +205,9 @@ async function deploy(worker, yes) {
     rl.close()
     if (answer.trim().toLowerCase() !== 'yes') return console.log('Cancelled. Nothing changed.')
   }
-  wrangler(worker, deployArgs(head, title), { show: true })
+  await wrangler(worker, deployArgs(head, title), { show: true })
 
-  const [live] = printStatus(worker, remoteHead)
+  const [live] = await printStatus(worker, remoteHead)
   if (!live?.commit || !head.startsWith(live.commit)) {
     throw new Error('The deploy finished, but Cloudflare does not list it as live yet. Run "npm run worker" in a minute to check.')
   }
