@@ -121,6 +121,7 @@ A restrained daylight palette under four saturated signal colors that carry all 
 Coast has a dark theme (David, 2026-12-29, after Chrome on Android recolored the light one badly). It follows the phone's setting, and Settings has a Theme choice: Auto, Light or Dark. `src/motion/theme.ts` decides and sets `data-theme` on `<html>`. The colors are one block of tokens right after `:root` in `src/styles/app.css`.
 - **Navy, never black.** The page is a deeper navy than the frame: canvas #0a1724, cards #132436, wells #0e1c2b (darker than cards, as in the light theme). A neutral black page was tried first; David didn't like the blue on it.
 - **What stays:** the navy frame, and the red, amber and slate slabs with the text on them. The solid blue is one step brighter (#2a72c4), because the day blue sinks into navy.
+- **The Check disc** in the phone's tab bar turns white with a navy mark. The desktop rail's Check button stays blue.
 - **What changes:** text #e8edf3, secondary text #a3b2c2. Colored text and links use a lighter shade of the same hue (`--accent` is the header's light blue, #9cc3f0).
 - **Ink and fill are two tokens.** `--accent`, `--danger` and `--c-*` are for text, icons and outlines, and get lighter after dark. A solid fill under white text uses `--sig-*`.
 - **No literal colors** in a rule that should change after dark. See-through lines are `rgb(var(--ink) / 0.13)`. Text that sits on a white pill or a yellow sign uses `--asphalt`.
