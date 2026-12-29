@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import dexieCloud from 'dexie-cloud-addon'
+import { openOffline } from './openOffline'
 import type {
   Vehicle,
   OdometerReading,
@@ -27,7 +28,7 @@ export class GarageDB extends Dexie {
   concerns!: Table<Concern, string>
 
   constructor() {
-    super('garage-log', { addons: [dexieCloud] })
+    super('garage-log', { addons: [openOffline(dexieCloud)] })
     this.version(1).stores({
       // `name` is indexed so vehicle lists can use `.orderBy('name')`.
       vehicles: 'id, name',
