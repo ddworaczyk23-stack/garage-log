@@ -15,6 +15,8 @@ if (databaseUrl) {
     // Optional login: the app must stay fully usable offline/local-only with
     // no account, per the migration plan. Logging in only adds sync on top.
     requireAuth: false,
+    // Coast draws its own sign-in screen: db/signIn.ts answers every question.
+    customLoginGui: true,
     // This table is local-only (see db/db.ts's constructor comment for why:
     // its primary keys are deterministic, not globally unique across users,
     // and it holds no user-entered data worth syncing).
@@ -22,12 +24,10 @@ if (databaseUrl) {
   })
 }
 
-export function login(): void {
-  void db.cloud.login()
-}
-
 export function logout(): void {
-  void db.cloud.logout()
+  // Clears every table on this device. It rejects when the person decides to
+  // stay signed in because something had not synced yet.
+  db.cloud.logout().catch((err: unknown) => console.warn('[sign-out]', err))
 }
 
 // Whatever data already exists locally when a user first logs in (a fresh

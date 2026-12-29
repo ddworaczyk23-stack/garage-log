@@ -15,9 +15,17 @@
   only ever held sample/mock data with no feasible free real source, and showing
   fabricated-looking placeholders was misleading rather than useful.
 - **`src/db/cloud.ts`** — Dexie Cloud config + auth glue. `db.cloud.configure()`
-  runs only when `VITE_DEXIE_CLOUD_URL` is set. `login()`/`logout()`/
-  `useCloudUser()`. `appMeta` is the one `unsyncedTables` entry (local-only
+  runs only when `VITE_DEXIE_CLOUD_URL` is set. `logout()`/`useCloudUser()`.
+  Signing out CLEARS every local table (the addon's behavior). `appMeta` is the one `unsyncedTables` entry (local-only
   bookkeeping, deterministic key).
+- **`src/db/signIn.ts`** — state behind Coast's own sign-in screen
+  (`components/SignIn.tsx`, words in `domain/signIn.ts`). `customLoginGui: true`
+  turns the addon's pop-ups off, so every `db.cloud.userInteraction` question
+  must be answered or shown here; an ignored one leaves `login()` hanging.
+  Offered by itself once, on an empty app (`offerSignIn`), never in iPhone Safari.
+- **`src/motion/scene.ts` + `splash.ts`** — the loading screen. `vite.config.ts`
+  writes the drawing into `index.html` so it shows before any code; `splash.ts`
+  hands it to the header (or the sign-in screen) as soon as the page has content.
 - **`src/db/seed.ts`** — seeds the two vehicles on a fresh DB only
   (`seedIfEmpty`). Vehicle ids are fresh `veh-<uuid>` (globally unique — required
   for Dexie Cloud; the old `f150-2020`/`rogue-2020` would collide across users).

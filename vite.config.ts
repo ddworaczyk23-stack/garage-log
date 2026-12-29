@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import preact from '@preact/preset-vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { SPLASH_BODY, SPLASH_HEAD } from './src/motion/scene'
 
 const buildSha = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.GITHUB_SHA
 
@@ -24,6 +25,12 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     preact(),
+    {
+      // The loading screen has to be in the page itself to show before any code.
+      name: 'coast-splash',
+      transformIndexHtml: (html) =>
+        html.replace('<!--coast-splash-head-->', SPLASH_HEAD).replace('<!--coast-splash-body-->', SPLASH_BODY),
+    },
     mode !== 'capacitor' && VitePWA({
       // Milestone 1: auto-update the shell in the background. A "tap to refresh"
       // prompt can replace this later if mid-session swaps become annoying.

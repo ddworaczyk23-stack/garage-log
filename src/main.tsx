@@ -4,6 +4,8 @@ import { guardPageEnd } from './components/pageEnd'
 import { seedIfEmpty } from './db/seed'
 import { startFeedSync } from './db/calendarFeed'
 import { startPushSync } from './db/push'
+import { offerSignInOnce, startSignIn } from './db/signIn'
+import { leaveSplashWhenReady, removeSplash } from './motion/splash'
 import './styles/fonts'
 import './styles/app.css'
 import './styles/motion.css'
@@ -24,10 +26,13 @@ async function boot() {
 
   try {
     await seedIfEmpty()
+    startSignIn()
+    await offerSignInOnce(window.location.hash.replace(/^#/, '') || '/')
   } catch (err) {
     // IndexedDB can be unavailable (Safari private browsing, storage quota
     // errors, some older iOS versions) — without this, `render()` below
     // never runs and the page stays permanently blank with no explanation.
+    removeSplash()
     console.error('[boot] failed to open/seed the database', err)
     root.innerHTML = `
       <div class="empty-state">
@@ -43,6 +48,7 @@ async function boot() {
   }
 
   render(<App />, root)
+  leaveSplashWhenReady()
   guardPageEnd()
   startFeedSync()
   startPushSync()
