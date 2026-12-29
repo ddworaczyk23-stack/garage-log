@@ -218,6 +218,8 @@ export async function disablePush(): Promise<void> {
     const res = await call('DELETE', '', state)
     if (!res.ok && res.status !== 404) throw new Error(`Could not turn off (${res.status}).`)
   }
+  // First, so Home never asks someone who just turned them off.
+  await db.appMeta.put({ key: REMINDERS_SEEN_KEY, value: true })
   await db.appMeta.delete(PUSH_KEY)
   await db.appMeta.delete(PUSH_STATUS_KEY)
 }
