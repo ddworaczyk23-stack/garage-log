@@ -2,11 +2,18 @@ import { prefersReducedMotion } from './still'
 
 // Hands the loading screen (motion/scene.ts, already on screen from
 // index.html) over to the app: the ring and COAST land on the header's own
-// logo, and the hill rises to become the page. It starts the moment the page
-// has something to show, even in the middle of the entrance, and taps go
-// through to the app from then on.
+// logo, and the hill rises to become the page.
+//
+// A fresh open plays the whole entrance first (David, 2026-12-29: leaving the
+// moment the page was ready was far too fast). A tap or a key skips the rest.
+// A reload, such as pull to refresh, never waits: it is someone in the middle
+// of using the app. Once it starts to leave, taps go through to the app.
 
-const MOVE_MS = 380
+/** How long the entrance in scene.ts takes, and a breath to look at it. */
+export const HOLD_MS = 1450
+/** The hand-off itself: enjoyed, or got out of the way. */
+const MOVE_SLOW_MS = 650
+const MOVE_FAST_MS = 380
 const MOVE = 'cubic-bezier(0.3, 0.7, 0.2, 1)'
 /** Go anyway after this long, so a page that is slow or broken is never hidden. */
 const READY_LIMIT_MS = 1200
@@ -27,18 +34,56 @@ export function removeSplash(): void {
   document.getElementById('splash')?.remove()
 }
 
+/** What is left of the entrance, given how far into it the splash is. */
+export function holdLeft(shownMs: number, quick: boolean): number {
+  return quick ? 0 : Math.max(0, HOLD_MS - shownMs)
+}
+
+const isReload = () =>
+  (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload'
+
+const now = () => Number(document.timeline.currentTime ?? 0)
+
 export function leaveSplashWhenReady(): void {
   const splash = document.getElementById('splash')
   if (!splash) return
+  let quick = isReload() || prefersReducedMotion()
+  let ready = false
+  let held = false
   let gone = false
+  let hold = 0
   const go = () => {
     if (gone) return
+    ready = true
+    clearTimeout(hold)
+    // Counted from when the drawing really started to move, not from the page
+    // load: a phone can take a while to show the first frame.
+    // Not the animation's own clock, which stops when it ends.
+    const start = splash.querySelector('.sc-car-in')?.getAnimations()[0]?.startTime ?? now()
+    const left = holdLeft(now() - Number(start), quick || held)
+    if (left > 0) {
+      hold = window.setTimeout(() => {
+        held = true
+        go()
+      }, left)
+      return
+    }
     gone = true
     watch.disconnect()
     clearTimeout(limit)
     cancelAnimationFrame(calm)
-    leave(splash)
+    document.removeEventListener('keydown', skip)
+    leave(splash, quick)
   }
+  // On click, not on touch: the drawing is still on top when the tap ends, so
+  // it can never also press whatever is under it. If the page isn't up yet,
+  // it is remembered.
+  const skip = () => {
+    quick = true
+    if (ready) go()
+  }
+  splash.addEventListener('click', skip)
+  document.addEventListener('keydown', skip)
   // Two frames without a change first: a page often fills in twice in a row,
   // and the hill has to know where its title band really ends.
   let calm = 0
@@ -52,10 +97,16 @@ export function leaveSplashWhenReady(): void {
   check()
 }
 
-function leave(splash: HTMLElement): void {
+function leave(splash: HTMLElement, quick: boolean): void {
   splash.style.pointerEvents = 'none'
   splash.setAttribute('aria-hidden', 'true')
   if (prefersReducedMotion() || document.hidden) return splash.remove()
+
+  const MOVE_MS = quick ? MOVE_FAST_MS : MOVE_SLOW_MS
+  /** Times below are written for the fast hand-off and stretch with it. */
+  const t = (ms: number) => (ms * MOVE_MS) / MOVE_FAST_MS
+  // Cut short, the entrance catches up while the logo is on its way.
+  if (quick) for (const a of splash.getAnimations({ subtree: true })) a.updatePlaybackRate(3)
 
   const done = () => splash.remove()
   setTimeout(done, MOVE_MS + 300) // whatever happens to the animations
@@ -68,7 +119,7 @@ function leave(splash: HTMLElement): void {
   const header = document.querySelector('.app-header')
   // Computers have the logo in a side rail and no title band to rise to.
   if (!signIn && (!header || matchMedia('(min-width: 1024px)').matches)) {
-    fade(splash, 0, 220).finished.then(done, done)
+    fade(splash, 0, t(220)).finished.then(done, done)
     return
   }
 
@@ -81,7 +132,7 @@ function leave(splash: HTMLElement): void {
   if (signIn) {
     const to = (name: string) => box(signIn.querySelector(`.sc-${name}`)!)
     move(part('ring'), landOn(box(part('ring')), to('ring')))
-    move(part('word'), landOn(box(part('word')), to('word')), {}, 50)
+    move(part('word'), landOn(box(part('word')), to('word')), {}, t(50))
     const up = `translateY(${to('hill').top - box(part('hill')).top}px)`
     for (const name of ['hill', 'road', 'car']) move(part(name), up)
     fade(splash, MOVE_MS - 60, 180).finished.then(done, done)
@@ -94,24 +145,24 @@ function leave(splash: HTMLElement): void {
   const accent = { color: getComputedStyle(mark).color }
   move(part('ring'), landOn(box(part('ring')), box(mark)), accent)
   // A beat behind, so the word slides in beside the ring and not through it.
-  move(part('word'), landOn(box(part('word')), title.getBoundingClientRect()), {}, 50)
+  move(part('word'), landOn(box(part('word')), title.getBoundingClientRect()), {}, t(50))
 
   // The hill stops where the page's navy title band ends.
   const height = box(splash).height
   const bands = [header!, ...document.querySelectorAll('.page > .back-link:first-child, .page-header, .vd-masthead')]
   const band = Math.min(height, Math.max(...bands.map((el) => box(el).bottom)))
   const rise = band - box(part('hill')).top
-  part('sky').animate({ transform: `scaleY(${band / height})` }, { duration: 320, easing: MOVE, fill: 'forwards' })
+  part('sky').animate({ transform: `scaleY(${band / height})` }, { duration: t(320), easing: MOVE, fill: 'forwards' })
   // Stretching it sideways flattens the curve into the band's straight edge.
   move(part('hill'), `translateY(${rise}px) scaleX(5)`)
   // Early, so the page can be read while the logo is still landing.
-  fade(part('hill'), 120, 130)
-  fade(part('road'), 0, 110)
+  fade(part('hill'), t(120), t(130))
+  fade(part('road'), 0, t(110))
   move(part('car'), `translateY(${rise}px)`)
   // Added to the entrance, which may still be bringing it in.
   part('car-in').animate(
     { transform: 'rotate(24deg)' },
-    { duration: 340, easing: 'cubic-bezier(0.4, 0, 0.7, 0.6)', fill: 'forwards', composite: 'add' },
+    { duration: t(340), easing: 'cubic-bezier(0.4, 0, 0.7, 0.6)', fill: 'forwards', composite: 'add' },
   )
   fade(splash, MOVE_MS - 60, 140).finished.then(done, done)
 }

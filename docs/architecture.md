@@ -25,7 +25,8 @@
   Offered by itself once, on an empty app (`offerSignIn`), never in iPhone Safari.
 - **`src/motion/scene.ts` + `splash.ts`** — the loading screen. `vite.config.ts`
   writes the drawing into `index.html` so it shows before any code; `splash.ts`
-  hands it to the header (or the sign-in screen) as soon as the page has content.
+  hands it to the header (or the sign-in screen) once the entrance has
+  played (`HOLD_MS`), or as soon as the page has content on a reload or a tap.
 - **`src/db/seed.ts`** — seeds the two vehicles on a fresh DB only
   (`seedIfEmpty`). Vehicle ids are fresh `veh-<uuid>` (globally unique — required
   for Dexie Cloud; the old `f150-2020`/`rogue-2020` would collide across users).

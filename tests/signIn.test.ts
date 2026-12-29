@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { alertText, isEmail, offerSignIn, problemIn } from '../src/domain/signIn'
-import { landOn, pageReady } from '../src/motion/splash'
+import { HOLD_MS, holdLeft, landOn, pageReady } from '../src/motion/splash'
 import { SPLASH_BODY, SPLASH_HEAD } from '../src/motion/scene'
 
 describe('sign-in words', () => {
@@ -43,6 +43,11 @@ describe('loading screen', () => {
     expect(pageReady(page())).toBe(false)
     expect(pageReady(page('.page, .sign-in', '.app-main .skel'))).toBe(false)
     expect(pageReady(page('.page, .sign-in'))).toBe(true)
+  })
+  it('plays its entrance in full, unless it was skipped or this is a reload', () => {
+    expect(holdLeft(200, false)).toBe(HOLD_MS - 200)
+    expect(holdLeft(HOLD_MS + 500, false)).toBe(0)
+    expect(holdLeft(200, true)).toBe(0)
   })
   it('puts one box exactly over another', () => {
     expect(landOn({ left: 100, top: 200, width: 132 }, { left: 148, top: 13, width: 33 })).toBe('translate(48px, -187px) scale(0.25)')
