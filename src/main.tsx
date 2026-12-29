@@ -1,5 +1,6 @@
 import { render } from 'preact'
 import { App } from './app'
+import { guardPageEnd } from './components/pageEnd'
 import { seedIfEmpty } from './db/seed'
 import { startFeedSync } from './db/calendarFeed'
 import { startPushSync } from './db/push'
@@ -41,6 +42,7 @@ async function boot() {
   }
 
   render(<App />, root)
+  guardPageEnd()
   startFeedSync()
   startPushSync()
   // Constant-folded: the web build never includes the Capacitor plugin.
