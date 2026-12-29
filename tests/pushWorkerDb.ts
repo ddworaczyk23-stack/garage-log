@@ -5,7 +5,7 @@ import { createRequire } from 'node:module'
 import { d1Store, type D1Like, type SubStore } from '../worker/push/src/index'
 
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite')
-const MIGRATIONS = ['0001_init.sql', '0002_alerts.sql'].map((f) =>
+const MIGRATIONS = ['0001_init.sql', '0002_alerts.sql', '0003_fair_sending.sql'].map((f) =>
   readFileSync(new URL(`../worker/push/migrations/${f}`, import.meta.url), 'utf8'),
 )
 

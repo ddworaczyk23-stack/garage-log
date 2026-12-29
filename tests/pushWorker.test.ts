@@ -6,6 +6,7 @@ import {
   MAX_ALERTS,
   MAX_BODY_BYTES,
   MAX_PER_RUN,
+  MAX_SENDS_PER_RUN,
   newYorkNow,
   sendDueAlerts,
   TEST_MESSAGE,
@@ -265,6 +266,72 @@ describe('due-date alerts', () => {
     expect(calls).toEqual(['T b'])
     // The failed alert is still unsent, so the next run retries it.
     expect(await sendDueAlerts(store, ok.send, MORNING + 3_600_000)).toBe(1)
+  })
+
+  describe('a flood of made-up devices', () => {
+    const real = (sub: { endpoint: string }) => sub.endpoint === SUB.endpoint
+    /** The push service: only the real phone's address exists. The rest answer `status`. */
+    const service = (status: number) => {
+      const got: string[] = []
+      let tries = 0
+      const send: Sender = async (sub, m) => {
+        tries++
+        if (!real(sub)) return status
+        got.push(m.title)
+        return 201
+      }
+      return { send, got, tries: () => tries }
+    }
+    async function flood(store: ReturnType<typeof pushStore>, n: number, endpoint = (i: number) => `https://web.push.apple.com/fake${i}`) {
+      for (let i = 0; i < n; i++) {
+        const id = `fake${i}`.padEnd(43, 'x')
+        await store.put(id, { keyHash: 'h', endpoint: endpoint(i), ...SUB.keys, updated: '' })
+        // Keys that sort ahead of any real one.
+        await store.replaceAlerts(id, Array.from({ length: 10 }, (_, k) => alert(`!${k}`, '2026-11-17')))
+      }
+    }
+    const mine = [alert('a', '2026-11-19'), alert('b', '2026-11-19')]
+
+    it('a phone that has received before gets everything in the first run', async () => {
+      const { store, send } = await setup()
+      await handle(req('POST', `/sub/${ID}/test`, { key: KEY }), store, send)
+      await put(store, send, mine)
+      await flood(store, 200)
+      const s = service(503)
+      await sendDueAlerts(store, s.send, MORNING)
+      expect(s.got).toEqual(['T a', 'T b'])
+      expect(s.tries()).toBe(MAX_SENDS_PER_RUN)
+    })
+
+    it('a new phone gets its turn once the made-up ones have failed', async () => {
+      const { store, send } = await setup()
+      await put(store, send, mine)
+      await flood(store, 60)
+      const s = service(503)
+      await sendDueAlerts(store, s.send, MORNING)
+      await sendDueAlerts(store, s.send, MORNING + 3_600_000)
+      expect(s.got).toEqual(['T a', 'T b'])
+    })
+
+    it('one working address signed up many times still counts as one device', async () => {
+      const { store } = await setup()
+      await flood(store, 30, () => SUB.endpoint)
+      const s = service(503)
+      await sendDueAlerts(store, s.send, MORNING)
+      expect(s.tries()).toBe(MAX_PER_RUN)
+    })
+
+    it('a device that swaps in a new address loses its place', async () => {
+      const { store, send } = await setup()
+      await handle(req('POST', `/sub/${ID}/test`, { key: KEY }), store, send)
+      await put(store, send, [alert('a', '2026-11-19')])
+      const swapped = 'swap'.padEnd(43, 'x')
+      await store.put(swapped, { keyHash: 'h', endpoint: 'https://web.push.apple.com/ok', ...SUB.keys, updated: '' })
+      await store.noteSend(swapped, true)
+      await store.put(swapped, { keyHash: 'h', endpoint: 'https://web.push.apple.com/fake', ...SUB.keys, updated: '' })
+      await store.replaceAlerts(swapped, [alert('!', '2026-11-17')])
+      expect((await store.dueAlerts('2026-11-17', '2026-11-19')).map((d) => d.subId)).toEqual([ID, swapped])
+    })
   })
 
   it('replacing alerts is all or nothing', async () => {
