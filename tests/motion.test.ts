@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { pageMove } from '../src/motion/route'
+import { goesBack } from '../src/motion/swipeBack'
 import { closesOnRelease, releaseMs, stretch } from '../src/motion/sheetMotion'
 
 describe('which way a page moves', () => {
@@ -46,5 +47,17 @@ describe('letting go of a sheet', () => {
     expect(releaseMs(400, 3)).toBeLessThan(releaseMs(400, 0.6))
     expect(releaseMs(10, 5)).toBe(140)
     expect(releaseMs(600, 0)).toBe(340)
+  })
+})
+
+describe('letting go of a swipe back', () => {
+  it('goes back on a flick, or past the middle', () => {
+    expect(goesBack(60, 390, 0.8)).toBe(true)
+    expect(goesBack(220, 390, 0)).toBe(true)
+  })
+  it('stays on a short slow drag, or when pushed back', () => {
+    expect(goesBack(100, 390, 0)).toBe(false)
+    expect(goesBack(300, 390, -0.5)).toBe(false)
+    expect(goesBack(4, 390, 2)).toBe(false)
   })
 })

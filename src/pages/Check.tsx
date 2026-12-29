@@ -223,14 +223,14 @@ function CheckVehicle({ vehicleId }: { vehicleId: string }) {
     setTrail([])
     setShowBrief(false)
     setAddedId(null)
-    history.pushState({ chk: 1 }, '')
+    history.pushState({ ...history.state, chk: 1 }, '')
   }
 
   function answer(qid: string, value: string) {
     movePage('push', 0)
     setAnswers((a) => ({ ...a, [qid]: value }))
     setTrail((t) => [...t, qid])
-    history.pushState({ chk: trail.length + 2 }, '')
+    history.pushState({ ...history.state, chk: trail.length + 2 }, '')
   }
 
 

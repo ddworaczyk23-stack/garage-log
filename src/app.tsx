@@ -7,6 +7,7 @@ import { mayPull, trackTyping } from './components/pullGuard'
 import { ErrorBoundary } from './components/ui'
 import { cameFromSystemSwipe, movePage, pageScroll, placePage, trackSystemSwipes } from './motion/pageMotion'
 import { pageMove } from './motion/route'
+import { landSwipe, leavePage, trackSwipeBack } from './motion/swipeBack'
 import { Dashboard } from './pages/Dashboard'
 import { Vehicles } from './pages/Vehicles'
 import { AddVehicle } from './pages/AddVehicle'
@@ -54,6 +55,7 @@ function useHashRoute(): string {
     const left = new Map<string, number>()
     history.scrollRestoration = 'manual'
     trackSystemSwipes()
+    const stopSwipes = trackSwipeBack()
     let from = currentRoute()
     let click: { tab: boolean; at: number } | null = null
     const onClick = (e: MouseEvent) => {
@@ -64,7 +66,10 @@ function useHashRoute(): string {
       const recent = click && performance.now() - click.at < 700 ? click : null
       click = null
       const kind = pageMove(from, to, recent?.tab ?? false)
-      if (kind) {
+      leavePage() // first: it takes a picture of the page being left
+      if (landSwipe()) {
+        // The finger already moved the page.
+      } else if (kind) {
         left.set(from, pageScroll())
         const y = kind === 'pop' ? (left.get(to) ?? 0) : 0
         if (cameFromSystemSwipe(!!recent)) placePage(y)
@@ -78,6 +83,7 @@ function useHashRoute(): string {
     return () => {
       window.removeEventListener('click', onClick, true)
       window.removeEventListener('hashchange', onChange)
+      stopSwipes()
     }
   }, [])
   return route
