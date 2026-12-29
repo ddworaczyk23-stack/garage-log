@@ -1,4 +1,6 @@
-# Coast push Worker. One-time setup and deploy, from this folder:
+# Coast push Worker.
+# What is live, deploying, going back: docs/worker-updates.md
+# One-time setup (already done), from this folder:
 #   npx wrangler login
 #   npx wrangler d1 create coast-push          (paste the database_id below)
 #   npx wrangler d1 migrations apply coast-push --remote

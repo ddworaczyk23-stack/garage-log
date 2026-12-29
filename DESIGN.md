@@ -44,9 +44,9 @@ typography:
     lineHeight: 1.45
   label:
     fontFamily: "Overpass Mono, ui-monospace, monospace"
-    fontSize: "11px"
+    fontSize: "14px"
     fontWeight: 500
-    letterSpacing: "0.16em"
+    letterSpacing: "0.05em"
 rounded:
   card: "16px"
   control: "10px"
@@ -136,24 +136,24 @@ A restrained daylight palette under four saturated signal colors that carry all 
 - **Title / Card title** (600, ~1.02–1.08rem, -0.012em): Card and section headings in Overpass.
 - **Body** (400, ~0.95rem): UI copy in Overpass.
 - **Prose / Verdict sentence** (400, 15.5px, 1.45): Overpass regular. Any sentence that explains, reassures, or advises uses this weight.
-- **Label / Kicker** (500–600, 10.5–11px, +0.16–0.2em, UPPERCASE): Overpass Mono eyebrows, tags, and data labels.
+- **Label / Kicker** (500–600, 14px, 0–0.05em, UPPERCASE): Overpass Mono eyebrows, tags, and data labels.
 
 ### Type Scale
 The five named voices above (Display/Title/Body/Prose/Label) are the *semantic* tokens — what to reach for when writing new UI. In practice, dense list rows, meta lines, and compact chips across the app need finer steps between them, so the scale is a graduated ramp rather than five isolated sizes. Any size below is in-scale; a new size outside this ramp is the signal to round to the nearest step instead of inventing one:
 
-- **Micro** (9.5–10.5px): Ultra-compact meta (row timestamps, tiny counters).
-- **Caption** (11–12.5px): Labels, chips, secondary meta — overlaps the Label voice's 10.5–11px.
-- **Small** (13–14.5px): Secondary body text, list-row subtext, form hints.
+- **Small** (14–14.5px): The floor. Labels, chips, status pills, secondary meta, list-row subtext, form hints.
 - **Body** (15–15.5px / ~0.95rem): Primary UI copy and the Prose voice.
 - **Subhead** (16.5–18.5px / 1.02–1.15rem): Title voice and card headings.
 - **Emphasis** (20.5–23px / 1.3–1.4rem): Section totals, standout numerals.
 - **Display** (24–26px): Verdict headline territory.
 - **Hero** (28–38.5px / 1.7–2.4rem): Dashboard hero numerals, empty-state glyphs.
 
-Half-pixel steps (e.g. 13.5px, 14.5px) are expected within the Small/Caption bands — they're used to hairline-tune vertical rhythm inside dense rows and are as valid as their whole-pixel neighbors.
+A half-pixel step (14.5px) is fine in the Small band, for tuning dense rows.
 
 ### Named Rules
-**The Two Fonts Rule.** Words in Overpass, numbers in Overpass Mono. No third face, ever. Verdicts never render in the mono. Overpass's middle dot has zero width, so a `Coast Dot` @font-face supplies U+00B7 from a system font (app.css top).
+**The 14px Floor.** Nothing is smaller than 14px (David, 2026-12-29). `tests/textSize.test.ts` fails on anything under it in `app.css`. When a label does not fit, tighten its letter spacing, use Overpass instead of the wider mono, or let it wrap. Never shrink it.
+
+**The Two Fonts Rule.** Words in Overpass, numbers in Overpass Mono. Small mixed lines such as "Every 5,000 mi or 6 mo" use Overpass. No third face, ever. Verdicts never render in the mono. Overpass's middle dot has zero width, so a `Coast Dot` @font-face supplies U+00B7 from a system font (app.css top).
 
 ## 4. Elevation
 
@@ -191,7 +191,7 @@ Matter-of-fact and sturdy: solid fills, 10px control radius, no ornamentation. C
 - **Error:** `role="alert"` notice text in Signal Red tint (`.notice-error`); inputs avoid native bubbles.
 
 ### Navigation
-- **Mobile:** Frosted bottom tab bar (translucent Elevated Paper, `backdrop-filter: blur(20px) saturate(160%)`, 60px + safe-area), 4 tabs of monochrome stroke icons + 10.5px labels, active tab in Guide-Sign Blue, with the raised circular **Check** button at center.
+- **Mobile:** Frosted bottom tab bar (translucent Elevated Paper, `backdrop-filter: blur(20px) saturate(160%)`, 60px + safe-area), 4 tabs of monochrome stroke icons (labels are 14px where shown), active tab in Guide-Sign Blue, with the raised circular **Check** button at center.
 - **Desktop (≥1024px):** Left sidebar with the same items; Check as a prominent block.
 
 ### The Verdict Panel (signature)

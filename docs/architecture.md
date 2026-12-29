@@ -105,8 +105,8 @@
   logged service).
   `db/calendarExport.ts` (`collectCalendarItems`) is the one item source for
   the download, the text copy and the feed. Worker live at
-  `https://coast-calendar-feed.calendar-feed.workers.dev`; redeploy from
-  `worker/calendar-feed/` with `npx wrangler deploy` (David's Cloudflare login).
+  `https://coast-calendar-feed.calendar-feed.workers.dev`; deploys
+  and going back: `docs/worker-updates.md`.
   Downloads have soft limits (Cloudflare's rate limit binding, set in its
   `wrangler.toml`): per feed, and per caller address for made-up ids.
 - **`src/db/push.ts`** (+ pure `domain/push.ts`, `components/NotificationsCard.tsx`,
@@ -131,8 +131,8 @@
   summary (due and mileage on by default). Repeating nudges (mileage, backup)
   use `nextRepeat`: the next date on their cycle that is today or later.
   The Worker holds car and service names with dates, keyed by the device's
-  private id; "Turn off" deletes them. Deploy: `npx wrangler d1 migrations
-  apply coast-push --remote` then `npx wrangler deploy` from `worker/push/`.
+  private id; "Turn off" deletes them. Deploys and going back:
+  `docs/worker-updates.md`.
 - **Popups:** every way out of `Sheet` (ui.tsx) goes through `requestClose()`,
   which asks before dropping typed text; `useBackCloses()` makes the phone's
   Back close a popup. **Network calls** go through `services/timedFetch.ts`
