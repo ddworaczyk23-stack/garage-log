@@ -269,7 +269,7 @@ html.near-end body {
 }
 .page-header-prose {
   max-width: 62ch;
-  margin: 9px 0 0;
+  margin: 2px 0 0;
   color: var(--text-muted);
   font-family: var(--font-sans);
   font-size: 15.5px;
@@ -314,11 +314,17 @@ html.near-end body {
 /* .card.box: beats the desktop .card padding (R3) so rows and the head's
    divider run edge to edge. */
 .card.box { padding: 0; }
-.box-head { display: flex; align-items: baseline; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.box-head { display: flex; align-items: baseline; gap: 10px; padding: 12px 20px; border-bottom: 1px solid var(--border); }
 .box-head h3 { margin: 0; font-size: 18px; font-weight: 700; }
 .box-key { color: var(--text-muted); font-size: 15px; }
 .box-head > a { margin-left: auto; color: var(--accent); font-size: 14px; font-weight: 600; text-decoration: none; }
-.box-body { padding: 16px 20px; }
+.box-body { padding: 12px 20px 16px; }
+/* The body's own padding is the only space under a head: whatever comes first
+   drops its top margin (browsers give every <p> one) or its row padding. */
+.card.box > .box-body > :first-child { margin-top: 0; }
+.card.box > .box-body > .box-row:first-child { padding-top: 0; }
+/* A fold's title is centered in a 44px tap area; pull that slack up. */
+.card.box > .box-body > .fold:first-child { margin-top: -8px; }
 
 .card-grid {
   display: grid;
@@ -3435,6 +3441,10 @@ a.list-row:hover {
   align-items: center;
   min-height: 44px;
 }
+/* The link's 44px tap area already leaves space under the title band. */
+.page-header + .fr-backup {
+  margin-top: -10px;
+}
 /* Under a not-set-up verdict on VehicleDetail: the import-history setup
    action. Odometer updates live in the quiet odometer row. */
 .vd-setup {
@@ -4920,12 +4930,15 @@ a.list-row:hover {
 }
 .ms-checklist {
   list-style: none;
-  margin: 8px 0 0;
+  margin: 0;
   padding: 0;
 }
 .ms-item {
   padding: 12px 0;
   border-bottom: 0.5px solid var(--border);
+}
+.ms-item:first-child {
+  padding-top: 2px;
 }
 .ms-checklist li:last-child {
   border-bottom: none;
@@ -5077,8 +5090,8 @@ span.ms-chip {
 }
 .page-header,
 .vd-masthead {
-  padding-bottom: 16px;
-  margin-bottom: 20px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
 }
 .page-header .rule-double,
 .vd-masthead .rule-double {
@@ -5169,7 +5182,7 @@ span.ms-chip {
   /* Even space above and below the title (its own 2px/4px margins included). */
   .page-header,
   .vd-masthead {
-    padding-bottom: 20px;
+    padding-bottom: 16px;
   }
 }
 

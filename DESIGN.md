@@ -184,6 +184,7 @@ Matter-of-fact and sturdy: solid fills, 10px control radius, no ornamentation. C
 - **Shadow Strategy:** Card-at-rest ambient (see Elevation); hover lift only on cards that navigate.
 - **Border:** 0.5–1px hairline.
 - **Internal Padding:** 16px base grid.
+- **Under a header:** 12px from a card's header line to its first content, and 14px from the navy title band to the page (David, 2026-12-29). The first item in a `.box-body` adds no top margin or padding of its own.
 
 ### Inputs / Fields
 - **Style:** Globally themed (all `input`/`select`/`textarea`): white field, hairline border, 10px radius, ~42px height.
