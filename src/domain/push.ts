@@ -21,6 +21,20 @@ export function pushSupport(env: { hasPushManager: boolean; isIos: boolean; isSt
   return 'unsupported'
 }
 
+/** Offer reminders on Home once a service is logged, until it is answered. */
+export function offerReminders(s: {
+  hasHistory: boolean
+  support: PushSupport
+  /** Already on for this phone. */
+  on: boolean
+  /** Said "Not now". */
+  declined: boolean
+  /** Said no to the phone's own question: asking again can't work. */
+  blocked: boolean
+}): boolean {
+  return s.hasHistory && s.support === 'ready' && !s.on && !s.declined && !s.blocked
+}
+
 /** The browser wants the VAPID public key as bytes, not base64url text. */
 export function urlBase64ToBytes(text: string): Uint8Array {
   const pad = '='.repeat((4 - (text.length % 4)) % 4)

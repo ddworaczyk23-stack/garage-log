@@ -25,6 +25,12 @@
   Home offers it once a car exists, until answered (`offerSignIn`,
   `components/SignInOffer.tsx`), never in iPhone Safari. The empty first screen
   only has a quiet "Already use Coast? Sign in" link.
+- **`src/components/HomeOffers.tsx`** — one offer at a time on Home: reminders
+  once a service is logged (`offerReminders`), otherwise sign-in. Each is asked
+  until answered, then only lives in Settings.
+- **`src/components/InstallGuide.tsx` + `AndroidInstallCard.tsx`** — Home Screen
+  steps with pictures. Android shows one button instead when Chrome offers it
+  (`installPrompt.ts`), and shares its data with the browser; iPhone does not.
 - **`src/motion/scene.ts` + `splash.ts`** — the loading screen. `vite.config.ts`
   writes the drawing into `index.html` so it shows before any code; `splash.ts`
   hands it to the header once the entrance has

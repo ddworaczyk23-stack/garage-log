@@ -5,6 +5,7 @@ import { collectCalendarItems } from './calendarExport'
 import {
   buildUploadAlerts,
   DEFAULT_ALERT_PREFS,
+  offerReminders,
   pushSupport,
   randomToken,
   urlBase64ToBytes,
@@ -78,10 +79,11 @@ export function pushConfigured(): boolean {
   return !!baseUrl() && !!vapidKey()
 }
 
-function platform(): { isIos: boolean; isStandalone: boolean } {
+function platform(): { isIos: boolean; isAndroid: boolean; isStandalone: boolean } {
   const nav = navigator as Navigator & { standalone?: boolean }
   return {
     isIos: /iphone|ipad|ipod/i.test(navigator.userAgent),
+    isAndroid: /android/i.test(navigator.userAgent),
     isStandalone: nav.standalone === true || window.matchMedia('(display-mode: standalone)').matches,
   }
 }
@@ -100,6 +102,32 @@ export function currentPushSupport(): PushSupport {
 export function inIosBrowser(): boolean {
   const env = platform()
   return import.meta.env.MODE !== 'capacitor' && env.isIos && !env.isStandalone
+}
+
+/** Android, in a browser tab and not the Home Screen app. */
+export function inAndroidBrowser(): boolean {
+  const env = platform()
+  return import.meta.env.MODE !== 'capacitor' && env.isAndroid && !env.isStandalone
+}
+
+const REMINDERS_SEEN_KEY = 'remindersOfferSeen'
+
+/** Whether Home should offer reminders (components/HomeOffers.tsx). */
+export async function shouldOfferReminders(hasHistory: boolean): Promise<boolean> {
+  if (!pushConfigured()) return false
+  const [state, seen] = await Promise.all([getPushState(), db.appMeta.get(REMINDERS_SEEN_KEY)])
+  const support = currentPushSupport()
+  return offerReminders({
+    hasHistory,
+    support,
+    on: !!state,
+    declined: !!seen,
+    blocked: support === 'ready' && Notification.permission === 'denied',
+  })
+}
+
+export function declineReminders(): void {
+  void db.appMeta.put({ key: REMINDERS_SEEN_KEY, value: true }).catch(() => {})
 }
 
 export async function getPushState(): Promise<PushState | null> {
@@ -190,6 +218,8 @@ export async function disablePush(): Promise<void> {
     const res = await call('DELETE', '', state)
     if (!res.ok && res.status !== 404) throw new Error(`Could not turn off (${res.status}).`)
   }
+  // First, so Home never asks someone who just turned them off.
+  await db.appMeta.put({ key: REMINDERS_SEEN_KEY, value: true })
   await db.appMeta.delete(PUSH_KEY)
   await db.appMeta.delete(PUSH_STATUS_KEY)
 }

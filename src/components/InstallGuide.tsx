@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact'
 
-// How to add Coast to an iPhone Home Screen, as pictures of what to look for.
-// Follows iOS 26 Safari, where Share sits behind the three dots; older iPhones
+// How to add Coast to a Home Screen, as pictures of what to look for.
+// iPhone follows iOS 26 Safari, where Share sits behind the three dots; older iPhones
 // and other tab layouts show Share right away, so step 1 says it can be skipped.
 
 const Icon = ({ children }: { children: ComponentChildren }) => (
@@ -10,7 +10,21 @@ const Icon = ({ children }: { children: ComponentChildren }) => (
   </svg>
 )
 
-const STEPS: { picture: ComponentChildren; text: ComponentChildren; hint?: string }[] = [
+type Step = { picture: ComponentChildren; text: ComponentChildren; hint?: string }
+
+const OPEN_COAST = {
+  picture: <img src="./icons/apple-touch-icon.png" alt="" width="44" height="44" />,
+  text: <>Open <b>Coast</b> from your Home Screen</>,
+}
+
+const ADD_PICTURE = (
+  <Icon>
+    <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+    <path d="M12 8v8M8 12h8" />
+  </Icon>
+)
+
+const IPHONE: Step[] = [
   {
     picture: (
       <Icon>
@@ -34,12 +48,7 @@ const STEPS: { picture: ComponentChildren; text: ComponentChildren; hint?: strin
     text: <>Tap <b>Share</b></>,
   },
   {
-    picture: (
-      <Icon>
-        <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
-        <path d="M12 8v8M8 12h8" />
-      </Icon>
-    ),
+    picture: ADD_PICTURE,
     text: <>Scroll down and tap <b>Add to Home Screen</b></>,
   },
   {
@@ -47,16 +56,41 @@ const STEPS: { picture: ComponentChildren; text: ComponentChildren; hint?: strin
     text: <>Tap <b>Add</b></>,
     hint: 'Leave “Open as Web App” on if you see it.',
   },
-  {
-    picture: <img src="./icons/apple-touch-icon.png" alt="" width="44" height="44" />,
-    text: <>Open <b>Coast</b> from your Home Screen</>,
-  },
+  OPEN_COAST,
 ]
 
-export function InstallGuide() {
+// Chrome's own words. Samsung Internet has the same item in its own menu.
+const ANDROID: Step[] = [
+  {
+    picture: (
+      <Icon>
+        <g fill="currentColor" stroke="none">
+          <circle cx="12" cy="5.5" r="1.9" />
+          <circle cx="12" cy="12" r="1.9" />
+          <circle cx="12" cy="18.5" r="1.9" />
+        </g>
+      </Icon>
+    ),
+    text: <>Tap the <b>three dots</b> by the address bar</>,
+    hint: 'Samsung Internet: tap the menu at the bottom.',
+  },
+  {
+    picture: ADD_PICTURE,
+    text: <>Tap <b>Add to Home screen</b></>,
+    hint: 'Not there? Open this page in Chrome.',
+  },
+  {
+    picture: <span class="install-add">Install</span>,
+    text: <>Tap <b>Install</b></>,
+    hint: 'Some phones say “Add”.',
+  },
+  { ...OPEN_COAST, hint: 'Can’t see it? Look in your list of apps.' },
+]
+
+export function InstallGuide({ phone = 'iphone' }: { phone?: 'iphone' | 'android' }) {
   return (
     <ol class="install-steps">
-      {STEPS.map((step, i) => (
+      {(phone === 'android' ? ANDROID : IPHONE).map((step, i) => (
         <li key={i}>
           <span class="install-picture" aria-hidden="true">{step.picture}</span>
           <span>
