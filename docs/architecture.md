@@ -18,6 +18,10 @@
   runs only when `VITE_DEXIE_CLOUD_URL` is set. `logout()`/`useCloudUser()`.
   Signing out CLEARS every local table (the addon's behavior). `appMeta` is the one `unsyncedTables` entry (local-only
   bookkeeping, deterministic key).
+- **`src/db/openOffline.ts`** — wraps the Dexie Cloud addon so opening the
+  database never waits for the internet. Until a device's first sync finishes,
+  the addon runs it inside Dexie's "ready" step, which holds every read and
+  write, also when a phone drops the connection and Dexie reopens it.
 - **`src/db/signIn.ts`** — state behind Coast's own sign-in screen
   (`components/SignIn.tsx`, words in `domain/signIn.ts`). `customLoginGui: true`
   turns the addon's pop-ups off, so every `db.cloud.userInteraction` question

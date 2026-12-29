@@ -16,14 +16,9 @@ watchInstallPrompt()
 async function boot() {
   // Best-effort request to make IndexedDB persistent so the browser is less
   // likely to evict maintenance history under storage pressure. Ignored on
-  // browsers that don't support it (e.g. some iOS versions).
-  if (navigator.storage?.persist) {
-    try {
-      await navigator.storage.persist()
-    } catch {
-      /* non-fatal */
-    }
-  }
+  // browsers that don't support it (e.g. some iOS versions). Not waited for:
+  // Firefox on Android asks the person first, and Coast must open meanwhile.
+  navigator.storage?.persist?.().catch(() => {})
 
   const root = document.getElementById('app')!
 
