@@ -6,7 +6,7 @@ import { getProjectedMileage, getVehicleReminders } from '../db/summary'
 import { milesThisYear } from '../domain/mileage'
 import { STALE_ODOMETER_DAYS } from '../domain/reminderEngine'
 import { getOpenConcerns } from '../db/concerns'
-import { hasHistory, joinAnd, unknownReminders, vehicleVerdict } from '../domain/verdict'
+import { hasHistory, joinAnd, knownReminders, unknownReminders, vehicleVerdict } from '../domain/verdict'
 import { visitBundle } from '../domain/bundles'
 import { VerdictPanel, UrgencyRuler } from '../components/VerdictPanel'
 import type { ComputedReminder } from '../domain/reminderEngine'
@@ -154,6 +154,9 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
   const [changingTraits, setChangingTraits] = useState(false)
   const [serviceCategory, setServiceCategory] = useState<MaintenanceCategory | undefined>(undefined)
   const [serviceAdditionalCategories, setServiceAdditionalCategories] = useState<MaintenanceCategory[]>([])
+  // "Log last oil change" is about the past, so its date and miles start blank:
+  // prefilled with today, one tap saved an oil change that never happened.
+  const [pastService, setPastService] = useState(false)
   const [logSheetOpen, setLogSheetOpen] = useState(false)
   const [toast, setToast] = useState<{ id: number; message: string } | null>(null)
   // One-shot flag set by AddVehicle right before redirecting here on a fresh
@@ -311,7 +314,9 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
   const unknownItems = notSetUp ? [] : unknownReminders(list)
   const isActionable = (r: ComputedReminder) => r.status === 'overdue' || r.status === 'due-next'
   const actionable = list.filter((r) => isActionable(r) && (notSetUp || hasHistory(r)))
-  const dueCount = list.filter(isActionable).length
+  // Only what was logged: a never-logged item's status is a guess, and
+  // counting it said "2 due" right above "Nothing needs attention".
+  const dueCount = knownReminders(list).filter(isActionable).length
   const onTrackAll = list.filter((r) => !actionable.includes(r) && !unknownItems.includes(r))
   // The 3 most urgent known jobs sit under the verdict so they show on the
   // first screen. The schedule below skips them, so no job is listed twice.
@@ -325,12 +330,17 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
     setActiveForm(null)
     setServiceCategory(undefined)
     setServiceAdditionalCategories([])
+    setPastService(false)
   }
   function openForm(form: Exclude<ActiveForm, null>, category?: MaintenanceCategory, additionalCategories: MaintenanceCategory[] = []) {
     setLogSheetOpen(false)
     setServiceCategory(category)
     setServiceAdditionalCategories(additionalCategories)
     setActiveForm(form)
+  }
+  function logLastOilChange() {
+    openForm('service', 'oil-change')
+    setPastService(true)
   }
   // Saved one form while another still holds something: show that one instead
   // of closing over it.
@@ -468,40 +478,26 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
           merged with any open triage concerns (Stage 2). */}
       {verdict && reminders && reminders.length > 0 && (
         <>
-          {justAdded && verdict.band === 'not-set-up' && (
-            <Reveal class="cv-card">
-              <div class="cv-panel cv-slate">
-                <div class="cv-inner">
-                  <h3 class="cv-headline">{vehicleLabel(vehicle)} is in your garage.</h3>
-                  <p class="cv-sentence">
-                    When was its last oil change? That one entry gives you a real verdict.
-                  </p>
-                  <div class="fr-actions">
-                    <button
-                      type="button"
-                      class="btn btn-primary"
-                      onClick={() => openForm('service', 'oil-change')}
-                    >
-                      Log last oil change
-                    </button>
-                    <a class="btn-link" href={`#/import/${id}`}>
-                      Import service history
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </Reveal>
-          )}
           <div class="cv-card">
-            <VerdictPanel verdict={verdict} />
+            <VerdictPanel
+              verdict={
+                justAdded && notSetUp
+                  ? {
+                      ...verdict,
+                      headline: `${vehicleLabel(vehicle)} is in your garage.`,
+                      sentence: 'When was its last oil change? That one entry gives you a real verdict. A rough date and mileage are fine.',
+                    }
+                  : verdict
+              }
+            />
             <UrgencyRuler verdict={verdict} />
             {openConcerns && <ConcernList vehicle={vehicle} concerns={openConcerns} />}
-            {verdict.band === 'not-set-up' && !justAdded && (
+            {notSetUp && (
               <div class="vd-setup fr-actions">
                 <button
                   type="button"
                   class="btn btn-primary"
-                  onClick={() => openForm('service', 'oil-change')}
+                  onClick={logLastOilChange}
                 >
                   Log last oil change
                 </button>
@@ -753,7 +749,8 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
                   kind={f === 'service' ? 'maintenance' : 'repair'}
                   initialCategory={f === 'service' ? serviceCategory : undefined}
                   initialAdditionalCategories={f === 'service' ? serviceAdditionalCategories : undefined}
-                  defaultOdometer={mileage?.lastActual.miles}
+                  defaultOdometer={f === 'service' && pastService ? undefined : mileage?.lastActual.miles}
+                  defaultDate={f === 'service' && pastService ? '' : undefined}
                   onDone={handleEventSaved}
                   onCancel={closeForm}
                 />

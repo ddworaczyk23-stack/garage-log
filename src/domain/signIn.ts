@@ -31,14 +31,14 @@ export function problemIn(alerts: SignInAlert[]): string | null {
   return bad ? alertText(bad) : null
 }
 
-/** Offer sign-in by itself only once, on a phone or computer with nothing in it. */
+/** Offer sign-in once there is a car worth keeping, until it is answered.
+ *  Before that, nobody knows yet what they would be signing in to. */
 export function offerSignIn(s: {
-  route: string
   cars: number
   seen: boolean
   signedIn: boolean
-  /** Safari on an iPhone keeps its own list; the Home Screen guide comes first there. */
+  /** Safari on an iPhone keeps its own list; Coast belongs on the Home Screen there. */
   iosBrowser: boolean
 }): boolean {
-  return s.route === '/' && s.cars === 0 && !s.seen && !s.signedIn && !s.iosBrowser
+  return s.cars > 0 && !s.seen && !s.signedIn && !s.iosBrowser
 }

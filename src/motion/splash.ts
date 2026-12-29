@@ -1,3 +1,4 @@
+import { inIosBrowser } from '../db/push'
 import { capybaraOpening, playsPitStop } from './opening'
 import { prefersReducedMotion } from './still'
 
@@ -34,7 +35,7 @@ export function landOn(from: Box, to: Box): string {
 
 /** A page is up, and it is not just grey placeholders. */
 export function pageReady(root: Pick<ParentNode, 'querySelector'>): boolean {
-  return !!root.querySelector('.page, .sign-in') && !root.querySelector('.app-main .skel')
+  return !!root.querySelector('.page') && !root.querySelector('.app-main .skel')
 }
 
 export function removeSplash(): void {
@@ -61,6 +62,7 @@ export function leaveSplashWhenReady(): void {
   let hold = 0
   const pitStop = playsPitStop({
     on: capybaraOpening(),
+    iosBrowser: inIosBrowser(),
     quick,
     route: location.hash.replace(/^#/, ''),
     width: innerWidth,
@@ -162,10 +164,9 @@ function leave(splash: HTMLElement, quick: boolean): void {
 
   const part = (name: string) => splash.querySelector<HTMLElement>(`.sc-${name}`)!
   const box = (el: Element) => el.getBoundingClientRect()
-  const signIn = document.querySelector('.sign-in')
   const header = document.querySelector('.app-header')
   // Computers have the logo in a side rail and no title band to rise to.
-  if (!signIn && (!header || matchMedia('(min-width: 1024px)').matches)) {
+  if (!header || matchMedia('(min-width: 1024px)').matches) {
     fade(splash, 0, t(220)).finished.then(done, done)
     return
   }
@@ -176,19 +177,9 @@ function leave(splash: HTMLElement, quick: boolean): void {
   const slow = splash.querySelector('.sc-slow')
   if (slow) fade(slow, 0, 80)
 
-  if (signIn) {
-    const to = (name: string) => box(signIn.querySelector(`.sc-${name}`)!)
-    move(part('ring'), landOn(box(part('ring')), to('ring')))
-    move(part('word'), landOn(box(part('word')), to('word')), {}, t(50))
-    const up = `translateY(${to('hill').top - box(part('hill')).top}px)`
-    for (const name of ['hill', 'road', 'car']) move(part(name), up)
-    fade(splash, MOVE_MS - 60, 180).finished.then(done, done)
-    return
-  }
-
-  const mark = header!.querySelector('.app-mark')!
+  const mark = header.querySelector('.app-mark')!
   const title = document.createRange()
-  title.selectNodeContents(header!.querySelector('.app-title')!)
+  title.selectNodeContents(header.querySelector('.app-title')!)
   const accent = { color: getComputedStyle(mark).color }
   move(part('ring'), landOn(box(part('ring')), box(mark)), accent)
   // A beat behind, so the word slides in beside the ring and not through it.
@@ -196,7 +187,7 @@ function leave(splash: HTMLElement, quick: boolean): void {
 
   // The hill stops where the page's navy title band ends.
   const height = box(splash).height
-  const bands = [header!, ...document.querySelectorAll('.page > .back-link:first-child, .page-header, .vd-masthead')]
+  const bands = [header, ...document.querySelectorAll('.page > .back-link:first-child, .page-header, .vd-masthead')]
   const band = Math.min(height, Math.max(...bands.map((el) => box(el).bottom)))
   const rise = band - box(part('hill')).top
   part('sky').animate({ transform: `scaleY(${band / height})` }, { duration: t(320), easing: MOVE, fill: 'forwards' })

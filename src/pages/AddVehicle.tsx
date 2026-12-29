@@ -1,4 +1,5 @@
-import { movePage } from '../motion/pageMotion'
+import { cameFromSystemSwipe, movePage, placePage } from '../motion/pageMotion'
+import type { ComponentProps } from 'preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { addVehicle } from '../db/vehicleOnboarding'
 import { db } from '../db/db'
@@ -8,7 +9,7 @@ import { fetchTrims, type TrimVersion } from '../services/trimCatalog'
 import { bundleModels, bundleTrims, loadMakeBundle, mergeModelNames, sameModel, type MakeBundle } from '../services/catalogBundle'
 import { canonicalVehicleId, matchesExistingVehicle } from '../domain/vehicleIdentity'
 import { Reveal } from '../components/motion/Reveal'
-import { PageHeader } from '../components/ui'
+import { PageHeader, useBackCloses } from '../components/ui'
 import type { VehicleIdentity } from '../types'
 import type { VehicleTraits } from '../db/traitTemplates'
 import { traitsKey } from '../db/traitTemplates'
@@ -35,6 +36,18 @@ function normalizeDrivetrain(value: string): string {
   return ''
 }
 
+/** The phone's Back (or a swipe back) returns to the car details instead of
+ *  leaving the page, which threw away everything typed. */
+function ReviewStep({ onBack, ...rest }: ComponentProps<typeof ScheduleReview>) {
+  const leave = (swiped: boolean) => {
+    if (swiped) placePage(0)
+    else movePage('pop', 0)
+    onBack()
+  }
+  useBackCloses(() => leave(cameFromSystemSwipe(false)))
+  return <ScheduleReview {...rest} onBack={() => leave(false)} />
+}
+
 // "Add Car" (route #/add-vehicle, linked from Vehicles). VIN decode (real
 // NHTSA lookup) or manual entry resolve a VehicleIdentity, then addVehicle()
 // creates the record (deduped) and its generic maintenance schedule.
@@ -46,6 +59,7 @@ export function AddVehicle() {
   const [decoding, setDecoding] = useState(false)
   const [decodeError, setDecodeError] = useState('')
   const [decoded, setDecoded] = useState<VehicleIdentity | null>(null)
+  const [vinLooksWrong, setVinLooksWrong] = useState(false)
 
   const [year, setYear] = useState('')
   const [make, setMake] = useState('')
@@ -214,6 +228,7 @@ export function AddVehicle() {
         return
       }
       setDecoded(result.identity)
+      setVinLooksWrong(result.looksMistyped)
       setEngine(result.suggestedEngine ?? '')
       setDrivetrain(normalizeDrivetrain(result.suggestedDrivetrain ?? ''))
       setPower(result.suggestedTraits?.power ?? 'gas')
@@ -296,7 +311,8 @@ export function AddVehicle() {
         } catch {
           // sessionStorage unavailable (private browsing) — banner just won't show
         }
-        window.location.hash = `#/vehicle/${vehicle.id}`
+        // Takes the review step's place in the history, so Back never lands on it.
+        window.location.replace(`#/vehicle/${vehicle.id}`)
       } else {
         setDuplicate({ id: vehicle.id, label: `${vehicle.year} ${vehicle.make} ${vehicle.model}` })
       }
@@ -308,7 +324,7 @@ export function AddVehicle() {
     }
   }
 
-  if (step === 'schedule' && identity) return <ScheduleReview identity={identity} traits={traits} templateKey={traitsKey(traits)} unsure={unsure} edits={edits} currentMiles={currentMiles} onChange={(nextEdits, nextMiles) => { setEdits(nextEdits); setCurrentMiles(nextMiles) }} onBack={() => { movePage('pop', 0); setStep('car') }} onSubmit={submit} submitting={submitting} error={submitError} />
+  if (step === 'schedule' && identity) return <ReviewStep identity={identity} traits={traits} templateKey={traitsKey(traits)} unsure={unsure} edits={edits} currentMiles={currentMiles} onChange={(nextEdits, nextMiles) => { setEdits(nextEdits); setCurrentMiles(nextMiles) }} onBack={() => setStep('car')} onSubmit={submit} submitting={submitting} error={submitError} />
 
   return (
     <section class="page">
@@ -476,6 +492,11 @@ export function AddVehicle() {
             {identity.year} {identity.make} {identity.model} {identity.trim}
             {identity.vin ? ` · VIN ${identity.vin}` : ''}
           </p>
+          {vinLooksWrong && (
+            <p class="notice notice-warning" role="alert">
+              This VIN may have a typo. Check it against your car, and make sure this is the right one.
+            </p>
+          )}
           <label class="admin-field">
             <span class="muted small">Engine — optional</span>
             <input type="text" value={engine} onInput={(e) => setEngine((e.target as HTMLInputElement).value)} />

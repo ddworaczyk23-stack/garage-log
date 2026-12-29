@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
+import { inIosBrowser } from '../db/push'
 import { capybaraOpening, setCapybaraOpening } from '../motion/opening'
 import type * as PitStopCode from '../motion/pitStop'
 
@@ -35,7 +36,7 @@ export function OpeningCard() {
           </button>
         </div>
         <p class="muted small">
-          {on ? 'Plays when you open Coast on a phone. Tap to skip it.' : 'Off. Coast opens with the short version.'}
+          {on ? `Plays when you open Coast ${inIosBrowser() ? 'from your Home Screen' : 'on a phone'}. Tap to skip it.` : 'Off. Coast opens with the short version.'}
         </p>
         <button type="button" class="btn-link" disabled={!code} onClick={() => setPlaying({ audio: code!.askedForSound() })}>
           Play it with sound

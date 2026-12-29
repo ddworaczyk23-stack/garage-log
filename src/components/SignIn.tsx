@@ -17,15 +17,12 @@ export function SignIn() {
 }
 
 /**
- * Full screen, same drawing as the loading screen so one can turn into the
- * other. Signing in is always optional: the last button is the way past it.
+ * Full screen, same drawing as the loading screen. Signing in is always optional: the last button is the way past it.
  */
 function SignInScreen({ now }: { now: SignInState }) {
   const ref = useRef<HTMLDivElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
   const field = useRef<HTMLInputElement>(null)
-  // The loading screen is about to land on this one, so it must hold still.
-  const [enter] = useState(() => (document.getElementById('splash') ? '' : ' is-entering'))
   const [problem, setProblem] = useState<string | null>(null)
   const code = now.step === 'code'
   useLeave(ref, 'is-leaving')
@@ -63,8 +60,8 @@ function SignInScreen({ now }: { now: SignInState }) {
 
   const shown = problem ?? now.problem
   return (
-    <div class={`sign-in${enter}`} role="dialog" aria-modal="true" aria-labelledby="si-title" ref={ref}>
-      <div class={`sc${enter}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: SCENE }} />
+    <div class="sign-in is-entering" role="dialog" aria-modal="true" aria-labelledby="si-title" ref={ref}>
+      <div class="sc is-entering" aria-hidden="true" dangerouslySetInnerHTML={{ __html: SCENE }} />
       <form class="si-form" key={now.step} onSubmit={submit} noValidate>
         <h2 id="si-title" tabIndex={-1} ref={title}>{code ? 'Check your email' : 'Sign in'}</h2>
         <p class="si-lead">

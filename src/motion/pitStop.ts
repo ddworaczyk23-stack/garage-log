@@ -120,7 +120,10 @@ export function playPitStop(host: HTMLElement, from: number, { audio, roadShift 
     button.className = 'pit-stop-sound'
     button.onclick = () => (sound.isOn ? sound.stop() : void sound.start(askedForSound()))
     label(false)
-    layer.append(button)
+    const hint = document.createElement('p')
+    hint.className = 'pit-stop-skip'
+    hint.textContent = 'Tap anywhere else to skip'
+    layer.append(button, hint)
   }
 
   const draw = (at: number) => {
@@ -140,6 +143,7 @@ export function playPitStop(host: HTMLElement, from: number, { audio, roadShift 
     document.removeEventListener('visibilitychange', onHidden)
     sound.stop()
     button?.remove()
+    layer.querySelector('.pit-stop-skip')?.remove()
     finish()
   }
   const onHidden = () => document.hidden && stop()

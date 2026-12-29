@@ -18,6 +18,7 @@ import { backupStatus } from '../domain/backup'
 import { db } from '../db/db'
 import { inIosBrowser } from '../db/push'
 import { InstallGuide } from '../components/InstallGuide'
+import { SignInLink, SignInOffer } from '../components/SignInOffer'
 import { vehicleBody, vehicleLabel } from '../domain/vehicle'
 import { visitBundle } from '../domain/bundles'
 import { PageHeader, Skel } from '../components/ui'
@@ -73,10 +74,14 @@ export function Dashboard() {
       <section class="page gb">
         <PageHeader title="Plain-English answers about your car." />
 
+        <p class="fr-what">
+          Add your car and log its last oil change. Coast tells you what needs attention and what can wait.
+        </p>
         <div class="fr-actions">
           <a class="btn btn-primary" href="#/add-vehicle">Add a car</a>
           <span class="fr-note">Takes about a minute.</span>
         </div>
+        {!inIosBrowser() && <SignInLink />}
         {inIosBrowser() && (
           <section class="card box fr-install">
             <div class="box-head"><h3>Put Coast on your Home Screen</h3></div>
@@ -122,6 +127,8 @@ export function Dashboard() {
           <TodayCard key={s.vehicle.id} summary={s} year={summary.year} />
         ))}
       </div>
+
+      <SignInOffer />
 
       <div class="hm-grid">
         {/* Also shown with an empty list once history exists: it carries the
