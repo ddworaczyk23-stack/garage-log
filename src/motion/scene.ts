@@ -40,7 +40,7 @@ export const SCENE_CSS = `
 .sc-car{position:absolute;left:50%;top:var(--crest);width:0;height:0}
 .sc-car-in{transform-origin:0 208vw}
 .sc-car svg{position:absolute;left:-62px;top:-46px;width:124px;height:48px}
-:root[data-theme=dark] .sc{--hill:#0a0b0c;--road:rgba(240,241,243,.3)}
+:root[data-theme=dark] .sc{--hill:#141618;--road:rgba(240,241,243,.3)}
 `
 
 // The entrance. It plays out in full on a fresh open (HOLD_MS in splash.ts):

@@ -72,15 +72,14 @@ it('keeps Chrome on Android from recoloring either theme', () => {
 describe('which theme shows', () => {
   function boot(saved: string | null, phoneIsDark: boolean) {
     const page = { dataset: {} as Record<string, string> }
-    const statusBar = { content: '' }
     const phone = { matches: phoneIsDark, change: () => {}, addEventListener: (_: string, f: () => void) => void (phone.change = f) }
     new Function('matchMedia', 'localStorage', 'document', 'addEventListener', THEME_SCRIPT)(
       () => phone,
       { getItem: () => saved },
-      { documentElement: page, querySelector: () => statusBar },
+      { documentElement: page },
       () => {},
     )
-    return { theme: () => page.dataset.theme, statusBar, phone }
+    return { theme: () => page.dataset.theme, phone }
   }
 
   it('follows the phone unless a theme was picked', () => {
@@ -88,11 +87,6 @@ describe('which theme shows', () => {
     expect(boot(null, false).theme()).toBe('light')
     expect(boot('light', true).theme()).toBe('light')
     expect(boot('dark', false).theme()).toBe('dark')
-  })
-
-  it('colors the status bar like the top of the page', () => {
-    expect(boot('light', true).statusBar.content).toBe(light['--frame'])
-    expect(boot('dark', false).statusBar.content).toBe(dark['--frame'])
   })
 
   it('changes with the phone while Coast is open', () => {

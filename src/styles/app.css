@@ -125,19 +125,16 @@
   color-scheme: only light; /* `only`: Chrome on Android must not recolor it */
 }
 
-/* After dark. Same hue, same meaning: the solid signs (--sig-*) carry over,
-   on a black page and frame with gray cards. Blue is the accent, never the
-   background. Text on a tint gets a
-   lighter shade of its own color. motion/theme.ts sets data-theme. `screen` keeps a printed shop
-   brief light. */
+/* After dark. Same hue, same meaning: the solid signs (--sig-*) carry over.
+   The frame stays navy; everything under it is gray. Text on a tint gets a
+   lighter shade of its own color. motion/theme.ts sets data-theme. `screen`
+   keeps a printed shop brief light. */
 @media screen {
   :root[data-theme='dark'] {
-    --frame: #0a0b0c; /* the same black as the page */
-    --frame-line: rgba(255, 255, 255, 0.22);
-    --bg: #0a0b0c;
-    --bg-elevated: #30343a;
-    --bg-card: #212427;
-    --bg-inset: #34393e; /* lighter than a card, not darker: a dark tile disappears */
+    --bg: #141618;
+    --bg-elevated: #383c42;
+    --bg-card: #282b2f;
+    --bg-inset: #3a3f45; /* lighter than a card, not darker: a dark tile disappears */
     --bg-picked: #5b636d;
     --ink: 240 241 243;
     --border: rgb(var(--ink) / 0.2);

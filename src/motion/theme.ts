@@ -10,9 +10,8 @@ export type ThemeChoice = 'auto' | 'light' | 'dark'
 const KEY = 'coast-theme'
 
 /** The only place that decides: it runs before the page is drawn, when the
- *  phone's setting changes, and when a choice is made in Settings. It also
- *  colors the phone's status bar to match --frame. */
-export const THEME_SCRIPT = `(function(){var m=matchMedia('(prefers-color-scheme: dark)');function a(){var c;try{c=localStorage.getItem('${KEY}')}catch(e){}var t=c==='light'||c==='dark'?c:m.matches?'dark':'light';document.documentElement.dataset.theme=t;var s=document.querySelector('meta[name=theme-color]');if(s)s.content=t==='dark'?'#0a0b0c':'#0f2a44'}a();m.addEventListener('change',a);addEventListener('${KEY}',a)})()`
+ *  phone's setting changes, and when a choice is made in Settings. */
+export const THEME_SCRIPT = `(function(){var m=matchMedia('(prefers-color-scheme: dark)');function a(){var c;try{c=localStorage.getItem('${KEY}')}catch(e){}document.documentElement.dataset.theme=c==='light'||c==='dark'?c:m.matches?'dark':'light'}a();m.addEventListener('change',a);addEventListener('${KEY}',a)})()`
 
 export function themeChoice(): ThemeChoice {
   try {

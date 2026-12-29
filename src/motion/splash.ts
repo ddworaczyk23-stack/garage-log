@@ -190,9 +190,7 @@ function leave(splash: HTMLElement, quick: boolean): void {
   const bands = [header, ...document.querySelectorAll('.page > .back-link:first-child, .page-header, .vd-masthead')]
   const band = Math.min(height, Math.max(...bands.map((el) => box(el).bottom)))
   const rise = band - box(part('hill')).top
-  // The sky is navy, day and night. After dark it turns into the black band.
-  const frame = getComputedStyle(document.documentElement).getPropertyValue('--frame').trim()
-  part('sky').animate({ transform: `scaleY(${band / height})`, backgroundColor: frame }, { duration: t(320), easing: MOVE, fill: 'forwards' })
+  part('sky').animate({ transform: `scaleY(${band / height})` }, { duration: t(320), easing: MOVE, fill: 'forwards' })
   // Stretching it sideways flattens the curve into the band's straight edge.
   move(part('hill'), `translateY(${rise}px) scaleX(5)`)
   // Early, so the page can be read while the logo is still landing.
