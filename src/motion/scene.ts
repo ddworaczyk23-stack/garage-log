@@ -35,17 +35,19 @@ export const SCENE_CSS = `
 .sc-car svg{position:absolute;left:-62px;top:-46px;width:124px;height:48px}
 `
 
-// The entrance. The app is usually ready before it ends; it never waits.
+// The entrance. It plays out in full on a fresh open (HOLD_MS in splash.ts):
+// keep the two in step.
 const SPLASH_CSS = `
 #splash{position:fixed;inset:0;z-index:100}
 .sc-slow{position:absolute;left:24px;right:24px;top:calc(var(--crest) + 12vw + 24px);margin:0;text-align:center;font:400 16px/1.45 Overpass,system-ui,sans-serif;color:#5a6167;animation:sc-show .3s 8s both}
 @keyframes sc-show{from{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:no-preference){
-#splash .sc-ring circle{animation:sc-draw .42s cubic-bezier(.4,0,.2,1) both}
-#splash .sc-ring path{animation:sc-draw .26s .28s cubic-bezier(.22,.61,.36,1) both,sc-show .11s .305s linear both}
-#splash .sc-word svg{animation:sc-rise .3s .16s cubic-bezier(.22,.61,.36,1) both}
-#splash .sc-car-in,.sc.is-entering .sc-car-in{animation:sc-coast .68s cubic-bezier(.16,.7,.3,1) both}
-#splash .sc-road circle{animation:sc-road 1.7s 1s linear infinite}
+#splash .sc-ring circle{animation:sc-draw .85s cubic-bezier(.4,0,.2,1) both}
+#splash .sc-ring path{animation:sc-draw .5s .55s cubic-bezier(.22,.61,.36,1) both,sc-show .2s .6s linear both}
+#splash .sc-word svg{animation:sc-rise .55s .4s cubic-bezier(.22,.61,.36,1) both}
+#splash .sc-car-in{animation:sc-coast 1.35s cubic-bezier(.16,.7,.3,1) both}
+.sc.is-entering .sc-car-in{animation:sc-coast .68s cubic-bezier(.16,.7,.3,1) both}
+#splash .sc-road circle{animation:sc-road 1.7s 1.6s linear infinite}
 @keyframes sc-draw{from{stroke-dashoffset:1}}
 @keyframes sc-rise{from{opacity:0;transform:translateY(8px)}}
 @keyframes sc-coast{from{transform:rotate(-19deg)}}
