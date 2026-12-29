@@ -6,6 +6,7 @@ import { startFeedSync } from './db/calendarFeed'
 import { startPushSync } from './db/push'
 import './styles/fonts'
 import './styles/app.css'
+import './styles/motion.css'
 
 async function boot() {
   // Best-effort request to make IndexedDB persistent so the browser is less

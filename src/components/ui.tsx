@@ -1,5 +1,7 @@
 import { Component, type ComponentChildren } from 'preact'
 import { useEffect, useId, useRef, useState } from 'preact/hooks'
+import { useLeave } from '../motion/leave'
+import { createSheetDrag, glideHeight } from '../motion/sheetMotion'
 
 // Small shared presentational primitives introduced in Milestone 9 so loading,
 // empty, and destructive-action UI look and behave the same everywhere. No data
@@ -101,8 +103,18 @@ export function Toast({
       <span class="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {message}
       </span>
-      {message && <div class="toast" aria-hidden="true">{message}</div>}
+      {message && <ToastBubble key={message}>{message}</ToastBubble>}
     </>
+  )
+}
+
+function ToastBubble({ children }: { children: ComponentChildren }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLeave(ref, 'is-leaving')
+  return (
+    <div class="toast" aria-hidden="true" ref={ref}>
+      {children}
+    </div>
   )
 }
 
@@ -151,9 +163,10 @@ export function Sheet({
   children: ComponentChildren
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  const drag = useRef<{ y: number; dy: number } | null>(null)
   const titleId = useId()
   const closing = useRef(false)
+  // A save unmounts at once from the parent; a copy slides away in its place.
+  useLeave(ref, 'is-leaving', closing)
   const edited = useRef(false)
   const [asking, setAsking] = useState(false)
   const keepRef = useRef<HTMLButtonElement>(null)
@@ -166,7 +179,8 @@ export function Sheet({
       return
     }
     // A swipe may have left the panel part way down.
-    setOffset(0)
+    ref.current?.style.removeProperty('--sheet-scrim')
+    if (ref.current) ref.current.style.transform = ''
     setAsking(true)
   }
 
@@ -181,8 +195,8 @@ export function Sheet({
     if (asking) keepRef.current?.focus()
   }, [asking])
 
-  // Slide down (desktop: fade) first, THEN unmount. A save still unmounts at
-  // once from the parent.
+  // Slide down (desktop: shrink and fade) first, THEN unmount. A save unmounts
+  // at once from the parent.
   function close() {
     const dialog = ref.current
     if (closing.current) return
@@ -201,12 +215,15 @@ export function Sheet({
     dialog.addEventListener('transitionend', (e) => {
       if (e.target === dialog && !e.pseudoElement) finish()
     })
-    window.setTimeout(finish, 400)
-    // From wherever a swipe left it, back onto the CSS transition and away.
-    dialog.style.transition = ''
+    window.setTimeout(finish, 450)
+    // From wherever a swipe left it, on down and away.
     dialog.style.transform = ''
+    dialog.style.removeProperty('--sheet-scrim')
     dialog.classList.remove('is-in')
   }
+  const closeRef = useRef(requestClose)
+  closeRef.current = requestClose
+  const [drag] = useState(() => createSheetDrag(() => ref.current, () => closeRef.current()))
 
   useEffect(() => {
     const dialog = ref.current
@@ -217,19 +234,13 @@ export function Sheet({
     })
     const root = document.documentElement
     root.classList.add('sheet-open')
+    const stopGlide = dialog ? glideHeight(dialog) : undefined
     return () => {
+      stopGlide?.()
       cancelAnimationFrame(frame)
       root.classList.remove('sheet-open')
     }
   }, [])
-
-  // Drag moves the dialog itself: it carries the white background.
-  function setOffset(dy: number) {
-    const dialog = ref.current
-    if (!dialog) return
-    dialog.style.transform = dy > 0 ? `translateY(${dy}px)` : ''
-    dialog.style.transition = dy > 0 ? 'none' : ''
-  }
 
   return (
     <dialog
@@ -253,30 +264,7 @@ export function Sheet({
       }}
     >
       <div class="sheet-panel">
-        <div
-          class="sheet-drag"
-          onPointerDown={(e) => {
-            // Swipe-to-close is phone/tablet only; desktop centers the panel.
-            if ((e.target as Element).closest('button') || matchMedia('(min-width: 1024px)').matches) return
-            drag.current = { y: e.clientY, dy: 0 }
-            ;(e.currentTarget as Element).setPointerCapture(e.pointerId)
-          }}
-          onPointerMove={(e) => {
-            if (!drag.current) return
-            drag.current.dy = e.clientY - drag.current.y
-            setOffset(drag.current.dy)
-          }}
-          onPointerUp={() => {
-            const dy = drag.current?.dy ?? 0
-            drag.current = null
-            if (dy > 90) requestClose()
-            else setOffset(0)
-          }}
-          onPointerCancel={() => {
-            drag.current = null
-            setOffset(0)
-          }}
-        >
+        <div class="sheet-drag" {...drag}>
           <span class="sheet-grab" aria-hidden="true" />
           <header class="sheet-head">
             <div>
