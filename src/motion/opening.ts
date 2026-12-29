@@ -1,21 +1,22 @@
-// Which opening plays: the capybara pit stop, or just the ring over the hill
-// (the "classic" one, David 2026-12-29: keep it to go back to). Remembered per
-// device, because the opening is over before synced data would arrive.
+// Which opening plays: just the ring over the hill (the default, David
+// 2026-12-29), or the capybara pit stop for whoever turns it on in Settings.
+// Remembered per device, because the opening is over before synced data would
+// arrive.
 
 const KEY = 'coast-opening'
 
 export function capybaraOpening(): boolean {
   try {
-    return localStorage.getItem(KEY) !== 'classic'
+    return localStorage.getItem(KEY) === 'capybara'
   } catch {
-    return true
+    return false
   }
 }
 
 export function setCapybaraOpening(on: boolean): void {
   try {
-    if (on) localStorage.removeItem(KEY)
-    else localStorage.setItem(KEY, 'classic')
+    if (on) localStorage.setItem(KEY, 'capybara')
+    else localStorage.removeItem(KEY)
   } catch {
     /* storage is blocked: it stays as it is */
   }

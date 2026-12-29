@@ -1,6 +1,25 @@
-import { describe, expect, it } from 'vitest'
-import { playsPitStop } from '../src/motion/opening'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { capybaraOpening, playsPitStop, setCapybaraOpening } from '../src/motion/opening'
 import { secondsAt, STORY_AT_REST, STORY_END, storyAt, wheelState } from '../src/motion/pitStopScene'
+
+describe('the Settings switch', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  it('is off until someone turns it on, and off again after', () => {
+    const kept = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => kept.get(k) ?? null,
+      setItem: (k: string, v: string) => kept.set(k, v),
+      removeItem: (k: string) => kept.delete(k),
+    })
+    expect(capybaraOpening()).toBe(false)
+    setCapybaraOpening(true)
+    expect(capybaraOpening()).toBe(true)
+    setCapybaraOpening(false)
+    expect(capybaraOpening()).toBe(false)
+    kept.set('coast-opening', 'classic') // turned off back when it was on by default
+    expect(capybaraOpening()).toBe(false)
+  })
+})
 
 describe('when the pit stop plays', () => {
   const open = { on: true, quick: false, route: '/', width: 390, iosBrowser: false }
