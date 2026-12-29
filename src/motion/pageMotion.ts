@@ -7,7 +7,7 @@ import type { PageMove } from './route'
 // or melts between the two. The header and tab bar stay put, and taps always
 // go to the real page, never to the picture.
 
-const GLIDE = 'cubic-bezier(0.32, 0.72, 0, 1)'
+export const GLIDE = 'cubic-bezier(0.32, 0.72, 0, 1)'
 const SLIDE_MS = 360
 const MELT_MS = 200
 /** Longest the old page is held while the new one loads... */
@@ -21,7 +21,7 @@ function stillLoading(main: HTMLElement, since: number): boolean {
   return !!main.querySelector(waited > HOLD_PARTS_MS ? '.skel' : '.skel, .loading')
 }
 /** Slides need the page to be as wide as the screen; wider screens melt. */
-const SLIDE_MAX_WIDTH = 700
+export const SLIDE_MAX_WIDTH = 700
 
 type Running = { waiting: boolean; end: () => void; toY: number | undefined }
 let running: Running | null = null
@@ -51,13 +51,13 @@ function copyVisible(el: Element, depth: number): Node {
 /** The phone header scrolls away with the page. If it is off screen on either
  *  side of the move, it has to travel with its page; if it is on screen on
  *  both, it stays put. (On a computer it is part of the sidebar.) */
-function headerRides(main: HTMLElement, toY: number | undefined): boolean {
+export function headerRides(main: HTMLElement, toY: number | undefined): boolean {
   if (scroller(main) === main) return false
   const y = scroller(main).scrollTop
   return y > 0 !== (toY ?? y) > 0
 }
 
-function picture(main: HTMLElement, header: HTMLElement | null): HTMLElement {
+export function picture(main: HTMLElement, header: HTMLElement | null): HTMLElement {
   const box = document.createElement('div')
   box.className = 'page-ghost'
   const r = main.getBoundingClientRect()
@@ -76,6 +76,9 @@ function picture(main: HTMLElement, header: HTMLElement | null): HTMLElement {
 }
 
 /** `toY`: where the new page should be scrolled to. Left out = stay put. */
+/** Finish a move that is still playing. */
+export const endMove = (): void => running?.end()
+
 export function movePage(kind: PageMove, toY?: number): void {
   const main = document.querySelector<HTMLElement>('.app-main')
   const slot = document.querySelector<HTMLElement>('.page-ghost-slot')
@@ -202,10 +205,10 @@ function finishEntrances(): void {
  * showed the finished page, so the tab bar's pill, its icon and the page's own
  * parts must not play their entrances again; that reads as a flicker.
  */
-export function placePage(toY: number): void {
+export function placePage(toY: number, onPlaced?: () => void): void {
   running?.end()
   const main = document.querySelector<HTMLElement>('.app-main')
-  if (!main) return
+  if (!main) return onPlaced?.()
   const start = performance.now()
   const turn = ++landing
   let placed = false
@@ -213,10 +216,11 @@ export function placePage(toY: number): void {
   let touched = false
   addEventListener('pointerdown', () => (touched = true), { once: true, capture: true })
   const settle = () => {
-    if (turn !== landing) return
+    if (turn !== landing) return placed ? undefined : onPlaced?.()
     if (!placed) {
       scroller(main).scrollTop = toY
       placed = !stillLoading(main, start)
+      if (placed) onPlaced?.()
     }
     const quiet = !touched && performance.now() - start < LAND_MS
     if (quiet) finishEntrances()
