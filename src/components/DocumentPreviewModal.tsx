@@ -11,6 +11,7 @@ import { CATEGORY_LABELS, type VehicleDocument } from '../types'
 import type { DocumentIndexEntry } from '../domain/documents'
 import { ConfirmButton, Tooltip, useBackCloses } from './ui'
 import { openInApp } from './saveFile'
+import { useLeave } from '../motion/leave'
 
 interface Props {
   entry: DocumentIndexEntry
@@ -36,6 +37,7 @@ export function DocumentPreviewModal({ entry, onClose }: Props) {
   // A modal <dialog>: it covers the page from anywhere, also from inside a
   // folded section on the car page, and gives focus and Escape for free.
   const ref = useRef<HTMLDialogElement>(null)
+  useLeave(ref, 'is-leaving')
   useEffect(() => {
     ref.current?.showModal()
     const root = document.documentElement

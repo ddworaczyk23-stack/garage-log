@@ -28,6 +28,8 @@ import { Reveal } from '../components/motion/Reveal'
 import { Collapsible } from '../components/motion/Collapsible'
 import { Instrument } from '../components/motion/Instrument'
 import { useIntroGate, useReducedMotion } from '../motion/hooks'
+import { useLeave } from '../motion/leave'
+import { movePage } from '../motion/pageMotion'
 import { vehicleLabel } from '../domain/vehicle'
 import { CATEGORY_LABELS, type MaintenanceCategory, type Vehicle, type VehicleDocument } from '../types'
 import { TraitChangeSheet } from '../components/TraitChangeSheet'
@@ -84,6 +86,18 @@ function CarToggle({ garage, id }: { garage: Vehicle[]; id: string }) {
   )
 }
 
+function LogMenu({ onPick }: { onPick: (form: 'service' | 'repair' | 'odometer') => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLeave(ref, 'is-leaving')
+  return (
+    <div class="vd-log-sheet" id="vd-log-sheet" role="group" aria-label="Choose what to log" ref={ref}>
+      <button type="button" onClick={() => onPick('service')}>Service</button>
+      <button type="button" onClick={() => onPick('repair')}>Repair</button>
+      <button type="button" onClick={() => onPick('odometer')}>Odometer</button>
+    </div>
+  )
+}
+
 // Switching cars keeps the current car on screen until the next one has fully
 // loaded: the next page mounts hidden beside it and swaps in once its data is
 // in. Without this the toggle flashed the loading skeleton for a moment.
@@ -98,8 +112,10 @@ export function VehicleDetail({ id }: Props) {
     const t0 = performance.now()
     const tick = () => {
       if (target.current !== v) return // switched again meanwhile
-      if (!hidden.current?.querySelector('.loading, .skel') || performance.now() - t0 > 300) setShown(v)
-      else setTimeout(tick, 16)
+      if (!hidden.current?.querySelector('.loading, .skel') || performance.now() - t0 > 300) {
+        movePage('melt') // the old car melts into the new one
+        setShown(v)
+      } else setTimeout(tick, 16)
     }
     tick()
   }
@@ -125,6 +141,7 @@ export function VehicleDetail({ id }: Props) {
 // logging updates the page live via Dexie liveQuery.
 function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
   const reduced = useReducedMotion()
+  const [swappedIn] = useState(() => !!onReady)
   const intro = useIntroGate(`gl_intro_vehicle_${id}`) && !reduced
 
   const [activeForm, setActiveForm] = useState<ActiveForm>(null)
@@ -746,16 +763,12 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
         </Sheet>
       )}
       {!activeForm && logSheetOpen && (
-        <div class="vd-log-sheet" id="vd-log-sheet" role="group" aria-label="Choose what to log">
-          <button type="button" onClick={() => openForm('service')}>Service</button>
-          <button type="button" onClick={() => openForm('repair')}>Repair</button>
-          <button type="button" onClick={() => openForm('odometer')}>Odometer</button>
-        </div>
+        <LogMenu onPick={openForm} />
       )}
       {!activeForm && (
         <button
           type="button"
-          class="vd-sticky"
+          class={`vd-sticky${swappedIn ? ' is-staying' : ''}`}
           aria-expanded={logSheetOpen}
           aria-controls={logSheetOpen ? 'vd-log-sheet' : undefined}
           onClick={() => setLogSheetOpen((open) => !open)}

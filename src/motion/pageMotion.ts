@@ -1,0 +1,199 @@
+import { prefersReducedMotion, makeInert } from './still'
+import type { PageMove } from './route'
+
+// Page changes. Call movePage() right BEFORE the state change that swaps the
+// page: it lays a still picture of the old page over the screen, waits for the
+// new page to have its data (so no grey placeholder flashes by), then slides
+// or melts between the two. The header and tab bar stay put, and taps always
+// go to the real page, never to the picture.
+
+const GLIDE = 'cubic-bezier(0.32, 0.72, 0, 1)'
+const SLIDE_MS = 360
+const MELT_MS = 200
+/** Longest the old page is held while the new one loads... */
+const HOLD_MS = 220
+/** ...and while only small parts of it, like one card, are still loading. */
+const HOLD_PARTS_MS = 120
+
+function stillLoading(main: HTMLElement, since: number): boolean {
+  const waited = performance.now() - since
+  if (waited > HOLD_MS) return false
+  return !!main.querySelector(waited > HOLD_PARTS_MS ? '.skel' : '.skel, .loading')
+}
+/** Slides need the page to be as wide as the screen; wider screens melt. */
+const SLIDE_MAX_WIDTH = 700
+
+type Running = { waiting: boolean; end: () => void; toY: number | undefined }
+let running: Running | null = null
+
+const scroller = (main: HTMLElement) =>
+  /auto|scroll/.test(getComputedStyle(main).overflowY) ? main : document.scrollingElement!
+
+export function pageScroll(): number {
+  const main = document.querySelector<HTMLElement>('.app-main')
+  return main ? scroller(main).scrollTop : 0
+}
+
+/** Copies only what is on screen: a long history below the fold costs nothing. */
+function copyVisible(el: Element, depth: number): Node {
+  if (depth === 0) return el.cloneNode(true)
+  const copy = el.cloneNode(false)
+  for (const child of el.childNodes) {
+    if (child instanceof Element) {
+      const { top, height } = child.getBoundingClientRect()
+      if (height > 0 && top > innerHeight) continue
+      copy.appendChild(copyVisible(child, depth - 1))
+    } else copy.appendChild(child.cloneNode(true))
+  }
+  return copy
+}
+
+/** The phone header scrolls away with the page. If it is off screen on either
+ *  side of the move, it has to travel with its page; if it is on screen on
+ *  both, it stays put. (On a computer it is part of the sidebar.) */
+function headerRides(main: HTMLElement, toY: number | undefined): boolean {
+  if (scroller(main) === main) return false
+  const y = scroller(main).scrollTop
+  return y > 0 !== (toY ?? y) > 0
+}
+
+function picture(main: HTMLElement, header: HTMLElement | null): HTMLElement {
+  const box = document.createElement('div')
+  box.className = 'page-ghost'
+  const r = main.getBoundingClientRect()
+  const copy = copyVisible(main, 5) as HTMLElement
+  const own = scroller(main) === main
+  copy.style.cssText = `position:absolute;margin:0;top:${r.top}px;left:${r.left}px;width:${r.width}px;${own ? `height:${r.height}px` : ''}`
+  box.appendChild(copy)
+  if (header) {
+    const top = header.cloneNode(true) as HTMLElement
+    const h = header.getBoundingClientRect()
+    top.style.cssText = `position:absolute;top:${h.top}px;left:${h.left}px;width:${h.width}px`
+    box.appendChild(top)
+  }
+  makeInert(box)
+  return box
+}
+
+/** `toY`: where the new page should be scrolled to. Left out = stay put. */
+export function movePage(kind: PageMove, toY?: number): void {
+  const main = document.querySelector<HTMLElement>('.app-main')
+  const slot = document.querySelector<HTMLElement>('.page-ghost-slot')
+  if (!main || !slot) return
+  if (running?.waiting) {
+    // Moved on before the last page even showed: keep the picture that is up.
+    running.toY = toY
+    return
+  }
+  running?.end()
+
+  const header = document.querySelector<HTMLElement>('.app-header')
+  const rides = !!header && headerRides(main, toY)
+  const ghost = prefersReducedMotion() || document.hidden ? null : picture(main, rides ? header : null)
+  if (ghost && header && !rides) header.dataset.moving = 'still'
+  const dim = document.createElement('div')
+  dim.className = 'page-dim'
+  if (ghost) {
+    const y = main.scrollTop
+    slot.replaceChildren(dim, ghost)
+    // On a computer the page scrolls inside itself, and a copy starts at its top.
+    ghost.firstElementChild!.scrollTop = y
+  }
+
+  const animations: Animation[] = []
+  let over = false
+  const self: Running = {
+    waiting: true,
+    toY,
+    end() {
+      if (over) return
+      over = true
+      animations.forEach((a) => a.cancel())
+      delete main.dataset.moving
+      if (header) delete header.dataset.moving
+      slot.replaceChildren()
+      if (running === self) running = null
+    },
+  }
+  running = self
+  const scroll = () => {
+    if (self.toY !== undefined) scroller(main).scrollTop = self.toY
+  }
+
+  const start = performance.now()
+  const wait = () => {
+    if (over) return
+    scroll()
+    if (stillLoading(main, start)) requestAnimationFrame(wait)
+    else go()
+  }
+  const go = () => {
+    self.waiting = false
+    if (!ghost) return self.end()
+    const slide = kind !== 'melt' && innerWidth < SLIDE_MAX_WIDTH
+    const play = (el: HTMLElement, frames: Keyframe[], duration: number, easing: string) =>
+      animations.push(el.animate(frames, { duration, easing, fill: 'both' }))
+    if (slide) {
+      const away = [{ transform: 'none' }, { transform: 'translate3d(-28%,0,0)' }]
+      const across = [{ transform: 'translate3d(100%,0,0)' }, { transform: 'none' }]
+      const shade = [{ opacity: 0 }, { opacity: 1 }]
+      const push = kind === 'push'
+      main.dataset.moving = push ? 'over' : 'under'
+      ghost.dataset.layer = push ? 'under' : 'over'
+      const dir = (f: Keyframe[]) => (push ? f : [...f].reverse())
+      play(push ? ghost : main, dir(away), SLIDE_MS, GLIDE)
+      play(push ? main : ghost, dir(across), SLIDE_MS, GLIDE)
+      if (rides) {
+        header.dataset.moving = main.dataset.moving
+        play(header, dir(push ? across : away), SLIDE_MS, GLIDE)
+      }
+      play(dim, dir(shade), SLIDE_MS, GLIDE)
+    } else play(ghost, [{ opacity: 1 }, { opacity: 0 }], MELT_MS, 'ease-out')
+    animations[0].onfinish = self.end
+    // A phone that is locked mid-slide may never report the finish.
+    setTimeout(self.end, SLIDE_MS + 200)
+  }
+  // Same frame as the new page's first render, so nothing flashes in between.
+  requestAnimationFrame(wait)
+  // Frames stop in the background; never leave a picture over the app.
+  setTimeout(() => self.waiting && self.end(), 1000)
+}
+
+/** iPhones and Android slide the page themselves on a swipe from the edge.
+ *  Playing ours on top would show the move twice. */
+const EDGE_PX = 32
+let edgeTouchAt = -Infinity
+let systemMoved = false
+export function trackSystemSwipes(): void {
+  addEventListener(
+    'touchstart',
+    (e) => {
+      const x = e.touches[0].clientX
+      if (x < EDGE_PX || x > innerWidth - EDGE_PX) edgeTouchAt = performance.now()
+      else edgeTouchAt = -Infinity
+    },
+    { passive: true, capture: true },
+  )
+  addEventListener(
+    'popstate',
+    (e) => {
+      systemMoved = (e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition === true
+    },
+    true,
+  )
+}
+export function cameFromSystemSwipe(clicked: boolean): boolean {
+  return systemMoved || (!clicked && performance.now() - edgeTouchAt < 1500)
+}
+/** The system already moved the page: just land in the right place. */
+export function placePage(toY: number): void {
+  running?.end()
+  const main = document.querySelector<HTMLElement>('.app-main')
+  if (!main) return
+  const start = performance.now()
+  const settle = () => {
+    scroller(main).scrollTop = toY
+    if (stillLoading(main, start)) requestAnimationFrame(settle)
+  }
+  requestAnimationFrame(settle)
+}

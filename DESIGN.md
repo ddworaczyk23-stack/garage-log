@@ -211,6 +211,15 @@ The road sign itself: a saturated signal-color slab (band color as full backgrou
 - **Circle** (50%): Avatars, icon roundels, and dot indicators.
 
 ### Motion
+Motion shows where things come from and where they go. It never decorates, and it never makes anyone wait: taps work throughout. Styles live in `src/styles/motion.css`, behavior in `src/motion/`.
+
+- **Pages** (`motion/pageMotion.ts`). Deeper slides in from the right, back slides out to the right and returns to the same place in the list. Tabs, switching cars and wide screens melt (old fades off new, 200ms). Never fade a whole page up from blank: it reads as a flash. New multi-step flows call `movePage('push' | 'pop', 0)` right before changing step.
+- **Sheets follow the finger.** They can be caught mid-flight, close on a long drag or a short flick, and resist an upward pull. Their top edge glides when the content changes size.
+- **Popups leave as well as arrive**, back to where they came from. `useLeave(ref, 'is-leaving')` handles anything its parent removes at once.
+- **Timing.** Presses show instantly and ease back in 120 to 180ms. Small things 140 to 260ms, pages and sheets 300 to 400ms. Leaving is quicker than arriving. Curve: `--ease-glide`.
+- **Only `transform` and `opacity`**, except folds, the ruler pin and the meters below. No bounce, no counting numbers added, no confetti.
+- **Reduce Motion** turns page and popup motion off. New motion goes inside the `prefers-reduced-motion: no-preference` block in `motion.css`.
+
 Progress and health meters (`.health-fill`, `.vh-fill`) animate via `transition: width` rather than `transform: scaleX`, since their fill sits inside a fixed-radius rounded track and a scale transform would distort the corner radius at partial fill. This is an intentional, narrow exception to "animate transform/opacity" — reserved for literal fill-bar meters only, never for cards, panels, or anything that moves/resizes as a whole.
 
 ## 6. Do's and Don'ts
