@@ -9,6 +9,7 @@ import { ChevronRightIcon } from '../components/icons'
 import { ConfirmButton, PageHeader } from '../components/ui'
 import { AndroidInstallCard } from '../components/AndroidInstallCard'
 import { OpeningCard } from '../components/OpeningCard'
+import { ThemeCard } from '../components/ThemeCard'
 import { NotificationsCard } from '../components/NotificationsCard'
 import { pushConfigured } from '../db/push'
 
@@ -29,6 +30,8 @@ export function Settings() {
       {pushConfigured() && <NotificationsCard />}
 
       <AndroidInstallCard />
+
+      <ThemeCard />
 
       <OpeningCard />
 

@@ -1,11 +1,15 @@
 /* Coast design system (Stage 4 identity cutover, design/COAST-PLAN.md).
  *
- * Single light theme — "daylight road signage": concrete canvas, white cards
+ * Light theme — "daylight road signage": concrete canvas, white cards
  * with cool hairline borders, asphalt ink, and interstate guide-sign blue as
  * the one interactive accent. Status colors ARE the three-signal verdict scale
  * (fix-now red / book-soon amber / can-coast blue; all-clear shows as can-coast), so a
  * status pill anywhere in the app and a verdict panel on Today speak the same
- * language. All class names predate this pass — only presentation changed. */
+ * language. All class names predate this pass — only presentation changed.
+ *
+ * Dark theme — the same tokens after sunset, in one block right after :root.
+ * It follows the phone's setting, or the choice in Settings. Anything that
+ * should change after dark must use a token, never a literal color. */
 
 /* Overpass draws the middle dot (U+00B7, our " · " separator) with zero
    advance width, so it collides with the next word ("2026 ·89,500"). This
@@ -30,11 +34,12 @@
   --bg-elevated: #fafaf7;
   --bg-card: #ffffff; /* sign-face white */
   --bg-inset: #f0f0eb; /* concrete wells inside cards */
-  --border: rgba(35, 39, 43, 0.13); /* cool hairline */
+  --bg-picked: #ffffff; /* the chosen part of a segmented control */
+  --border: rgb(var(--ink) / 0.13); /* cool hairline */
+  --ink: 35 39 43; /* asphalt, for see-through lines and fills: rgb(var(--ink) / 0.13) */
   --text: #23272b; /* asphalt ink */
   --text-muted: #5a6167; /* deepened from #6b7076 — the original failed 4.5:1 on the canvas and inset wells (4.33/4.37), passing only on white cards */
-  --accent: #1b5faa; /* interstate guide-sign blue — the brand signature */
-  --accent-hover: var(--accent); /* one accent blue: no second, deeper blue */
+  --accent: #1b5faa; /* interstate guide-sign blue — links, icons, outlines. A solid fill under white text is --sig-blue. */
   --accent-tint: rgba(27, 95, 170, 0.11);
   --accent-text: #ffffff;
   --danger: #b3402e; /* signal red */
@@ -68,10 +73,12 @@
    * the single source of truth for both usages now. */
   --sig-red: #b3402e;
   --sig-amber: #f5b700;
+  --asphalt: #23272b; /* ink on yellow signs and white pills, day and night */
   --sig-amber-ink: #8a5800; /* readable text on amber tints — see DESIGN.md */
-  --sig-blue: var(--accent);
+  --sig-blue: #1b5faa; /* also every solid blue button: white text, day and night */
+  --sig-slate: #5c636b;
   --sig-blue-deep: var(--c-watch);
-  --sig-green: var(--c-ok);
+  --sig-green: #1e7a44;
   --sig-green-ink: #1a6a3c; /* text-on-tint green — --sig-green itself measured 4.40:1 on its own 14% tint, just under 4.5:1 */
   --font-signal: var(--font-sans);
 
@@ -100,7 +107,69 @@
   --ease-mech: cubic-bezier(0.34, 0.9, 0.28, 1); /* weighted: meters, bars */
   --ease-snap: cubic-bezier(0.4, 0, 0.2, 1); /* quick: fold toggles */
 
-  color-scheme: light;
+  /* The glass tab bar's lit edges */
+  --glass-edge: rgba(255, 255, 255, 0.75);
+  --glass-shine: rgba(255, 255, 255, 0.7);
+  --glass-ring: rgba(255, 255, 255, 0.55);
+
+  /* Spending bars, one per car */
+  --bar-1: #1b5faa;
+  --bar-2: #8fb3dc;
+  --bar-3: #5c636b;
+
+  color-scheme: only light; /* `only`: Chrome on Android must not recolor it */
+}
+
+/* After dark. Same hue, same meaning: the solid signs (--sig-*) and the navy
+   frame carry over, on a page and cards of deeper navy. Text on a tint gets a
+   lighter shade of its own color. motion/theme.ts sets data-theme. `screen` keeps a printed shop
+   brief light. */
+@media screen {
+  :root[data-theme='dark'] {
+    --bg: #0a1724;
+    --bg-elevated: #1b2e41;
+    --bg-card: #132436;
+    --bg-inset: #0e1c2b;
+    --bg-picked: #2b4460;
+    --ink: 232 237 243;
+    --border: rgb(var(--ink) / 0.14);
+    --text: #e8edf3;
+    --text-muted: #a3b2c2;
+    --accent: #9cc3f0;
+    --accent-tint: rgba(156, 195, 240, 0.14);
+    --danger: #f79a88;
+    --danger-tint: rgba(247, 154, 136, 0.13);
+
+    --c-overdue: #f79a88;
+    --c-overdue-bg: rgba(247, 154, 136, 0.15);
+    --c-due: #f3c04b;
+    --c-due-bg: rgba(243, 192, 75, 0.15);
+    --c-watch-bg: rgba(156, 195, 240, 0.15);
+    --c-ok: #7fcf9d;
+    --c-ok-bg: rgba(127, 207, 157, 0.15);
+    --c-stale: #a9b7c5;
+    --c-stale-bg: rgba(169, 183, 197, 0.14);
+    --c-cost: #b8c5d2;
+    --c-cost-bg: rgba(184, 197, 210, 0.13);
+
+    --sig-blue: #2a72c4; /* a step brighter: the day blue sinks into navy */
+    --sig-amber-ink: #f3c04b;
+    --sig-green-ink: #7fcf9d;
+
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-raised: 0 2px 6px rgba(0, 0, 0, 0.35), 0 16px 34px -18px rgba(0, 0, 0, 0.7);
+    --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.6);
+
+    --glass-edge: rgba(255, 255, 255, 0.16);
+    --glass-shine: rgba(255, 255, 255, 0.1);
+    --glass-ring: rgba(255, 255, 255, 0.12);
+
+    --bar-1: #4a8fdd;
+    --bar-2: #b9d8f8;
+    --bar-3: #7d8b9a;
+
+    color-scheme: dark;
+  }
 }
 
 * {
@@ -791,7 +860,7 @@ input[type='date']::-webkit-date-and-time-value {
   }
 }
 input::placeholder {
-  color: rgba(35, 39, 43, 0.65); /* was .4 (2.37:1) — placeholder text needs the same 4.5:1 as any other text */
+  color: rgb(var(--ink) / 0.65); /* was .4 (2.37:1) — placeholder text needs the same 4.5:1 as any other text */
 }
 /* Data-entry forms use white paper fields; inset gray is reserved for passive
    wells and read-only instrumentation. Kept after the global control rule so
@@ -984,7 +1053,7 @@ input::placeholder {
   inset: -8px;
 }
 .doc-remove-btn:hover {
-  background: var(--danger);
+  background: var(--sig-red);
 }
 
 /* ---------- Detail view ---------- */
@@ -1323,7 +1392,7 @@ input::placeholder {
 /* ---------- Buttons ---------- */
 .btn {
   display: inline-block;
-  background: var(--accent);
+  background: var(--sig-blue);
   color: var(--accent-text);
   border: none;
   border-radius: var(--radius-control);
@@ -1336,7 +1405,7 @@ input::placeholder {
   transition: background 0.12s ease, filter 0.12s ease;
 }
 .btn:hover {
-  background: var(--accent-hover);
+  background: var(--sig-blue);
 }
 /* A press shows the moment it lands, then eases back. `scale`, not
    `transform`, so it adds to the hover lift instead of replacing it. */
@@ -1361,7 +1430,7 @@ input::placeholder {
 }
 .btn-danger,
 .btn.btn-danger:hover {
-  background: var(--danger);
+  background: var(--sig-red);
 }
 .card.danger {
   border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
@@ -1638,7 +1707,7 @@ code {
   justify-content: center;
 }
 .modal-close:hover {
-  background: rgba(35, 39, 43, 0.13);
+  background: rgb(var(--ink) / 0.13);
   color: var(--text);
 }
 .modal-preview {
@@ -1769,7 +1838,7 @@ iframe.preview-media {
 .spinner {
   width: 18px;
   height: 18px;
-  border: 2px solid rgba(35, 39, 43, 0.18);
+  border: 2px solid rgb(var(--ink) / 0.18);
   border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
@@ -1796,7 +1865,7 @@ iframe.preview-media {
 /* ---------- Skeleton loaders ---------- */
 .skel {
   display: block;
-  background: linear-gradient(90deg, var(--border) 25%, rgba(35, 39, 43, 0.1) 37%, var(--border) 63%);
+  background: linear-gradient(90deg, var(--border) 25%, rgb(var(--ink) / 0.1) 37%, var(--border) 63%);
   background-size: 400% 100%;
   border-radius: var(--radius-control);
   animation: skel-shimmer 1.4s ease infinite;
@@ -1846,7 +1915,7 @@ iframe.preview-media {
     left: 50%;
     transform: translateX(-50%) translateY(4px);
     background: var(--text);
-    color: #fff;
+    color: var(--bg-card);
     font-size: 14px;
     font-weight: 500;
     white-space: nowrap;
@@ -2022,7 +2091,7 @@ iframe.preview-media {
   line-height: 1;
 }
 .doc-confirm-yes {
-  background: var(--danger);
+  background: var(--sig-red);
   color: #fff;
 }
 .doc-confirm-no {
@@ -2054,7 +2123,7 @@ iframe.preview-media {
 }
 .export-cta-cue {
   font-size: 1.3rem;
-  color: rgba(35, 39, 43, 0.58); /* was .32 (~1.9:1) — needs 3:1 as large-scale text */
+  color: rgb(var(--ink) / 0.58); /* was .32 (~1.9:1) — needs 3:1 as large-scale text */
   flex-shrink: 0;
 }
 
@@ -2121,10 +2190,12 @@ iframe.preview-media {
   cursor: pointer;
 }
 .seg-btn.is-active {
-  background: var(--bg-card);
+  background: var(--bg-picked);
   color: var(--text);
   box-shadow: var(--shadow-card);
 }
+
+.settings-theme .seg { margin-bottom: 0; }
 
 .cost-stats {
   margin-bottom: 10px;
@@ -2754,12 +2825,26 @@ iframe.preview-media {
   border-top: 0;
 }
 .vd-row.is-overdue {
-  margin: 0 -16px;
-  padding-left: 16px;
-  padding-right: 16px;
+  /* Out to the card's edges: undoes .box-body's 20px sides. */
+  margin: 0 -20px;
+  padding-left: 20px;
+  padding-right: 20px;
   /* Heavy red on the left, fading to the card's white on the right. */
   background: linear-gradient(90deg, rgba(179, 64, 46, 0.28), transparent 65%);
   border-top-color: transparent;
+}
+/* At either end of Next jobs the red also covers .box-body's 12px top and 16px
+   bottom, up to the head's line and down to the card's edge. Nothing moves. */
+.vd-next .vd-row.is-overdue:first-child {
+  margin-top: -12px;
+  padding-top: 12px;
+}
+.vd-next .vd-row.is-overdue:last-child {
+  margin-bottom: -16px;
+  padding-bottom: 31px;
+}
+.vd-next .box-body:last-child .vd-row.is-overdue:last-child {
+  border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
 }
 .vd-row.is-overdue + .vd-row {
   border-top-color: transparent;
@@ -2805,11 +2890,11 @@ iframe.preview-media {
 .schedule-row-open em.schedule-row-error { color: var(--danger); }
 .schedule-row-open em.schedule-row-unsure { color: var(--text-muted); }
 .schedule-tag { display: inline-block; vertical-align: 2px; margin-left: 6px; padding: 2px 6px; border-radius: 8px; font: 500 14px var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; background: var(--accent-tint); color: var(--accent); }
-.schedule-switch { width: 42px; height: 25px; border-radius: 99px; border: 0; background: var(--c-stale); padding: 3px; flex: none; cursor: pointer; }
+.schedule-switch { width: 42px; height: 25px; border-radius: 99px; border: 0; background: var(--sig-slate); padding: 3px; flex: none; cursor: pointer; }
 /* 42x25 to look at, 50x44 to tap, without moving anything. */
 .schedule-switch { position: relative; }
 .schedule-switch::after { content: ''; position: absolute; inset: -9.5px -4px; }
-.schedule-switch[aria-checked="true"] { background: var(--accent); }
+.schedule-switch[aria-checked="true"] { background: var(--sig-blue); }
 .schedule-switch i { display: block; height: 19px; width: 19px; border-radius: 50%; background: #fff; transition: transform 0.18s ease; }
 .schedule-switch[aria-checked="true"] i { transform: translateX(17px); }
 .schedule-edit { padding: 2px 14px 14px; display: grid; gap: 10px; justify-items: start; }
@@ -2929,7 +3014,7 @@ iframe.preview-media {
   position: fixed;
   right: calc(16px + env(safe-area-inset-right));
   bottom: calc(var(--nav-height) + 14px + env(safe-area-inset-bottom));
-  background: var(--accent);
+  background: var(--sig-blue);
   color: var(--accent-text);
   font-family: var(--font-sans);
   font-weight: 600;
@@ -2950,7 +3035,7 @@ iframe.preview-media {
   height: 15px;
 }
 .vd-sticky:hover {
-  background: var(--accent-hover);
+  background: var(--sig-blue);
 }
 @keyframes stickyIn {
   from {
@@ -3372,12 +3457,12 @@ a.list-row:hover {
 /* Stop-sign read: fix-now gets a thick solid white band, not the faint keyline. */
 .cv-panel.cv-red .cv-inner { border: 4px solid #fff; padding: 13px 14px 11px; }
 /* Bright road-sign yellow uses asphalt ink for high-contrast verdicts. */
-.cv-panel.cv-amber { background: var(--sig-amber); color: var(--text); }
+.cv-panel.cv-amber { background: var(--sig-amber); color: var(--asphalt); }
 .cv-panel.cv-amber .cv-inner { border-color: rgba(35, 39, 43, 0.45); }
 .cv-panel.cv-blue { background: var(--sig-blue); }
 /* The honest unknown state — slate, deliberately outside the signal scale
    (white on #5c636b ≈ 5.9:1, AA at all sizes used on the panel). */
-.cv-panel.cv-slate { background: var(--c-stale); }
+.cv-panel.cv-slate { background: var(--sig-slate); }
 
 /* --- First-run (empty garage) + not-set-up setup actions ------------------ */
 /* The activation path as a real ordered sequence (add car → odometer →
@@ -3866,7 +3951,7 @@ a.list-row:hover {
   width: 18px;
   height: 18px;
   flex: none;
-  color: var(--sig-blue);
+  color: var(--accent);
 }
 
 /* --- flow top: back + progress dots --- */
@@ -3968,7 +4053,7 @@ a.list-row:hover {
   font-weight: 800;
   font-size: 14px;
   letter-spacing: 0.03em;
-  color: var(--sig-red);
+  color: var(--danger);
   display: block;
   margin-bottom: 6px;
 }
@@ -4031,7 +4116,7 @@ a.list-row:hover {
   background: color-mix(in srgb, var(--sig-red) 10%, var(--bg-card));
   border-color: color-mix(in srgb, var(--sig-red) 30%, transparent);
 }
-.chk-drive.is-tow b { color: var(--sig-red); }
+.chk-drive.is-tow b { color: var(--danger); }
 .chk-drive.is-tow .chk-drive-dot { background: var(--sig-red); }
 .chk-drive.is-short {
   background: color-mix(in srgb, var(--sig-amber) 12%, var(--bg-card));
@@ -4243,7 +4328,7 @@ a.list-row:hover {
   box-shadow: 0 6px 16px rgba(27, 95, 170, 0.38), inset 0 0 0 3px rgba(255, 255, 255, 0.4);
   transition: background 0.15s, transform 0.15s;
 }
-.nav-check:hover .nav-check-disc { background: var(--sig-blue-deep); transform: translateY(-2px); }
+.nav-check:hover .nav-check-disc { background: var(--sig-blue); transform: translateY(-2px); }
 .nav-check-disc svg { width: 26px; height: 26px; display: block; }
 
 @media (max-width: 430px) {
@@ -4371,7 +4456,7 @@ a.list-row:hover {
     margin: 4px 0 10px;
     padding: 12px;
     border-radius: 12px;
-    background: var(--accent);
+    background: var(--sig-blue);
     color: var(--accent-text);
     font-size: 0.92rem;
     transition: background 0.15s ease;
@@ -4380,7 +4465,7 @@ a.list-row:hover {
     color: var(--accent-text);
   }
   .nav-check:hover {
-    background: var(--accent-hover);
+    background: var(--sig-blue);
   }
   .nav-check-disc {
     width: auto;
@@ -4510,14 +4595,6 @@ a.list-row:hover {
   .card {
     padding: 18px 20px;
   }
-  /* Keep the overdue row's edge-to-edge bleed matched to the wider desktop
-     card padding above — otherwise a sliver of card background shows past
-     the gradient before it reaches the card edge. */
-  .vd-row.is-overdue {
-    margin: 0 -20px;
-    padding-left: 20px;
-    padding-right: 20px;
-  }
 
   /* The triage flow stays linear and narrow on EVERY surface: a decision is one
      question at a time, and a 3-option chooser stretched across 900px is harder
@@ -4598,7 +4675,7 @@ a.list-row:hover {
   text-transform: uppercase;
   margin-bottom: 6px;
 }
-.sb-ok .sb-odl { color: var(--sig-green); }
+.sb-ok .sb-odl { color: var(--c-ok); }
 .sb-no .sb-odl { color: var(--text); }
 .sb-okdecline ul { margin: 0; padding-left: 16px; }
 .sb-okdecline li {
@@ -4750,7 +4827,7 @@ a.list-row:hover {
   text-transform: uppercase;
 }
 .qc-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-.qc-ok .qc-rating { color: var(--sig-green); }
+.qc-ok .qc-rating { color: var(--c-ok); }
 .qc-ok .qc-dot { background: var(--sig-green); }
 .qc-high .qc-rating { color: var(--sig-amber-ink); } /* was --sig-amber (~2.4:1 on the light tint bg) */
 .qc-high .qc-dot { background: var(--sig-amber); }
@@ -5278,7 +5355,7 @@ span.ms-chip {
   color: var(--on-frame);
 }
 .vd-picker a.is-on {
-  color: var(--text);
+  color: var(--asphalt);
 }
 .vd-masthead .page-title {
   flex: 1;
@@ -5361,10 +5438,10 @@ span.ms-chip {
     background: color-mix(in srgb, var(--bg-elevated) 58%, transparent);
     -webkit-backdrop-filter: blur(18px) saturate(180%);
     backdrop-filter: blur(18px) saturate(180%);
-    border: 0.5px solid color-mix(in srgb, #fff 75%, transparent);
+    border: 0.5px solid var(--glass-edge);
     box-shadow:
       0 8px 24px rgba(20, 30, 45, 0.16),
-      inset 0 1px 0 color-mix(in srgb, #fff 70%, transparent);
+      inset 0 1px 0 var(--glass-shine);
   }
   .nav-scroll {
     padding: 0 6px;
@@ -5405,7 +5482,7 @@ span.ms-chip {
     opacity: var(--pill-on, 0);
     border-radius: 24px;
     background: color-mix(in srgb, var(--text) 9%, transparent);
-    box-shadow: inset 0 0 0 0.5px color-mix(in srgb, #fff 70%, transparent);
+    box-shadow: inset 0 0 0 0.5px var(--glass-shine);
     pointer-events: none;
     transition:
       transform 0.42s cubic-bezier(0.3, 1.25, 0.4, 1),
@@ -5450,8 +5527,19 @@ span.ms-chip {
   /* Ring that separates the Check disc from the glass (was navy). */
   .nav-check-disc {
     box-shadow:
-      0 0 0 4px color-mix(in srgb, #fff 55%, transparent),
+      0 0 0 4px var(--glass-ring),
       0 6px 16px rgba(27, 95, 170, 0.38);
+  }
+  /* After dark the disc is white with a navy mark (David, 2026-12-29), like
+     the chosen car's tab, so it isn't one more blue on navy. */
+  :root[data-theme='dark'] .nav-check-disc {
+    background: var(--on-frame);
+    box-shadow:
+      0 0 0 4px var(--glass-ring),
+      0 6px 16px rgba(0, 0, 0, 0.35);
+  }
+  :root[data-theme='dark'] .nav-check-disc svg {
+    stroke: var(--frame);
   }
 }
 @media (min-width: 1024px) {
@@ -5608,7 +5696,7 @@ dialog.sheet.is-in::backdrop {
   cursor: pointer;
 }
 .sheet-seg button[aria-pressed='true'] {
-  background: var(--bg-card);
+  background: var(--bg-picked);
   color: var(--text);
   box-shadow: 0 1px 3px rgba(35, 39, 43, 0.1);
 }
@@ -5882,7 +5970,7 @@ dialog.sheet.is-in::backdrop {
   width: 100%;
   height: 52px;
   padding: 2px 14px 0;
-  border: 1px solid rgba(35, 39, 43, 0.2);
+  border: 1px solid rgb(var(--ink) / 0.2);
   border-radius: var(--radius-control);
   background: var(--bg-card);
   color: var(--text);
