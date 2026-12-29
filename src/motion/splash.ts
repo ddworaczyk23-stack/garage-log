@@ -114,6 +114,7 @@ export function leaveSplashWhenReady(): void {
     clearTimeout(limit)
     cancelAnimationFrame(calm)
     document.removeEventListener('keydown', skip)
+    removeEventListener('hashchange', skip)
     leave(splash, quick)
   }
   // On click, not on touch: the drawing is still on top when the tap ends, so
@@ -128,6 +129,8 @@ export function leaveSplashWhenReady(): void {
   }
   splash.addEventListener('click', skip)
   document.addEventListener('keydown', skip)
+  // A tapped notification can open its page after the app has started.
+  addEventListener('hashchange', skip)
   // Two frames without a change first: a page often fills in twice in a row,
   // and the hill has to know where its title band really ends.
   let calm = 0
