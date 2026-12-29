@@ -31,7 +31,8 @@ interface Props {
   initialAdditionalCategories?: MaintenanceCategory[]
   /** Prefills odometer with the vehicle's current mileage estimate on a fresh add. */
   defaultOdometer?: number
-  /** Prefills the date on a fresh add (e.g. a checkup's done date); defaults to today. */
+  /** Prefills the date on a fresh add (e.g. a checkup's done date); defaults to
+   *  today. '' leaves it blank: a past service must not be saved as today's. */
   defaultDate?: string
   /** Prefills the label on a fresh add (e.g. a checkup item with no schedule category). */
   defaultTitle?: string
@@ -153,6 +154,10 @@ export function EventForm({
   async function submit(e: Event) {
     e.preventDefault()
     if (saving) return
+    if (!date) {
+      setError(kind === 'maintenance' ? 'Enter the date it was done. A rough date is fine.' : 'Enter the date of this repair.')
+      return
+    }
     const parsedOdometerMiles = parseNumberInput(odometerMiles)
     if (parsedOdometerMiles == null || parsedOdometerMiles < 0) {
       setError('Enter the odometer reading (miles) for this entry.')

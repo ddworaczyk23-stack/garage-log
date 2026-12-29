@@ -3,7 +3,7 @@ import { playsPitStop } from '../src/motion/opening'
 import { secondsAt, STORY_AT_REST, STORY_END, storyAt, wheelState } from '../src/motion/pitStopScene'
 
 describe('when the pit stop plays', () => {
-  const open = { on: true, quick: false, route: '/', width: 390 }
+  const open = { on: true, quick: false, route: '/', width: 390, iosBrowser: false }
   it('plays on a fresh open of the home page on a phone', () => {
     expect(playsPitStop(open)).toBe(true)
     expect(playsPitStop({ ...open, route: '' })).toBe(true)
@@ -13,6 +13,7 @@ describe('when the pit stop plays', () => {
     expect(playsPitStop({ ...open, quick: true })).toBe(false) // reload, Reduce Motion
     expect(playsPitStop({ ...open, route: '/vehicle/a' })).toBe(false) // a tapped notification
     expect(playsPitStop({ ...open, width: 1280 })).toBe(false)
+    expect(playsPitStop({ ...open, iosBrowser: true })).toBe(false) // it plays from the Home Screen
   })
 })
 

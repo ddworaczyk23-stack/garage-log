@@ -32,3 +32,21 @@ describe('decodeVin suggestedTraits', () => {
     expect(r.ok && r.suggestedTraits?.power).toBe('ev')
   })
 })
+
+describe('decodeVin typo warning', () => {
+  it('passes a clean VIN, or one the service only has little data for', async () => {
+    for (const ErrorCode of ['0', '', '8', '11,14']) {
+      stubVpic({ ErrorCode })
+      const r = await decodeVin('1HGCM82633A004352')
+      expect(r.ok && r.looksMistyped).toBe(false)
+    }
+  })
+
+  it('warns when a character is wrong, and still returns the car', async () => {
+    for (const ErrorCode of ['1', '1,11', '14, 400', '5']) {
+      stubVpic({ ErrorCode })
+      const r = await decodeVin('1HGCM82633A004353')
+      expect(r.ok && r.looksMistyped).toBe(true)
+    }
+  })
+})

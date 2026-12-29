@@ -83,14 +83,15 @@ export function startSignIn(): void {
   })
 }
 
-/** On a brand-new Coast, offer sign-in once. Call before the first render. */
-export async function offerSignInOnce(route: string): Promise<void> {
-  if (!cloudConfigured) return
-  const cars = await db.vehicles.count()
-  if (cars > 0) return
-  const seen = !!(await db.appMeta.get(SEEN_KEY))
-  const signedIn = !!db.cloud.currentUser.value.isLoggedIn
-  if (offerSignIn({ route, cars, seen, signedIn, iosBrowser: inIosBrowser() })) openSignIn()
+/** Whether Home should offer sign-in (components/SignInOffer.tsx). */
+export async function shouldOfferSignIn(): Promise<boolean> {
+  if (!cloudConfigured) return false
+  const [cars, seen] = await Promise.all([db.vehicles.count(), db.appMeta.get(SEEN_KEY)])
+  return offerSignIn({ cars, seen: !!seen, signedIn: !!db.cloud.currentUser.value.isLoggedIn, iosBrowser: inIosBrowser() })
+}
+
+export function declineSignIn(): void {
+  void db.appMeta.put({ key: SEEN_KEY, value: true }).catch(() => {})
 }
 
 export function openSignIn(): void {
@@ -101,7 +102,7 @@ export function closeSignIn(): void {
   clearTimeout(slow)
   set(closed)
   dropQuestion()
-  void db.appMeta.put({ key: SEEN_KEY, value: true }).catch(() => {})
+  declineSignIn()
 }
 
 export function sendCode(email: string): void {

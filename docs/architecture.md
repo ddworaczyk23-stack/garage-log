@@ -22,16 +22,19 @@
   (`components/SignIn.tsx`, words in `domain/signIn.ts`). `customLoginGui: true`
   turns the addon's pop-ups off, so every `db.cloud.userInteraction` question
   must be answered or shown here; an ignored one leaves `login()` hanging.
-  Offered by itself once, on an empty app (`offerSignIn`), never in iPhone Safari.
+  Home offers it once a car exists, until answered (`offerSignIn`,
+  `components/SignInOffer.tsx`), never in iPhone Safari. The empty first screen
+  only has a quiet "Already use Coast? Sign in" link.
 - **`src/motion/scene.ts` + `splash.ts`** — the loading screen. `vite.config.ts`
   writes the drawing into `index.html` so it shows before any code; `splash.ts`
-  hands it to the header (or the sign-in screen) once the entrance has
+  hands it to the header once the entrance has
   played (`HOLD_MS`), or as soon as the page has content on a reload or a tap.
 - **`src/motion/pitStopScene.ts` + `pitStop.ts` + `opening.ts`** — the capybara
   pit stop between the entrance and the hand-off. The scene is a canvas drawing
   that depends only on the time given; `pitStop.ts` plays it with
   `src/assets/pit-stop.mp3` (made for Coast, no film audio) and is a separate
-  chunk; `opening.ts` decides when, and keeps the on/off choice in
+  chunk; `opening.ts` decides when (never in iPhone Safari, which gets the short
+  opening), and keeps the on/off choice in
   localStorage. iPhones allow no sound without a tap, so the opening
   shows a "Tap for sound" button (it joins in where the picture is); Settings ›
   Opening plays it with sound from the start. The mp3 is timed to

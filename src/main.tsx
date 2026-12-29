@@ -4,7 +4,7 @@ import { guardPageEnd } from './components/pageEnd'
 import { seedIfEmpty } from './db/seed'
 import { startFeedSync } from './db/calendarFeed'
 import { startPushSync } from './db/push'
-import { offerSignInOnce, startSignIn } from './db/signIn'
+import { startSignIn } from './db/signIn'
 import { leaveSplashWhenReady, removeSplash } from './motion/splash'
 import './styles/fonts'
 import './styles/app.css'
@@ -27,7 +27,6 @@ async function boot() {
   try {
     await seedIfEmpty()
     startSignIn()
-    await offerSignInOnce(window.location.hash.replace(/^#/, '') || '/')
   } catch (err) {
     // IndexedDB can be unavailable (Safari private browsing, storage quota
     // errors, some older iOS versions) — without this, `render()` below

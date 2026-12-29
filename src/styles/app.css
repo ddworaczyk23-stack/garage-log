@@ -1711,6 +1711,11 @@ iframe.preview-media {
   border-color: color-mix(in srgb, var(--c-ok) 35%, transparent);
   color: var(--c-ok);
 }
+.notice-warning {
+  background: var(--c-due-bg);
+  border-color: color-mix(in srgb, var(--c-due) 30%, transparent);
+  color: var(--c-due);
+}
 .notice-error {
   background: var(--danger-tint);
   border-color: color-mix(in srgb, var(--danger) 30%, transparent);
@@ -3407,6 +3412,13 @@ a.list-row:hover {
   color: var(--text-muted);
   max-width: 34ch;
 }
+.fr-what {
+  margin: 0;
+  max-width: 44ch;
+  font-size: 17px;
+  line-height: 1.45;
+}
+.fr-actions + .fr-note { margin: 18px 0 0; }
 /* Add to Home Screen steps (InstallGuide.tsx): a picture of each button. */
 .fr-install {
   margin-top: 20px;
@@ -5749,7 +5761,7 @@ dialog.sheet.is-in::backdrop {
 .pit-stop-sound {
   position: absolute;
   left: 50%;
-  bottom: calc(40px + env(safe-area-inset-bottom));
+  bottom: calc(64px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -5763,6 +5775,15 @@ dialog.sheet.is-in::backdrop {
   font: 600 16px/1 Overpass, system-ui, sans-serif;
   white-space: nowrap;
   cursor: pointer;
+}
+
+.pit-stop-skip {
+  position: absolute;
+  inset: auto 0 calc(32px + env(safe-area-inset-bottom));
+  margin: 0;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 14px;
 }
 
 /* The pit stop played from Settings: phone-shaped, also on a computer. */

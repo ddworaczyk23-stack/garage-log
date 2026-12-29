@@ -21,7 +21,14 @@ interface VpicDecodedVehicle {
   Turbo?: string
   ElectrificationLevel?: string
   TransmissionStyle?: string
+  /** Comma-separated codes, "0" when clean. */
+  ErrorCode?: string
 }
+
+// A VIN carries a check digit, so vPIC can tell when a character is wrong. It
+// still answers with its best guess: 1 = check digit doesn't match, 2-5 = it
+// corrected or found wrong characters, 400 = characters no VIN has.
+const TYPO_CODES = ['1', '2', '3', '4', '5', '400']
 
 export interface VinDecodeError {
   ok: false
@@ -31,6 +38,8 @@ export interface VinDecodeError {
 export interface VinDecodeSuccess {
   ok: true
   identity: VehicleIdentity
+  /** A warning, not an error: some real VINs fail the check too. */
+  looksMistyped: boolean
   // Best-effort prefill only — vPIC's free-text fields vary in completeness
   // and phrasing, so the Add Car form still shows these as editable, not final.
   suggestedEngine?: string
@@ -111,5 +120,8 @@ export async function decodeVin(vin: string): Promise<VinDecodeResult> {
   else if (drive.includes('fwd') || drive.includes('front-wheel')) suggestedTraits.drive = 'fwd'
   else if (drive.includes('rwd') || drive.includes('rear-wheel')) suggestedTraits.drive = 'rwd'
 
-  return { ok: true, identity, suggestedEngine, suggestedDrivetrain, suggestedTraits }
+  const codes = (result?.ErrorCode ?? '').split(',').map((c) => c.trim())
+  const looksMistyped = codes.some((c) => TYPO_CODES.includes(c))
+
+  return { ok: true, identity, looksMistyped, suggestedEngine, suggestedDrivetrain, suggestedTraits }
 }

@@ -26,12 +26,12 @@ describe('sign-in words', () => {
 })
 
 describe('offering sign-in on its own', () => {
-  const fresh = { route: '/', cars: 0, seen: false, signedIn: false, iosBrowser: false }
-  it('happens once, on an empty app', () => {
+  const fresh = { cars: 1, seen: false, signedIn: false, iosBrowser: false }
+  it('starts once there is a car to keep', () => {
     expect(offerSignIn(fresh)).toBe(true)
   })
-  it('never covers someone’s cars, a link they opened, or the Home Screen guide', () => {
-    for (const change of [{ cars: 1 }, { seen: true }, { signedIn: true }, { iosBrowser: true }, { route: '/settings' }]) {
+  it('never comes before a car, after an answer, or in iPhone Safari', () => {
+    for (const change of [{ cars: 0 }, { seen: true }, { signedIn: true }, { iosBrowser: true }]) {
       expect(offerSignIn({ ...fresh, ...change })).toBe(false)
     }
   })
@@ -41,8 +41,8 @@ describe('loading screen', () => {
   const page = (...found: string[]) => ({ querySelector: (q: string) => (found.includes(q) ? {} : null) }) as unknown as ParentNode
   it('leaves once a page is up and not still grey placeholders', () => {
     expect(pageReady(page())).toBe(false)
-    expect(pageReady(page('.page, .sign-in', '.app-main .skel'))).toBe(false)
-    expect(pageReady(page('.page, .sign-in'))).toBe(true)
+    expect(pageReady(page('.page', '.app-main .skel'))).toBe(false)
+    expect(pageReady(page('.page'))).toBe(true)
   })
   it('plays its entrance in full, unless it was skipped or this is a reload', () => {
     expect(holdLeft(200, false)).toBe(HOLD_MS - 200)
