@@ -63,7 +63,7 @@ export default defineConfig(({ mode }) => ({
         // Push + notification-tap handlers (public/push-sw.js) run inside the
         // generated service worker.
         importScripts: ['push-sw.js'],
-        globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,woff2,mp3}'],
         // Only link previews in Messages and Mail use this; phones never need it.
         globIgnores: ['link-preview.png'],
         // Per-make model/trim files (scripts/build-vehicle-catalog.mjs): cached

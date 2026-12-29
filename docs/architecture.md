@@ -27,6 +27,14 @@
   writes the drawing into `index.html` so it shows before any code; `splash.ts`
   hands it to the header (or the sign-in screen) once the entrance has
   played (`HOLD_MS`), or as soon as the page has content on a reload or a tap.
+- **`src/motion/pitStopScene.ts` + `pitStop.ts` + `opening.ts`** — the capybara
+  pit stop between the entrance and the hand-off. The scene is a canvas drawing
+  that depends only on the time given; `pitStop.ts` plays it with
+  `src/assets/pit-stop.mp3` (made for Coast, no film audio) and is a separate
+  chunk; `opening.ts` decides when, and keeps the on/off choice in
+  localStorage. iPhones allow no sound without a tap, so the opening is silent
+  there; Settings › Opening plays it with sound. The mp3 is timed to
+  `PACE` in the scene: change one and the other needs redoing.
 - **`src/db/seed.ts`** — seeds the two vehicles on a fresh DB only
   (`seedIfEmpty`). Vehicle ids are fresh `veh-<uuid>` (globally unique — required
   for Dexie Cloud; the old `f150-2020`/`rogue-2020` would collide across users).
