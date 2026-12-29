@@ -5738,6 +5738,33 @@ dialog.sheet.is-in::backdrop {
 }
 .switch-row .schedule-switch:disabled { opacity: 0.6; cursor: default; }
 
+/* The capybara pit stop (motion/pitStop.ts), over the loading screen or below. */
+.pit-stop-layer,
+.pit-stop-layer canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pit-stop-sound {
+  position: absolute;
+  left: 50%;
+  bottom: calc(40px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: #fff;
+  color: #0f2a44;
+  font: 600 16px/1 Overpass, system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
 /* The pit stop played from Settings: phone-shaped, also on a computer. */
 .pit-stop {
   position: fixed;

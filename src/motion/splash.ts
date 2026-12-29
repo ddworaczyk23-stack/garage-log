@@ -97,13 +97,15 @@ export function leaveSplashWhenReady(): void {
     const mod = await Promise.race([code, late])
     if (!mod || quick) return
     const road = splash.querySelector('.sc-road circle')
-    const show = mod.playPitStop(splash, mod.STORY_AT_REST, mod.openingSound(), road ? parseFloat(getComputedStyle(road).strokeDashoffset) || 0 : 0)
+    const show = mod.playPitStop(splash, mod.STORY_AT_REST, {
+      roadShift: road ? parseFloat(getComputedStyle(road).strokeDashoffset) || 0 : 0,
+    })
     stopPitStop = show.stop
     await show.done
     // It drove off. Skipped, the parked car underneath leaves as usual.
     if (!quick) splash.querySelector<HTMLElement>('.sc-car')!.style.visibility = 'hidden'
-    await show.canvas.animate({ opacity: 0 }, { duration: 140, fill: 'forwards' }).finished
-    show.canvas.remove()
+    await show.layer.animate({ opacity: 0 }, { duration: 140, fill: 'forwards' }).finished
+    show.layer.remove()
   }
   const finish = () => {
     if (gone) return
@@ -116,8 +118,10 @@ export function leaveSplashWhenReady(): void {
   }
   // On click, not on touch: the drawing is still on top when the tap ends, so
   // it can never also press whatever is under it. If the page isn't up yet,
-  // it is remembered.
-  const skip = () => {
+  // it is remembered. The pit stop's sound button is the one thing that isn't a skip.
+  const skip = (e: Event) => {
+    // The path, not the target: the button redraws itself in its own tap.
+    if (e.composedPath().some((el) => (el as Element).classList?.contains('pit-stop-sound'))) return
     quick = true
     if (playing) stopPitStop()
     else if (ready) go()
