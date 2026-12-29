@@ -5,7 +5,8 @@
 // vite.config.ts writes the loading screen into index.html from here, so it
 // shows before the app's own code and styles have arrived. Keep this file free
 // of imports. Sizes are in vw where the shape has to fit any screen: the hill
-// is a circle of radius 208vw, 6vw tall at the screen's edges.
+// is a circle of radius 208vw, 6vw tall at the screen's edges. The hill and
+// road colors match --bg in styles/app.css, light and dark.
 
 export const RING = `<svg viewBox="0 0 22 22" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="11" cy="11" r="9" stroke-width="2.6" stroke-linecap="round" pathLength="1" stroke-dasharray="1" transform="rotate(-90 11 11)"/><path d="M6.5 12.5c2-3.5 7-3.5 9-1" stroke-width="2.2" stroke-linecap="round" pathLength="1" stroke-dasharray="1"/></svg>`
 
@@ -23,18 +24,19 @@ const CAR = `<div class="sc-car"><div class="sc-car-in"><svg viewBox="0 0 124 48
 export const SCENE = `<div class="sc-sky"></div><div class="sc-ring">${RING}</div><div class="sc-word">${WORD}</div>${HILL}${CAR}`
 
 export const SCENE_CSS = `
-.sc{--crest:66.4%;position:absolute;inset:0;overflow:hidden;color:#fff}
+.sc{--crest:66.4%;--hill:#efefea;--road:rgba(35,39,43,.2);position:absolute;inset:0;overflow:hidden;color:#fff}
 .sc-sky{position:absolute;inset:0;background:#0f2a44;transform-origin:0 0}
 .sc-ring{--ring:min(132px,16vh);position:absolute;top:23.2%;left:calc(50% - var(--ring)/2);width:var(--ring);height:var(--ring);transform-origin:0 0}
 .sc-word{--em:min(34px,4.6vh);position:absolute;top:42.4%;left:calc(50% - var(--em)*2.2556);width:calc(var(--em)*4.812);height:calc(var(--em)*1.266);transform-origin:0 0}
 .sc svg{display:block;width:100%;height:100%;overflow:visible}
 .sc-hill{position:absolute;left:0;right:0;top:var(--crest);height:150vh}
-.sc-hill::after{content:'';position:absolute;inset:calc(6.1vw - 1px) 0 0;background:#efefea}
-.sc-hill svg{height:6.1vw;fill:#efefea}
-.sc .sc-road{position:absolute;left:0;top:var(--crest);height:13vw;fill:none;stroke:#23272b;stroke-opacity:.2;stroke-width:4px;stroke-dasharray:30 24;overflow:hidden}
+.sc-hill::after{content:'';position:absolute;inset:calc(6.1vw - 1px) 0 0;background:var(--hill)}
+.sc-hill svg{height:6.1vw;fill:var(--hill)}
+.sc .sc-road{position:absolute;left:0;top:var(--crest);height:13vw;fill:none;stroke:var(--road);stroke-width:4px;stroke-dasharray:30 24;overflow:hidden}
 .sc-car{position:absolute;left:50%;top:var(--crest);width:0;height:0}
 .sc-car-in{transform-origin:0 208vw}
 .sc-car svg{position:absolute;left:-62px;top:-46px;width:124px;height:48px}
+@media (prefers-color-scheme:dark){.sc{--hill:#12161a;--road:rgba(233,236,239,.3)}}
 `
 
 // The entrance. It plays out in full on a fresh open (HOLD_MS in splash.ts):
@@ -43,6 +45,7 @@ const SPLASH_CSS = `
 #splash{position:fixed;inset:0;z-index:100}
 .sc-slow{position:absolute;left:24px;right:24px;top:calc(var(--crest) + 12vw + 24px);margin:0;text-align:center;font:400 16px/1.45 Overpass,system-ui,sans-serif;color:#5a6167;animation:sc-show .3s 8s both}
 @keyframes sc-show{from{opacity:0;visibility:hidden}}
+@media (prefers-color-scheme:dark){.sc-slow{color:#a9b1b9}}
 @media (prefers-reduced-motion:no-preference){
 #splash .sc-ring circle{animation:sc-draw .85s cubic-bezier(.4,0,.2,1) both}
 #splash .sc-ring path{animation:sc-draw .5s .55s cubic-bezier(.22,.61,.36,1) both,sc-show .2s .6s linear both}

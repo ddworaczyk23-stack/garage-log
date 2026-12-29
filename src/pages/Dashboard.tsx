@@ -204,8 +204,8 @@ function SpendBars({ summaries, totals, high }: { summaries: VehicleSummary[]; t
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-// Guide blue, a lighter blue, then slate: solid enough to read as bars on white.
-const BAR_COLORS = ['var(--accent)', '#8fb3dc', 'var(--c-stale)']
+// Guide blue, a lighter blue, then slate: solid enough to read as bars on a card.
+const BAR_COLORS = ['var(--bar-1)', 'var(--bar-2)', 'var(--bar-3)']
 
 function SpentBox({ summaries, year, total }: { summaries: VehicleSummary[]; year: number; total: number }) {
   const monthCount = new Date().getMonth() + 1

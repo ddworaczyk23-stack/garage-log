@@ -99,7 +99,7 @@ The system explicitly rejects the generic SaaS dashboard (stat-tile grids, densi
 A restrained daylight palette under four saturated signal colors that carry all meaning.
 
 ### Primary
-- **Guide-Sign Blue** (#1b5faa): The brand signature — interstate guide-sign blue. Primary actions, active nav, links, focus, and the "can coast" band. There is no second, deeper blue: hover and text-on-tint use the same blue (decision 2026-10-14: on light surfaces the app has two blues, navy and this one; a light blue appears only on top of navy).
+- **Guide-Sign Blue** (#1b5faa): The brand signature — interstate guide-sign blue. Primary actions, active nav, links, focus, and the "can coast" band. There is no second, deeper blue: hover and text-on-tint use the same blue (decision 2026-10-14: on light surfaces the app has two blues, navy and this one; a light blue appears only on top of navy, or as link and icon color after dark).
 
 ### Secondary
 - **Signal Red** (#b3402e): Fix-now band and danger actions. Reserved for genuinely-stop-now: an overdue SAFETY item (brakes, tires, timing belt). An overdue routine item (oil, rotation, filters) is amber book-soon, never red. Never used for emphasis.
@@ -107,7 +107,7 @@ A restrained daylight palette under four saturated signal colors that carry all 
 - **Signal Green** (#1e7a44): All-clear band, success. Highway guide green — earned by real history, never shown as a default.
 
 ### Frame
-- **Night-Road Navy** (#0f2a44): The app's chrome — the top bar, each page's title band (back link, eyebrow, title, meta; it bleeds edge to edge and joins the top bar), and the bottom nav (desktop: the left rail). White text on it; **On-Navy Accent** (#9cc3f0, 8.2:1, light blue used only on navy) for links, eyebrows, icons and step dots; white at 74% (8.6:1) for secondary text. Added 2026-10-13 because the all-grey-and-white screens read as plain.
+- **Night-Road Navy** (#0f2a44): The app's chrome — the top bar, each page's title band (back link, eyebrow, title, meta; it bleeds edge to edge and joins the top bar), and the bottom nav (desktop: the left rail). White text on it; **On-Navy Accent** (#9cc3f0, 8.2:1, light blue; in the light theme, used only on navy) for links, eyebrows, icons and step dots; white at 74% (8.6:1) for secondary text. Added 2026-10-13 because the all-grey-and-white screens read as plain.
 
 **The Frame Is Not a Signal Rule.** Navy is chrome only. It never carries status, never appears inside a card, and is dark enough that it can't be read as the guide-sign blue "can coast" band. Cards stay white on concrete so the four signal colors keep their meaning.
 
@@ -116,6 +116,15 @@ A restrained daylight palette under four saturated signal colors that carry all 
 - **Sign-Face White** (#ffffff): Card and sign surfaces. **Elevated Paper** (#fafaf7) for the frosted header/nav layer; **Concrete Well** (#f0f0eb) for inset wells inside cards.
 - **Asphalt Ink** (#23272b): All body text. **Muted Slate** (#5a6167) for secondary text — never lighter than this. (Was #6b7076, which measured 4.33:1 on the concrete canvas and 4.37:1 in inset wells; it passed AA only on white cards, so it is not a safe floor.)
 - **Hairline** (rgba(35,39,43,0.13)): Borders and dividers, 0.5–1px.
+
+### After dark
+Coast has a dark theme that follows the phone's setting. There is no switch in the app (David chose a real dark theme on 2026-12-29, after Chrome on Android recolored the light one badly). It is one block of tokens right after `:root` in `src/styles/app.css`.
+- **What stays:** the navy frame, and every solid sign and button (`--sig-*`): red, amber, blue and slate slabs look the same day and night, with the same text on them.
+- **What changes:** canvas #12161a, cards #1e242a, wells #161b20 (darker than cards, as in the light theme), text #e9ecef, secondary text #a9b1b9. Colored text and links use a lighter shade of the same hue (`--accent` is #8fc0f5).
+- **Ink and fill are two tokens.** `--accent`, `--danger` and `--c-*` are for text, icons and outlines, and get lighter after dark. A solid fill under white text uses `--sig-*`, which doesn't change.
+- **No literal colors** in a rule that should change after dark. See-through lines are `rgb(var(--ink) / 0.13)`. Text that sits on a white pill or a yellow sign uses `--asphalt`.
+- The loading screen is drawn before the styles arrive, so its hill color is written in `src/motion/scene.ts`. `tests/darkTheme.test.ts` checks that it matches, and that text is readable in both themes.
+- Printing always uses the light theme.
 
 ### Named Rules
 **The Signal Budget Rule.** The four signal colors carry status meaning only. They are never decoration, never charts-for-charts'-sake, and never appear at full saturation on an inactive element. If a screen shows red, something is genuinely urgent.
@@ -232,7 +241,7 @@ Progress and health meters (`.health-fill`, `.vh-fill`) animate via `transition:
 - **Do** use the four-signal bands for all status everywhere — same hue, same meaning, no new status colors.
 - **Do** set explanatory sentences in regular Overpass and all numbers in Overpass Mono with tabular figures.
 - **Do** keep controls sturdy and plain: solid fills, 10px radius, 42px touch targets, visible focus ring.
-- **Do** hold text contrast at WCAG 2.1 AA (≥4.5:1); Muted Slate (#5a6167) is the lightest allowed text color, and it must clear 4.5:1 on the *darkest* surface it lands on (the concrete canvas and inset wells, not just white cards).
+- **Do** hold text contrast at WCAG 2.1 AA (≥4.5:1); in the light theme Muted Slate (#5a6167) is the lightest allowed text color, and it must clear 4.5:1 on the *darkest* surface it lands on (the concrete canvas and inset wells, not just white cards).
 
 ### Don't:
 - **Don't** build "the generic SaaS dashboard" — no stat-tile grids, no density for its own sake (PRODUCT.md anti-reference, verbatim). A restrained gradient is allowed as a deliberate emphasis device (e.g. overdue rows) — the ban is on decoration-for-its-own-sake, not the technique itself.

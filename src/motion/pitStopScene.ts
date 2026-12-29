@@ -11,6 +11,8 @@ import { WORD_PATH } from './scene'
 // 2.08 screen widths; `along` is a distance over the hill from its top.
 
 const NAVY = '#0f2a44'
+/** The hill and its road, matching the loading screen (scene.ts) by day and by night. */
+const GROUND = { light: ['#efefea', 'rgba(35, 39, 43, 0.2)'], dark: ['#12161a', 'rgba(233, 236, 239, 0.3)'] } as const
 const WHITE = '#fff'
 const SKY_BLUE = '#9cc3f0'
 const WORN = '#8497aa'
@@ -658,7 +660,8 @@ function logo(g: G, t: number, width: number, height: number) {
 
 /** One frame, `width` by `height` in CSS px. `roadShift` lines the dashes up
  *  with the loading screen's, which are moving when this takes over. */
-export function drawPitStop(g: G, width: number, height: number, t: number, roadShift = 0): void {
+export function drawPitStop(g: G, width: number, height: number, t: number, roadShift = 0, dark = false): void {
+  const [hill, road] = GROUND[dark ? 'dark' : 'light']
   const radius = width * 2.08
   const crest = height * 0.664
   const phones = width / 390 // how much of the pit stop fits across
@@ -685,8 +688,8 @@ export function drawPitStop(g: G, width: number, height: number, t: number, road
     g.translate(-focusX, -mix(height / 2, crest - 52, near))
 
     logo(g, t, width, height)
-    disc(g, width / 2, crest + radius, radius, '#efefea')
-    g.strokeStyle = 'rgba(35, 39, 43, 0.2)'
+    disc(g, width / 2, crest + radius, radius, hill)
+    g.strokeStyle = road
     g.lineWidth = 4
     g.lineCap = 'butt'
     g.setLineDash([30, 24])

@@ -134,7 +134,7 @@ export function playPitStop(host: HTMLElement, from: number, { audio, roadShift 
       canvas.height = Math.round(h * scale)
     }
     g.setTransform(scale, 0, 0, scale, 0, 0)
-    drawPitStop(g, w, h, Math.min(storyAt(at), STORY_END), roadShift)
+    drawPitStop(g, w, h, Math.min(storyAt(at), STORY_END), roadShift, matchMedia('(prefers-color-scheme: dark)').matches)
   }
   const stop = () => {
     if (stopped) return
