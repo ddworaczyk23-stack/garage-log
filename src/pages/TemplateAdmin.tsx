@@ -31,7 +31,7 @@ export function TemplateAdmin() {
       <p class="muted small">
         Every item shows the factory schedule (reference), the mechanic-consensus
         default (what's actually recommended), and the effective interval used by
-        the app — custom override, else consensus, else factory. The factory and
+        the app: custom override, else consensus, else factory. The factory and
         consensus values are fixed in code and never change; only the effective
         interval can be overridden per vehicle below.
       </p>
@@ -198,7 +198,7 @@ function RuleRow({ rule }: { rule: ReminderRule }) {
             value={kind}
             onChange={(e) => setKind((e.target as HTMLSelectElement).value as OverrideKind | '')}
           >
-            <option value="">— none —</option>
+            <option value="">None</option>
             {OVERRIDE_KINDS.map((k) => (
               <option key={k} value={k}>
                 {OVERRIDE_LABELS[k]}

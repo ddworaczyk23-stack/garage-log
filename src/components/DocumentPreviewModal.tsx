@@ -9,6 +9,7 @@ import {
 import { formatBytes, openableType } from '../domain/documents'
 import { CATEGORY_LABELS, type VehicleDocument } from '../types'
 import type { DocumentIndexEntry } from '../domain/documents'
+import { DocumentIcon } from './icons'
 import { RingCheck } from './motion/RingCheck'
 import { ConfirmButton, Tooltip, useBackCloses } from './ui'
 import { openInApp } from './saveFile'
@@ -122,7 +123,7 @@ export function DocumentPreviewModal({ entry, onClose }: Props) {
           ) : (
             <div class="preview-fallback">
               <span class="preview-fallback-icon" aria-hidden="true">
-                📎
+                <DocumentIcon />
               </span>
               <p class="muted small">No inline preview for this file type.</p>
             </div>
@@ -202,7 +203,7 @@ export function DocumentPreviewModal({ entry, onClose }: Props) {
           busyLabel="Removing…"
           onConfirm={remove}
         />
-        <p class="muted small">Removing deletes the file only — the service/repair entry stays.</p>
+        <p class="muted small">Removing deletes the file only. The service/repair entry stays.</p>
       </div>
     </dialog>
   )

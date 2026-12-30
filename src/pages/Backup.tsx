@@ -45,7 +45,7 @@ export function Backup() {
       await db.appMeta.put({ key: 'lastBackupAt', value: new Date().toISOString() })
       setExportNotice({
         kind: 'success',
-        text: `Backup downloaded — ${backup.counts.vehicles} vehicles, ${backup.counts.events} events, ${backup.counts.documents} documents.`,
+        text: `Backup downloaded: ${backup.counts.vehicles} vehicles, ${backup.counts.events} events, ${backup.counts.documents} documents.`,
       })
     } catch (e) {
       setExportNotice({ kind: 'error', text: `Export failed: ${(e as Error).message}` })
@@ -73,7 +73,7 @@ export function Backup() {
       }
       setPending(result.backup)
     } catch {
-      setRestoreError('Couldn’t read that file — it isn’t valid JSON.')
+      setRestoreError('Couldn’t read that file. It isn’t valid JSON.')
     }
   }
 
@@ -113,7 +113,7 @@ export function Backup() {
       await importGarage(pending)
       setRestoreNotice({
         kind: 'success',
-        text: `Restore complete — local data replaced with the backup from ${when}.`,
+        text: `Restore complete. Local data replaced with the backup from ${when}.`,
       })
       setPending(null)
       setSafetyOffered(false)

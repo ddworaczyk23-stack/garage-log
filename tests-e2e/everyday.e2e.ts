@@ -23,7 +23,7 @@ test('add a car, log an oil change with two photos, and find it all after a rest
   const entry = page.locator('.event-row')
   await expect(entry).toHaveCount(1)
   await expect(entry).toContainText('47,500 mi')
-  await expect(entry).toContainText('📎 2')
+  await expect(entry).toContainText('Files: 2')
   await expect(entry).toContainText('$64.50')
 
   await section(page, 'Glovebox').click()

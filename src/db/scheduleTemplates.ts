@@ -68,7 +68,7 @@ export const SCHEDULE_TEMPLATES: Record<string, ScheduleTemplateEntry[]> = {
       factoryInterval: { miles: 20000, months: null },
       mechanicConsensusInterval: { miles: 25000, months: null },
       consensusNote:
-        'Consensus 20,000–25,000 mi. Comfort item — set toward 25k unless heavy pollen/dust exposure.',
+        'Consensus 20,000–25,000 mi. Comfort item. Set toward 25k unless heavy pollen/dust exposure.',
     },
     {
       category: 'engine-air-filter',
@@ -80,7 +80,7 @@ export const SCHEDULE_TEMPLATES: Record<string, ScheduleTemplateEntry[]> = {
       category: 'spark-plugs',
       factoryInterval: { miles: 60000, months: null },
       mechanicConsensusInterval: { miles: 60000, months: null },
-      consensusNote: '2.7L EcoBoost (turbocharged) — plugs wear faster than an NA engine.',
+      consensusNote: '2.7L EcoBoost (turbocharged). Plugs wear faster than an NA engine.',
     },
     {
       category: 'transmission-fluid',
@@ -107,7 +107,7 @@ export const SCHEDULE_TEMPLATES: Record<string, ScheduleTemplateEntry[]> = {
       category: 'coolant',
       factoryInterval: { miles: 100000, months: 72 },
       mechanicConsensusInterval: { miles: 100000, months: 60 },
-      consensusNote: '~100k mi / 5 yr — tightens the time cap slightly vs the 6-yr factory figure.',
+      consensusNote: '~100k mi / 5 yr. Tightens the time cap slightly vs the 6-yr factory figure.',
     },
     {
       category: 'brake-fluid',
@@ -182,7 +182,7 @@ export const SCHEDULE_TEMPLATES: Record<string, ScheduleTemplateEntry[]> = {
       factoryInterval: { miles: 105000, months: 84 },
       mechanicConsensusInterval: { miles: 100000, months: 84 },
       consensusNote:
-        '~90,000–100,000 mi, keeping the factory ~7-yr time cap — whichever comes first on a low-mileage car.',
+        '~90,000–100,000 mi, keeping the factory ~7-yr time cap, whichever comes first on a low-mileage car.',
     },
     {
       category: 'spark-plugs',

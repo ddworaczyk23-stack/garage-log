@@ -567,7 +567,7 @@ export class ErrorBoundary extends Component<{ children: ComponentChildren }, { 
       return (
         <div class="empty-state">
           <span class="empty-icon" aria-hidden="true">
-            ⚠️
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.8 20h18.4zM12 10v4.5M12 17.3v.1" /></svg>
           </span>
           <p class="empty-title">Something went wrong</p>
           <p class="muted small">This screen hit an unexpected error and couldn't load.</p>

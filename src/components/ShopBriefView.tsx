@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
 import type { ShopBrief } from '../domain/shopBrief'
 import { shareBrief } from './briefShare'
-import { checkQuote, diagnosisChecksFromRequest, type DiagnosisCheck, type QuoteRating } from '../domain/quoteCheck'
+import { asksForChecks, checkQuote, type QuoteRating } from '../domain/quoteCheck'
 import { parseNumberInput } from '../domain/format'
 import { BAND_LABELS } from '../domain/verdict'
 
@@ -44,13 +44,19 @@ const TONES: Record<QuoteRating, { cls: string; label: string }> = { reasonable:
 
 export function QuoteCheck({ brief }: { brief: ShopBrief }) {
   const [quoteRaw, setQuoteRaw] = useState('')
-  const [checks, setChecks] = useState<DiagnosisCheck[]>(() => diagnosisChecksFromRequest(brief.request))
+  const [checksDone, setChecksDone] = useState<boolean | null>(null)
   const quoted = parseNumberInput(quoteRaw)
-  const result = quoted != null && quoted > 0 ? checkQuote({ fairLow: brief.fairLow, fairHigh: brief.fairHigh, quotedTotal: quoted, diagnosisChecks: checks }) : null
+  const result = quoted != null && quoted > 0 ? checkQuote({ fairLow: brief.fairLow, fairHigh: brief.fairHigh, quotedTotal: quoted, checksDone }) : null
   const midpoint = brief.fairLow != null && brief.fairHigh != null ? Math.round((brief.fairLow + brief.fairHigh) / 2) : undefined
-  return <section class="qc sb-chrome"><h3 class="qc-title">Got a quote? Check it.</h3><p class="chk-sub">On your side of the counter — nothing here is saved or shared.</p>
+  return <section class="qc sb-chrome"><h3 class="qc-title">Got a quote? Check it.</h3><p class="chk-sub">Nothing here is saved or shared.</p>
     <label class="qc-field"><span class="qc-field-lbl">What did they quote?</span><span class="qc-input-wrap"><span class="qc-dollar" aria-hidden="true">$</span><input type="text" inputMode="decimal" class="qc-input" placeholder={midpoint ? String(midpoint) : 'Amount'} value={quoteRaw} onInput={(e) => setQuoteRaw((e.target as HTMLInputElement).value)} aria-label="Quoted total in dollars" /></span></label>
-    {checks.length > 0 && <div class="qc-checks"><div class="qc-checks-lbl">Did the shop do these before quoting?</div>{checks.map((check) => <div key={check.id} class="qc-check"><span class="qc-check-label">{check.label}?</span><span class="qc-check-btns" role="group" aria-label={check.label}><button type="button" class={`qc-yn${check.done === true ? ' is-on' : ''}`} aria-pressed={check.done === true} onClick={() => setChecks((all) => all.map((item) => item.id === check.id ? { ...item, done: item.done === true ? null : true } : item))}>Yes</button><button type="button" class={`qc-yn qc-yn-no${check.done === false ? ' is-on' : ''}`} aria-pressed={check.done === false} onClick={() => setChecks((all) => all.map((item) => item.id === check.id ? { ...item, done: item.done === false ? null : false } : item))}>No</button></span></div>)}</div>}
+    {asksForChecks(brief.request) && <div class="qc-checks"><div class="qc-check">
+      <span class="qc-check-label" id="qc-checks-q">Did the shop do everything under “Ask the shop to” before quoting?</span>
+      <span class="qc-check-btns" role="group" aria-labelledby="qc-checks-q">
+        <button type="button" class={`qc-yn${checksDone === true ? ' is-on' : ''}`} aria-pressed={checksDone === true} onClick={() => setChecksDone(checksDone === true ? null : true)}>Yes</button>
+        <button type="button" class={`qc-yn qc-yn-no${checksDone === false ? ' is-on' : ''}`} aria-pressed={checksDone === false} onClick={() => setChecksDone(checksDone === false ? null : false)}>No</button>
+      </span>
+    </div></div>}
     {result && <div class={`qc-result ${TONES[result.rating].cls}`} role="status"><div class="qc-rating"><span class="qc-dot" aria-hidden="true" />{TONES[result.rating].label}</div>{result.reasons.map((reason) => <p key={reason} class="qc-reason">{reason}</p>)}<div class="qc-script"><div class="qc-script-lbl">Worth asking</div><ul>{result.secondOpinionScript.map((item) => <li key={item}>{item}</li>)}</ul></div></div>}
   </section>
 }

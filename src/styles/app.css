@@ -1774,9 +1774,17 @@ iframe.preview-media {
   gap: 6px;
   padding: 28px;
 }
-.preview-fallback-icon {
-  font-size: 2.4rem;
+.preview-fallback-icon svg {
+  width: 40px;
+  height: 40px;
 }
+/* The paperclip beside a file count or name, sized to its line of text. */
+.clip-icon {
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.2em;
+}
+.clip-count { white-space: nowrap; }
 .doc-meta {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2185,25 +2193,12 @@ iframe.preview-media {
   margin: 0;
   font-size: 1.35rem;
 }
-.cost-vehicle-summary {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: 0.95rem;
-  line-height: 1.45;
-}
-.cost-vehicle-summary span,
-.cost-vehicle-summary + .cost-cat-list {
-  font-variant-numeric: tabular-nums;
-}
+.cost-vehicle-total { margin-left: auto; font: 600 17px var(--font-mono); }
 .cost-note .cost-per-mile {
   font-family: var(--font-mono);
   font-weight: 600;
   color: var(--text);
   font-variant-numeric: tabular-nums;
-}
-.cost-vehicle-summary span {
-  font-family: var(--font-mono);
-  font-weight: 600;
 }
 
 /* iOS-style segmented control for the All-time / year toggle. */
@@ -2260,13 +2255,13 @@ iframe.preview-media {
 
 .cost-cat-list {
   list-style: none;
-  margin: 12px 0 0;
-  padding: 12px 0 0;
-  border-top: 0.5px solid var(--border);
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
+.cost-cat-list .cost-row:first-child { border-top: 0; padding-top: 6px; }
 .cost-bar {
   height: 7px;
   background: var(--bg-inset);
@@ -3620,15 +3615,6 @@ a.list-row:hover {
   border-radius: 12px;
   padding: 15px 16px 13px;
 }
-.cv-tag {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  font-size: 14px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  opacity: 0.92;
-  margin-bottom: 7px;
-}
 .cv-headline {
   font-family: var(--font-signal);
   font-weight: 800;
@@ -4799,15 +4785,6 @@ a.list-row:hover {
   min-width: 0;
 }
 .qc-checks { margin: 14px 0; }
-.qc-checks-lbl {
-  font-family: var(--font-signal);
-  font-weight: 700;
-  font-size: 14px;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-bottom: 8px;
-}
 .qc-check {
   display: flex;
   align-items: center;

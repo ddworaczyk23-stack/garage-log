@@ -38,7 +38,7 @@ export const GENERIC_BASE_TEMPLATE: ScheduleTemplateEntry[] = [
     category: 'oil-change',
     factoryInterval: { miles: 7500, months: 12 },
     mechanicConsensusInterval: { miles: 5000, months: 6 },
-    consensusNote: 'General default — most manufacturers publish 5,000–10,000 mi. Short trips, heat, and stop-and-go wear oil faster; check your manual.',
+    consensusNote: 'General default. Most manufacturers publish 5,000–10,000 mi. Short trips, heat, and stop-and-go wear oil faster; check your manual.',
   },
   {
     category: 'tire-rotation',
@@ -86,7 +86,7 @@ export const GENERIC_BASE_TEMPLATE: ScheduleTemplateEntry[] = [
     category: 'battery-check',
     factoryInterval: { miles: null, months: 12 },
     mechanicConsensusInterval: { miles: null, months: 12 },
-    consensusNote: 'Annual load/charge test — most batteries last 3–5 years. Check your manual.',
+    consensusNote: 'Annual load/charge test. Most batteries last 3–5 years. Check your manual.',
   },
   {
     category: 'wheel-alignment',

@@ -17,7 +17,7 @@ export function TraitPickers({ power, trans, belt, drivetrain, onPower, onTrans,
     <ChipPicker legend="Engine type" value={power} options={POWER_OPTIONS} onChange={(value) => onPower(value as VehicleTraits['power'])} />
     {power !== 'hybrid' && power !== 'ev' && <ChipPicker legend="Transmission" value={trans} options={TRANS_OPTIONS} onChange={(value) => onTrans(value as VehicleTraits['trans'])} />}
     {power !== 'ev' && <ChipPicker legend="Timing belt?" value={belt} options={BELT_OPTIONS} onChange={(value) => onBelt(value as 'yes' | 'no' | 'not-sure')} hint="Not sure? Check your manual. Most newer cars have a chain." />}
-    <ChipPicker legend="Drivetrain — optional" value={drivetrain} options={DRIVETRAINS.map((value) => [value, value] as const)} onChange={(value) => onDrive(value === drivetrain ? '' : value)} />
+    <ChipPicker legend="Drivetrain (optional)" value={drivetrain} options={DRIVETRAINS.map((value) => [value, value] as const)} onChange={(value) => onDrive(value === drivetrain ? '' : value)} />
   </>
 }
 

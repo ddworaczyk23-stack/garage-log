@@ -117,7 +117,7 @@ export function ScheduleReview({ identity, traits, templateKey, unsure, edits, c
       </header>
 
       <label class="schedule-current admin-field">
-        <span class="muted small">Current miles — optional</span>
+        <span class="muted small">Current miles (optional)</span>
         <input
           type="number"
           inputMode="numeric"

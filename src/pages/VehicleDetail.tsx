@@ -624,7 +624,7 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
 
         {notSetUp && (
           <p class="muted small vd-schedule-note">
-            No history yet — estimates use the factory schedule. Log your last service to personalize them.
+            No history yet. Estimates use the factory schedule. Log your last service to personalize them.
           </p>
         )}
 
@@ -637,7 +637,7 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
             {actionable.length === 0 ? (
               // Never reassure about a car Coast doesn't know yet (PRODUCT.md
               // principle 1); the not-set-up note above already explains it.
-              !notSetUp && <p class="muted small">Nothing needs attention right now — nice.</p>
+              !notSetUp && <p class="muted small">Nothing needs attention right now. Nice.</p>
             ) : (
               actionableRest.length > 0 && <ul class="vd-ledger">{actionableRest.map(renderRow)}</ul>
             )}

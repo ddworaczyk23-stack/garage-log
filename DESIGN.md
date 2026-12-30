@@ -166,6 +166,11 @@ A half-pixel step (14.5px) is fine in the Small band, for tuning dense rows.
 
 **The Two Fonts Rule.** Words in Overpass, numbers in Overpass Mono. Small mixed lines such as "Every 5,000 mi or 6 mo" use Overpass. No third face, ever. Verdicts never render in the mono. Overpass's middle dot has zero width, so a `Coast Dot` @font-face supplies U+00B7 from a system font (app.css top).
 
+### Words
+- **No long dashes** in anything Coast says (David, 2026-12-30: they read as AI-written). Use two short sentences, a colon or a comma. `tests/dashes.test.ts` fails on one. A dash alone may stand for an empty value.
+- **A label never repeats what is beside it.** No small capitals above a title that already says it, such as "Service" over "Engine oil & filter" or "Verdict" on the sign under "Your F-150 verdict".
+- **No emoji as icons.** Draw them in `components/icons.tsx`.
+
 ## 4. Elevation
 
 Paper on concrete: white cards read as sheets resting on the canvas. Shadows are ambient material cues, not interaction signals — soft, cool-tinted (asphalt-hued, never warm gray), and shallow. Depth hierarchy is carried primarily by surface color (concrete → paper → white) plus hairline borders; shadows only confirm it. Hover adds a restrained lift on link-cards; nothing "pops."
@@ -207,7 +212,7 @@ Matter-of-fact and sturdy: solid fills, 10px control radius, no ornamentation. C
 - **Desktop (≥1024px):** Left sidebar with the same items; Check as a prominent block.
 
 ### The Verdict Panel (signature)
-The road sign itself: a saturated signal-color slab (band color as full background), rounded 16px, containing an Overpass Mono uppercase tag ("VERDICT · FIX NOW"), the 24px/800 Overpass headline, and a 15.5px Overpass sentence — all in white. Beneath it, the **Urgency Ruler**: a 9px four-zone track (red/amber/blue/green segments) with a pin marking position within the band. These two components are the brand; reuse them (`.cv-panel`, `.cv-ruler`) rather than inventing new status displays.
+The road sign itself: a saturated signal-color slab (band color as full background), rounded 16px, containing the 24px/800 Overpass headline, and a 15.5px Overpass sentence — all in white. Beneath it, the **Urgency Ruler**: a 9px four-zone track (red/amber/blue/green segments) with a pin marking position within the band. These two components are the brand; reuse them (`.cv-panel`, `.cv-ruler`) rather than inventing new status displays.
 
 ### Radius Scale
 `--radius-control` (10px) and `--radius`/card (16px) are the two semantic tokens for controls and top-level cards. Nested and one-off surfaces step between them rather than picking arbitrary values:

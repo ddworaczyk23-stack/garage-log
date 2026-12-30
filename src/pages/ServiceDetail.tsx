@@ -79,7 +79,7 @@ export function ServiceDetail({ id }: { id: string }) {
         ‹ {vehicleLabel(vehicle)}
       </a>
 
-      <PageHeader eyebrow="Service" title={label} />
+      <PageHeader title={label} />
 
       {r && (
         // The same road sign as the vehicle verdict, for this one service.
@@ -195,10 +195,9 @@ export function ServiceDetail({ id }: { id: string }) {
         <div class="box-head"><h3>History</h3><span class="box-key">{history.count} {history.count === 1 ? 'time' : 'times'} logged</span></div>
         <div class="box-body">
         {/* One data line instead of a tile grid (PRODUCT.md anti-reference). */}
-        {history.count > 0 && (
+        {(history.totalCost > 0 || history.count > 1) && (
           <p class="sd-stats-line">
             {[
-              `${history.count} ${history.count === 1 ? 'time' : 'times'}`,
               history.totalCost > 0 ? `${formatMoney(history.totalCost)} total` : null,
               history.count > 1 && history.avgCost != null ? `avg ${formatMoney(history.avgCost)}` : null,
               history.avgMilesBetween != null ? `every ~${formatMiles(history.avgMilesBetween)}` : null,

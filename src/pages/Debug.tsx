@@ -61,7 +61,7 @@ export function Debug() {
           Write timestamp to IndexedDB
         </button>
         <p class="muted small">
-          Tap it, then reload the app — the timestamp should persist.
+          Tap it, then reload the app. The timestamp should persist.
         </p>
       </div>
 
