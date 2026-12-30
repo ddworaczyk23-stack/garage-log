@@ -48,7 +48,7 @@ select {
 .schedule-row-open:active,
 .vd-log-sheet button:active {
   opacity: 1;
-  background: rgb(var(--ink) / 0.08);
+  background: rgb(var(--ink) / 0.05);
 }
 /* (these sit inside the card's 20px sides, so the shade reaches out to them) */
 .box-body .box-row[href]:active,
@@ -56,11 +56,15 @@ select {
 .fold-head:active,
 .vd-row:not(.is-overdue) .vd-row-hit:active {
   border-radius: 0;
-  box-shadow: -20px 0 rgb(var(--ink) / 0.08), 20px 0 rgb(var(--ink) / 0.08);
+  box-shadow: -20px 0 rgb(var(--ink) / 0.05), 20px 0 rgb(var(--ink) / 0.05);
 }
 /* A plain card's sides are 16px. */
 .card:not(.box) .fold-head:active {
-  box-shadow: -16px 0 rgb(var(--ink) / 0.08), 16px 0 rgb(var(--ink) / 0.08);
+  box-shadow: -16px 0 rgb(var(--ink) / 0.05), 16px 0 rgb(var(--ink) / 0.05);
+}
+/* Square at rest too, or the corners jump as the shade fades. */
+.vd-row:not(.is-overdue) .vd-row-hit {
+  border-radius: 0;
 }
 .card.box > .box-row:last-child {
   border-radius: 0 0 var(--radius) var(--radius);
@@ -492,6 +496,22 @@ dialog.sheet.is-in::backdrop {
     transition: opacity 0.18s ease-out, background-color 0.18s ease-out;
   }
   :where(a[href], button, summary, .file-picker):active {
+    transition-duration: 0s;
+  }
+  /* Rows let go slowly, so a quick tap never blinks (David, 2026-12-30:
+     "some rows flash when tapped"). The shade's sides are its shadow. */
+  .box-row[href],
+  .ms-row,
+  .fold-head,
+  .vd-row-hit,
+  .schedule-row-open {
+    transition: background-color 0.35s ease-out, box-shadow 0.35s ease-out;
+  }
+  .box-row[href]:active,
+  .ms-row:active,
+  .fold-head:active,
+  .vd-row-hit:active,
+  .schedule-row-open:active {
     transition-duration: 0s;
   }
 

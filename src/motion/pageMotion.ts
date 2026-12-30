@@ -82,6 +82,24 @@ export function picture(main: HTMLElement, header: HTMLElement | null): HTMLElem
   return box
 }
 
+/** What was tapped to cause this move, and when. */
+let tapped: { el: HTMLElement; at: number } | null = null
+
+/** The old page with the tapped row still pressed. By now the finger is up and
+ *  the row is letting go; a picture without its shade would blink it off. */
+function pressedPicture(main: HTMLElement, header: HTMLElement | null): HTMLElement {
+  const el = tapped && performance.now() - tapped.at < 700 && main.contains(tapped.el) ? tapped.el : null
+  tapped = null
+  if (!el) return picture(main, header)
+  const { backgroundColor, boxShadow, opacity, scale } = getComputedStyle(el)
+  el.dataset.pressed = ''
+  const box = picture(main, header)
+  delete el.dataset.pressed
+  const copy = box.querySelector<HTMLElement>('[data-pressed]')
+  if (copy) Object.assign(copy.style, { backgroundColor, boxShadow, opacity, scale })
+  return box
+}
+
 /** Finish a move that is still playing. */
 export const endMove = (): void => running?.end()
 
@@ -101,7 +119,7 @@ export function movePage(kind: PageMove, toY?: number, newHeader = false): void 
 
   const header = document.querySelector<HTMLElement>('.app-header')
   const rides = !!header && innerWidth < 1024 && (newHeader || headerRides(main, toY))
-  const ghost = prefersReducedMotion() || document.hidden ? null : picture(main, rides ? header : null)
+  const ghost = prefersReducedMotion() || document.hidden ? null : pressedPicture(main, rides ? header : null)
   if (ghost && header && !rides) header.dataset.moving = 'still'
   const dim = document.createElement('div')
   dim.className = 'page-dim'
@@ -191,6 +209,14 @@ const EDGE_PX = 32
 let edgeTouchAt = -Infinity
 let systemMoved = false
 export function trackSystemSwipes(): void {
+  addEventListener(
+    'click',
+    (e) => {
+      const el = (e.target as Element | null)?.closest?.<HTMLElement>('a[href], button')
+      tapped = el ? { el, at: performance.now() } : null
+    },
+    true,
+  )
   addEventListener(
     'touchstart',
     (e) => {

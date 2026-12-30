@@ -119,3 +119,19 @@ test('a photo can be pulled shut, unless its tags were typed in', async ({ page 
   await page.waitForTimeout(500)
   await expect(viewer).toBeVisible()
 })
+
+test('a tapped row stays shaded while the next page slides in', async ({ page }) => {
+  await page.goto('/')
+  await addCar(page, { year: '2019', make: 'Toyota', model: 'Camry', miles: '48000' })
+  await page.getByRole('button', { name: 'Estimated schedule' }).click()
+  await page.waitForTimeout(500)
+  // The old page is a picture that lasts under half a second: note it as it goes up.
+  await page.evaluate(() => {
+    new MutationObserver(() => {
+      const row = document.querySelector<HTMLElement>('.page-ghost [data-pressed]')
+      if (row) document.body.dataset.shade = getComputedStyle(row).backgroundColor
+    }).observe(document.querySelector('.page-ghost-slot')!, { childList: true })
+  })
+  await page.locator('.vd-row-hit').first().tap({ position: { x: 200, y: 14 } })
+  await expect(page.locator('body')).toHaveAttribute('data-shade', /0\.0[1-5]/)
+})
