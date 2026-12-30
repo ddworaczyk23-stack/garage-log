@@ -28,6 +28,13 @@ describe('which way a page moves', () => {
     expect(pageMove('/check/a', '/check', true)).toBe('melt')
     expect(pageMove('/check', '/vehicles', true)).toBe('melt')
   })
+  it('closes Check back into the button when leaving, not when going on to a brief', () => {
+    expect(pageMove('/check', '/vehicles', false, true)).toBe('close')
+    expect(pageMove('/check/a', '/vehicle/a', false, true)).toBe('close')
+    expect(pageMove('/check/a', '/check', false, true)).toBe('pop')
+    expect(pageMove('/check/a', '/brief/1', false)).toBe('push')
+    expect(pageMove('/brief/1', '/check/a', false, true)).toBe('pop')
+  })
   it('leaves switching cars and same-page taps alone', () => {
     expect(pageMove('/vehicle/a', '/vehicle/b', false)).toBeNull()
     expect(pageMove('/', '/', true)).toBeNull()
