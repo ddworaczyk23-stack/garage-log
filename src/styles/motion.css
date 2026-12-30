@@ -62,6 +62,9 @@ select {
 .card:not(.box) .fold-head:active {
   box-shadow: -16px 0 rgb(var(--ink) / 0.05), 16px 0 rgb(var(--ink) / 0.05);
 }
+.card.vd-cover .fold-head:active {
+  box-shadow: -20px 0 rgb(var(--ink) / 0.05), 20px 0 rgb(var(--ink) / 0.05);
+}
 /* Square at rest too, or the corners jump as the shade fades. */
 .vd-row:not(.is-overdue) .vd-row-hit {
   border-radius: 0;
@@ -429,7 +432,7 @@ dialog.sheet.is-in::backdrop {
     transition: grid-template-rows 0.36s var(--ease-glide), opacity 0.28s ease-out;
   }
   .fold-inner {
-    transition: padding-top 0.3s var(--ease-glide);
+    transition: padding-bottom 0.3s var(--ease-glide);
   }
   .chev {
     transition: transform 0.32s var(--ease-glide), background 0.12s ease, color 0.12s ease;
