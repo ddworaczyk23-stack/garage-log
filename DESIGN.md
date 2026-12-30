@@ -109,6 +109,8 @@ A restrained daylight palette under four saturated signal colors that carry all 
 ### Frame
 - **Night-Road Navy** (#0f2a44): The app's chrome — the top bar, each page's title band (back link, eyebrow, title, meta; it bleeds edge to edge and joins the top bar), and the bottom nav (desktop: the left rail). White text on it; **On-Navy Accent** (#9cc3f0, 8.2:1, light blue; in the light theme, used only on navy) for links, eyebrows, icons and step dots; white at 74% (8.6:1) for secondary text. Added 2026-10-13 because the all-grey-and-white screens read as plain.
 
+**The band is lit from below** (David, 2026-12-30). On every page but Home the title band fades from navy at the top to a lighter navy at its bottom edge, fainter on Check's blue. Home has the moving light there instead (see Motion). Both stay dim enough for 4.5:1 text.
+
 **The Frame Is Not a Signal Rule.** Navy is chrome only. It never carries status, never appears inside a card, and is dark enough that it can't be read as the guide-sign blue "can coast" band. Cards stay white on concrete so the four signal colors keep their meaning.
 
 ### Neutral
