@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
 import { scrollPageTop } from '../motion/pageMotion'
+import { inCheck } from '../motion/route'
 
 interface NavProps {
   route: string
@@ -48,7 +49,7 @@ const SettingsIcon = (
 
 // The raised center action — a speech bubble with a question mark. Coast's
 // core verb: "something's up? get an answer." Filled white on the accent disc.
-const CheckIcon = (
+export const CheckIcon = (
   <svg viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M14 5.5C9 5.5 5.5 8.8 5.5 13c0 2.1.9 4 2.4 5.3L7 22.5l4-1.7c.9.3 1.9.4 3 .4 5 0 8.5-3.3 8.5-7.5S19 5.5 14 5.5Z" />
     <path d="M14 10.5v3.2" />
@@ -87,7 +88,7 @@ const ITEMS: {
 ]
 
 export function Nav({ route }: NavProps) {
-  const checkActive = route === '/check' || route.startsWith('/check/')
+  const checkActive = inCheck(route)
   // Split the four tabs 2 + [center action] + 2 so the raised Check button
   // sits in the middle without crowding a label.
   const left = ITEMS.slice(0, 2)
@@ -136,7 +137,7 @@ export function Nav({ route }: NavProps) {
   }
 
   return (
-    <nav class="bottom-nav">
+    <nav class={`bottom-nav${checkActive ? ' is-away' : ''}`}>
       <div class="nav-scroll" ref={scrollRef}>
         <span class="nav-pill" aria-hidden="true" />
         {left.map(tab)}

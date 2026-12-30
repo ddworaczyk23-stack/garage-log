@@ -4,8 +4,9 @@
 /** Pages that are one long unsaved form, much of it filled in by taps. */
 const FORM_ROUTES = ['/add-vehicle', '/import/', '/check/']
 
-/** An open popup, or an editor that is only on screen while in use. */
-const EDITING = 'dialog[open], [aria-modal="true"], form'
+/** An open popup, an editor that is only on screen while in use, or a check that
+ *  is under way (with one car it runs on /check itself). */
+const EDITING = 'dialog[open], [aria-modal="true"], form, .chk-flowtop'
 
 /** Losing one of these costs nothing (or a reload can't lose it). */
 const HARMLESS = ['search', 'checkbox', 'radio', 'file']

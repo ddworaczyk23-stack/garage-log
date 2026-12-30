@@ -22,7 +22,7 @@ import { composeBrief } from '../domain/shopBrief'
 import { formatMoneyRange } from '../domain/format'
 import { CONCERN_PIN, knownReminders, type SignalBand } from '../domain/verdict'
 import { vehicleLabel } from '../domain/vehicle'
-import { Loading, SkeletonPage, EmptyState, PageHeader } from '../components/ui'
+import { SkeletonPage, EmptyState, PageHeader } from '../components/ui'
 import type { Vehicle, Concern, MaintenanceCategory } from '../types'
 import { VehicleRow } from '../components/VehicleRow'
 import { ChevronRightIcon } from '../components/icons'
@@ -72,12 +72,9 @@ function CheckPicker() {
   const vehicles = useQuery(() => db.vehicles.orderBy('name').toArray(), [], 'check-vehicles', (v) => v.length > 1)
   if (!vehicles) return <SkeletonPage rows={2} />
 
-  // (Only lists of 2+ are cached, so this redirect always acts on fresh data.)
+  // (Only lists of 2+ are cached, so this always acts on fresh data.)
   // With a single vehicle there's nothing to choose — go straight in.
-  if (vehicles.length === 1) {
-    window.location.hash = `#/check/${vehicles[0].id}`
-    return <Loading label="Opening…" />
-  }
+  if (vehicles.length === 1) return <CheckVehicle vehicleId={vehicles[0].id} only />
 
   if (vehicles.length === 0) {
     return (
@@ -115,7 +112,9 @@ interface FlowData {
   context: TriageContext
 }
 
-function CheckVehicle({ vehicleId }: { vehicleId: string }) {
+/** `only`: there is no other car, so no list to go back to. */
+function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: boolean }) {
+  const home = `#/check${only ? '' : `/${vehicleId}`}`
   const reduced = useReducedMotion()
   const data = useQuery<FlowData>(
     async () => {
@@ -162,7 +161,7 @@ function CheckVehicle({ vehicleId }: { vehicleId: string }) {
   useEffect(() => {
     function onPopState(event: PopStateEvent) {
       // Leaving for another page: that page change plays its own motion.
-      if (!window.location.hash.startsWith(`#/check/${vehicleId}`)) return
+      if (window.location.hash !== home) return
       const targetDepth = typeof event.state?.chk === 'number' ? event.state.chk : 0
       // Depth 0 is the symptom list (the entry before the first push).
       if (targetDepth === 0) {
@@ -255,7 +254,7 @@ function CheckVehicle({ vehicleId }: { vehicleId: string }) {
   if (!playbook) {
     return (
       <section class="page chk">
-        <PageHeader eyebrow={`Checking ${vehicleLabel(vehicle)}`} title="What’s going on?" prefix={<FlowTop onBack={back} />}>
+        <PageHeader eyebrow={`Checking ${vehicleLabel(vehicle)}`} title="What’s going on?" prefix={only ? undefined : <FlowTop onBack={back} />}>
           <p class="page-header-prose">Pick what’s closest.</p>
         </PageHeader>
         {data.concerns.length > 0 && (

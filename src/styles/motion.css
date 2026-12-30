@@ -78,6 +78,7 @@ a.list-row:active,
 .vd-sticky:active,
 .sheet-close:active,
 .modal-close:active,
+.check-close:active,
 .nav-item:active,
 .nav-check:active,
 .schedule-switch:active,
@@ -141,10 +142,113 @@ a.list-row:active,
 .app-header[data-moving='still'] {
   z-index: 14;
 }
+/* Opening Check (motion/checkOpening.ts): the ring runs just ahead of the page. */
+.check-ring {
+  position: fixed;
+  z-index: 12;
+  border-radius: 50%;
+  background: var(--sig-blue);
+  pointer-events: none;
+  will-change: transform;
+}
+.vehicle-row .vehicle-emoji {
+  position: relative;
+}
+.vehicle-row .vehicle-emoji::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border: 3px solid var(--sig-blue);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
 /* Pinned controls would ride along with a moving page. They come in once it lands. */
 .app-main[data-moving] .vd-sticky,
 .app-main[data-moving] .schedule-footer {
   display: none;
+}
+
+/* ---------- Check is its own screen (phones and tablets) ----------
+   Blue like the round button it grows out of, no tab bar, an X to leave.
+   The colors sit on the page and header themselves, not on the whole app, so
+   the picture of the page being left keeps its own. Computers keep the rail. */
+.check-bar {
+  display: none;
+}
+@media (max-width: 1023px) {
+  .app-header.is-check,
+  .app-main.is-check {
+    --frame: #1b5faa;
+    --on-frame-accent: #d6e6f9; /* 5:1 on this blue */
+    --on-frame-muted: rgba(255, 255, 255, 0.86);
+  }
+  .app-main.is-check {
+    --nav-height: 0px;
+  }
+  html:has(.app-main.is-check):not(.near-end),
+  html:has(.app-main.is-check):not(.near-end) body {
+    background: #1b5faa;
+  }
+  /* The body's own overflow would stop the header from sticking. .app-shell
+     already clips sideways. */
+  html:has(.app-main.is-check) body {
+    overflow-x: clip;
+  }
+  .app-header.is-check,
+  .app-header.is-check[data-moving] {
+    position: sticky; /* the X is always in reach */
+    top: 0;
+  }
+  .app-header.is-check {
+    padding-block: calc(env(safe-area-inset-top) + 4px) 4px;
+  }
+  .app-header.is-check > .app-mark,
+  .app-header.is-check > .app-title {
+    display: none;
+  }
+  .check-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 668px;
+    color: var(--on-frame);
+  }
+  .check-bar-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .check-bar-title svg {
+    width: 26px;
+    height: 26px;
+  }
+  .check-close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .check-close svg {
+    width: 26px;
+    height: 26px;
+  }
+  .check-close:focus-visible {
+    outline-color: currentColor;
+  }
+  .bottom-nav.is-away {
+    transform: translateY(calc(100% + 40px));
+    visibility: hidden;
+  }
 }
 
 /* ---------- Bottom sheet ---------- */
@@ -216,6 +320,22 @@ dialog.sheet.is-in::backdrop {
     }
     dialog.sheet.is-leaving {
       animation: panel-leave 0.16s var(--ease-leave) both;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .bottom-nav {
+      transition: transform 0.32s var(--ease-glide);
+    }
+    .bottom-nav.is-away {
+      transition: transform 0.2s var(--ease-leave), visibility 0s 0.2s;
+    }
+    .check-close {
+      transition: scale 0.18s ease-out;
+    }
+    .check-close:active {
+      scale: 0.88;
+      transition-duration: 0s;
     }
   }
 

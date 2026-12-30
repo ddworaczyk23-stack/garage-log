@@ -1,5 +1,6 @@
 import { endMove, GLIDE, headerRides, pageScroll, picture, placePage, SLIDE_MAX_WIDTH } from './pageMotion'
 import { releaseMs } from './sheetMotion'
+import { inCheck } from './route'
 import { prefersReducedMotion } from './still'
 
 // Swiping back from the left edge on an iPhone.
@@ -33,10 +34,23 @@ let landingOn: Picture | null = null
 const isIphone = () => 'standalone' in navigator && navigator.maxTouchPoints > 0
 const find = (selector: string) => document.querySelector<HTMLElement>(selector)
 
-/** Call on every page change, while the old page is still on screen.
+/** The place in the history Check was opened from. */
+let checkFrom: number | null = null
+let closing = false
+
+/** The X in Check: back to the page it was opened from, however deep it went. */
+export function closeCheck(): void {
+  closing = true
+  const depth = at - (checkFrom ?? at)
+  if (depth < 1) location.hash = '#/' // reloaded in between: nowhere to go back to
+  else history.go(-depth - (Number(history.state?.chk) || 0))
+}
+
+/** Call on every page change, while the old page is still on screen. Answers
+ *  whether the change goes back.
  *  Add a car gets no picture: saving replaces its last step in the history, so
  *  Back does not return to what was on screen. The iPhone's own swipe does it. */
-export function leavePage(from: string): void {
+export function leavePage(from: string, to: string): boolean {
   const known: unknown = history.state?.at
   const next = typeof known === 'number' ? known : at + 1
   if (known !== next) history.replaceState({ ...history.state, at: next }, '')
@@ -45,7 +59,11 @@ export function leavePage(from: string): void {
     for (const old of pictures.keys()) if (old >= at || old < at - MAX_PICTURES) pictures.delete(old)
     if (from !== '/add-vehicle') pictures.set(at, { el: picture(main, find('.app-header')), y: pageScroll(), w: innerWidth, h: innerHeight })
   }
+  const back = next < at || closing
+  closing = false
+  if (next > at && inCheck(to) && !inCheck(from)) checkFrom = at
   at = next
+  return back
 }
 
 /** After a finished swipe: hold the picture until the real page is ready. */
@@ -71,7 +89,8 @@ function lift(pic: Picture) {
   const header = find('.app-header')
   const slot = find('.page-ghost-slot')!
   endMove()
-  const rides = !!header && headerRides(main, pic.y)
+  const other = !!header && header.classList.contains('is-check') !== !!pic.el.querySelector('.app-header.is-check')
+  const rides = !!header && (other || headerRides(main, pic.y))
   const dim = document.createElement('div')
   dim.className = 'page-dim'
   pic.el.dataset.layer = 'under'

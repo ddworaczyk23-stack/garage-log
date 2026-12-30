@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'preact/hooks'
-import { Nav } from './components/Nav'
+import { CheckIcon, Nav } from './components/Nav'
 import { Settings } from './pages/Settings'
 import { SignIn } from './components/SignIn'
 import { cloudConfigured } from './db/cloud'
 import { mayPull, trackTyping } from './components/pullGuard'
 import { ErrorBoundary } from './components/ui'
 import { cameFromSystemSwipe, movePage, pageScroll, placePage, trackSystemSwipes } from './motion/pageMotion'
-import { pageMove } from './motion/route'
-import { landSwipe, leavePage, trackSwipeBack } from './motion/swipeBack'
+import { inCheck, pageMove } from './motion/route'
+import { closeCheck, landSwipe, leavePage, trackSwipeBack } from './motion/swipeBack'
 import { Dashboard } from './pages/Dashboard'
 import { Vehicles } from './pages/Vehicles'
 import { AddVehicle } from './pages/AddVehicle'
@@ -65,15 +65,15 @@ function useHashRoute(): string {
       const to = currentRoute()
       const recent = click && performance.now() - click.at < 700 ? click : null
       click = null
-      const kind = pageMove(from, to, recent?.tab ?? false)
-      leavePage(from) // first: it takes a picture of the page being left
+      const back = leavePage(from, to) // first: it takes a picture of the page being left
+      const kind = pageMove(from, to, recent?.tab ?? false, back)
       if (landSwipe()) {
         // The finger already moved the page.
       } else if (kind) {
         left.set(from, pageScroll())
-        const y = kind === 'pop' ? (left.get(to) ?? 0) : 0
+        const y = kind === 'pop' || kind === 'close' ? (left.get(to) ?? 0) : 0
         if (cameFromSystemSwipe(!!recent)) placePage(y)
-        else movePage(kind, y)
+        else movePage(kind, y, inCheck(from) !== inCheck(to))
       }
       from = to
       setRoute(to)
@@ -150,6 +150,14 @@ function PullToRefresh() {
 
 export function App() {
   const route = useHashRoute()
+  const check = inCheck(route)
+  const ownScreen = check ? ' is-check' : ''
+  useEffect(() => {
+    // Android paints its status bar in this color, so it matches the header.
+    const phone = matchMedia('(max-width: 1023px)').matches
+    const color = check && phone ? '#1b5faa' : '#0f2a44'
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
+  }, [check])
 
   let page
   if (route === '/vehicles') page = <Vehicles />
@@ -181,7 +189,7 @@ export function App() {
     <>
     <div class="app-shell">
       <PullToRefresh />
-      <header class="app-header">
+      <header class={`app-header${ownScreen}`}>
         <svg class="app-mark" viewBox="0 0 22 22" aria-hidden="true">
           <circle cx="11" cy="11" r="9" fill="none" stroke="currentColor" stroke-width="2.6" />
           <path
@@ -193,9 +201,19 @@ export function App() {
           />
         </svg>
         <h1 class="app-title">Coast</h1>
+        {check && (
+          <div class="check-bar">
+            <span class="check-bar-title">{CheckIcon} Check</span>
+            <button type="button" class="check-close" aria-label="Close Check" onClick={closeCheck}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </div>
+        )}
       </header>
       <main
-        class={`app-main${route === '/' || route.startsWith('/vehicle/') ? ' app-main-wide' : ''}`}
+        class={`app-main${route === '/' || route.startsWith('/vehicle/') ? ' app-main-wide' : ''}${ownScreen}`}
       >
         {/* One key for every car page, so switching cars doesn't remount it
             (VehicleDetail keeps the old car up until the new one loads). */}
