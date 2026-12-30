@@ -1,5 +1,6 @@
 import { prefersReducedMotion, makeInert } from './still'
 import type { PageMove } from './route'
+import { checkClosing, checkOpening } from './checkOpening'
 
 // Page changes. Call movePage() right BEFORE the state change that swaps the
 // page: it lays a still picture of the old page over the screen, waits for the
@@ -53,6 +54,7 @@ function copyVisible(el: Element, depth: number): Node {
  *  both, it stays put. (On a computer it is part of the sidebar.) */
 export function headerRides(main: HTMLElement, toY: number | undefined): boolean {
   if (scroller(main) === main) return false
+  if (document.querySelector('.app-header.is-check')) return false // pinned
   const y = scroller(main).scrollTop
   return y > 0 !== (toY ?? y) > 0
 }
@@ -75,11 +77,12 @@ export function picture(main: HTMLElement, header: HTMLElement | null): HTMLElem
   return box
 }
 
-/** `toY`: where the new page should be scrolled to. Left out = stay put. */
 /** Finish a move that is still playing. */
 export const endMove = (): void => running?.end()
 
-export function movePage(kind: PageMove, toY?: number): void {
+/** `toY`: where the new page should be scrolled to. Left out = stay put.
+ *  `newHeader`: the new page has another header (Check), so it moves along. */
+export function movePage(kind: PageMove, toY?: number, newHeader = false): void {
   const main = document.querySelector<HTMLElement>('.app-main')
   const slot = document.querySelector<HTMLElement>('.page-ghost-slot')
   if (!main || !slot) return
@@ -92,7 +95,7 @@ export function movePage(kind: PageMove, toY?: number): void {
   running?.end()
 
   const header = document.querySelector<HTMLElement>('.app-header')
-  const rides = !!header && headerRides(main, toY)
+  const rides = !!header && innerWidth < 1024 && (newHeader || headerRides(main, toY))
   const ghost = prefersReducedMotion() || document.hidden ? null : picture(main, rides ? header : null)
   if (ghost && header && !rides) header.dataset.moving = 'still'
   const dim = document.createElement('div')
@@ -134,10 +137,24 @@ export function movePage(kind: PageMove, toY?: number): void {
   const go = () => {
     self.waiting = false
     if (!ghost) return self.end()
-    const slide = kind !== 'melt' && innerWidth < SLIDE_MAX_WIDTH
+    const narrow = innerWidth < SLIDE_MAX_WIDTH
+    const slide = (kind === 'push' || kind === 'pop') && narrow
+    const check =
+      narrow && kind === 'open'
+        ? checkOpening(main, rides ? header : null)
+        : narrow && kind === 'close'
+          ? checkClosing(ghost)
+          : null
     const play = (el: HTMLElement, frames: Keyframe[], duration: number, easing: string) =>
       animations.push(el.animate(frames, { duration, easing, fill: 'both' }))
-    if (slide) {
+    if (check) {
+      const over = kind === 'open'
+      main.dataset.moving = over ? 'over' : 'under'
+      if (rides) header.dataset.moving = main.dataset.moving
+      ghost.dataset.layer = over ? 'under' : 'over'
+      slot.append(check.ring)
+      animations.push(...check.play())
+    } else if (slide) {
       const away = [{ transform: 'none' }, { transform: 'translate3d(-28%,0,0)' }]
       const across = [{ transform: 'translate3d(100%,0,0)' }, { transform: 'none' }]
       const shade = [{ opacity: 0 }, { opacity: 1 }]
@@ -197,6 +214,8 @@ function finishEntrances(): void {
   for (const a of document.getAnimations()) {
     const effect = a.effect
     if (!(effect instanceof KeyframeEffect) || !effect.target?.closest('.app-main, .bottom-nav')) continue
+    // The whole bar coming back after Check is not an entrance the swipe showed.
+    if (effect.target.matches('.bottom-nav')) continue
     if (effect.getComputedTiming().endTime !== Infinity) a.finish()
   }
 }
