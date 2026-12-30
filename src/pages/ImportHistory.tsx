@@ -181,7 +181,7 @@ export function ImportHistory({ vehicleId }: Props) {
                 onInput={(e) => setText((e.target as HTMLTextAreaElement).value)}
               />
             </label>
-            <button class="btn" type="button" onClick={parse} disabled={!text.trim()}>
+            <button class="btn btn-end" type="button" onClick={parse} disabled={!text.trim()}>
               Preview
             </button>
           </section>
@@ -247,7 +247,7 @@ export function ImportHistory({ vehicleId }: Props) {
                     })}
                   </ul>
                   <button
-                    class="btn full"
+                    class="btn btn-end"
                     type="button"
                     onClick={runImport}
                     disabled={!included.length || importing}

@@ -578,7 +578,7 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
                   </div>
                 )}
               </dl>
-              <button type="button" class="btn-link" onClick={() => setEditingSpecs(true)}>
+              <button type="button" class="btn-link btn-end" onClick={() => setEditingSpecs(true)}>
                 Edit specifications
               </button>
             </>

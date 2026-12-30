@@ -141,7 +141,7 @@ export function Backup() {
           <div class="box-head"><h3>Export</h3><span class="box-key">{lastBackupAt ? `Last backup: ${formatShortDate(localDateISO(new Date(lastBackupAt)))}` : 'No backup yet'}</span></div>
           <div class="box-body">
           <p class="muted small">One file with everything, photos included.</p>
-          <button class="btn full" onClick={onExport} disabled={exporting}>
+          <button class="btn btn-end" onClick={onExport} disabled={exporting}>
             {exporting ? 'Preparing…' : 'Download backup'}
           </button>
           {exportNotice && (
