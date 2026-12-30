@@ -129,7 +129,7 @@ export function RuleOverrideEditor({ rule, onDone }: { rule: ReminderRule; onDon
           value={overrideKind}
           onChange={(e) => setOverrideKind((e.target as HTMLSelectElement).value as OverrideKind | '')}
         >
-          <option value="">On schedule — no override</option>
+          <option value="">On schedule (no override)</option>
           {OVERRIDE_KINDS.map((k) => (
             <option key={k} value={k}>
               {OVERRIDE_LABELS[k]}

@@ -5,7 +5,7 @@ import { recordCompletedEvent, updateEvent, type RuleOverrideInput } from '../db
 import { formatMoney, localDateISO, parseNumberInput } from '../domain/format'
 import { costLooksOff } from '../domain/cost'
 import { parseQuickEntry } from '../domain/quickEntry'
-import { DisclosureIcon } from './icons'
+import { DisclosureIcon, DocumentIcon } from './icons'
 import {
   CATEGORY_LABELS,
   MAINTENANCE_CATEGORIES,
@@ -148,7 +148,7 @@ export function EventForm({
     }
     if (result.vendor && !vendor.trim()) setVendor(result.vendor)
     if (!title.trim() && quickEntryText.trim()) setTitle(quickEntryText.trim())
-    setQuickEntryHint(result.hadMatch ? '' : 'Couldn’t detect a category — pick one above.')
+    setQuickEntryHint(result.hadMatch ? '' : 'Couldn’t detect a category. Pick one above.')
   }
 
   async function submit(e: Event) {
@@ -316,7 +316,7 @@ export function EventForm({
         <ul class="doc-remove-list">
           {newFiles.map((file, i) => (
             <li key={i}>
-              <span class="muted small">📎 {file.name}</span>
+              <span class="muted small file-name"><DocumentIcon class="clip-icon" /> {file.name}</span>
               <button
                 type="button"
                 class="btn-link"
@@ -333,7 +333,7 @@ export function EventForm({
         <ul class="doc-remove-list">
           {remainingDocs.map((d) => (
             <li key={d.id}>
-              <span class="muted small">📎 {d.filename}</span>
+              <span class="muted small file-name"><DocumentIcon class="clip-icon" /> {d.filename}</span>
               <button
                 type="button"
                 class="btn-link"
@@ -452,7 +452,7 @@ export function EventForm({
                     value={performedBy}
                     onChange={(e) => setPerformedBy((e.target as HTMLSelectElement).value as PerformedBy)}
                   >
-                    <option value="">— not set —</option>
+                    <option value="">Not set</option>
                     {PERFORMED_BY_KINDS.map((k) => (
                       <option key={k} value={k}>
                         {PERFORMED_BY_LABELS[k]}
@@ -519,7 +519,7 @@ export function EventForm({
                       value={overrideKind}
                       onChange={(e) => setOverrideKind((e.target as HTMLSelectElement).value as OverrideKind | '')}
                     >
-                      <option value="">— none —</option>
+                      <option value="">None</option>
                       {OVERRIDE_KINDS.map((k) => (
                         <option key={k} value={k}>
                           {OVERRIDE_LABELS[k]}

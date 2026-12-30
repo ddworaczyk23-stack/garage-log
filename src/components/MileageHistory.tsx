@@ -46,7 +46,7 @@ export function MileageHistory({ vehicleId, embedded = false }: { vehicleId: str
   const content = loading ? (
     <Loading />
   ) : items.length === 0 ? (
-    <p class="muted small">No mileage yet — use + Log to add an odometer reading, or log a service.</p>
+    <p class="muted small">No mileage yet. Use + Log to add an odometer reading, or log a service.</p>
   ) : (
     <CappedList
       key={vehicleId}

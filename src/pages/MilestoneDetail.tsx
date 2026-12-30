@@ -94,7 +94,7 @@ export function MilestoneDetail({ vehicleId, miles }: { vehicleId: string; miles
         ‹ {vehicleLabel(vehicle)}
       </a>
 
-      <PageHeader eyebrow="Milestone" title={milestoneName(miles)} />
+      <PageHeader title={milestoneName(miles)} />
 
       <section class="card">
         <div class="sd-status-row">

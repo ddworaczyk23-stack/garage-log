@@ -259,7 +259,7 @@ function headline(band: SignalBand, count: number): string {
 function sentence(band: SignalBand, top: ComputedReminder | null, next: ComputedReminder | null): string {
   if (band === 'fix-now' && top) {
     const extra = next && itemBand(next) === 'fix-now' ? ' Another item is past due too.' : ''
-    return `${top.rule.label} is ${overdueText(top)} — sorting it soon keeps it a routine job.${extra}`
+    return `${top.rule.label} is ${overdueText(top)}. Sorting it soon keeps it a routine job.${extra}`
   }
   if (band === 'book-soon' && top) {
     const when = windowText(top)
@@ -284,7 +284,7 @@ function sentence(band: SignalBand, top: ComputedReminder | null, next: Computed
 }
 
 function safeWindow(band: SignalBand, top: ComputedReminder | null): string | null {
-  if (band === 'fix-now') return 'Don’t put this off — book it this week.'
+  if (band === 'fix-now') return 'Don’t put this off. Book it this week.'
   if (!top) return null
   if (band === 'book-soon' && top.status === 'overdue') return 'Book it in the next few weeks.'
   if (band === 'book-soon') {
@@ -314,6 +314,11 @@ function firstIn(reminders: ComputedReminder[], statuses: MaintenanceStatus[]): 
 
 /** The slice of a triage Concern the verdict needs (structural, so callers can
  * pass types.ts Concern rows directly). Only OPEN concerns belong here. */
+/** Titles saved before 2026-12-30 have a long dash where today's have a colon. */
+export function concernTitle(c: { title: string }): string {
+  return c.title.replace(' — ', ': ')
+}
+
 export interface ConcernInput {
   title: string
   band: SignalBand
@@ -355,12 +360,12 @@ function concernSentence(band: SignalBand, c: ConcernInput, today: string): stri
   if (band === 'fix-now') {
     const age = concernAgeLabel(daysBetweenISO(c.createdDate, today))
     const when = age ?? `on ${formatShortDate(c.createdDate)}`
-    return `You flagged “${c.title}” ${when} — it reads as fix now. Don’t sit on it.`
+    return `You flagged “${concernTitle(c)}” ${when}. It reads as fix now. Don’t sit on it.`
   }
   if (band === 'book-soon') {
-    return `You flagged “${c.title}” on ${formatShortDate(c.createdDate)} — get it booked while it’s still a small job.`
+    return `You flagged “${concernTitle(c)}” on ${formatShortDate(c.createdDate)}. Get it booked while it’s still a small job.`
   }
-  return `You flagged “${c.title}” — it can wait, but keep an eye on it.`
+  return `You flagged “${concernTitle(c)}”. It can wait, but keep an eye on it.`
 }
 
 // Concern verdicts have no mileage/date depth, so the pin sits mid-zone
@@ -450,7 +455,7 @@ export function vehicleVerdict(
   const coastItems: CoastItem[] = [
     ...concerns
       .filter((c) => c.band === 'coast' && c !== sentenceConcern)
-      .map((c) => ({ label: c.title, window: `on your list since ${formatShortDate(c.createdDate)}` })),
+      .map((c) => ({ label: concernTitle(c), window: `on your list since ${formatShortDate(c.createdDate)}` })),
     ...watch
       .filter((r) => r !== (concernDriven ? null : top))
       .map((r) => ({ label: r.rule.label, window: windowText(r) ?? 'a while out' })),
@@ -475,7 +480,7 @@ export function vehicleVerdict(
     rulerPin: sentenceConcern ? CONCERN_PIN[band] : rulerPin(band, top),
     safeWindow: sentenceConcern
       ? band === 'fix-now'
-        ? 'Don’t put this off — book it this week.'
+        ? 'Don’t put this off. Book it this week.'
         : null
       : safeWindow(band, top),
     coastItems,
@@ -494,8 +499,8 @@ export function vehicleVerdict(
     unknownCount: known ? unknownReminders(reminders).length : 0,
     confidenceNote: stale
       ? noOdometer
-        ? 'No odometer on file — add a reading to tighten these windows.'
-        : 'Odometer estimate is stale — update it to tighten these windows.'
+        ? 'No odometer on file. Add a reading to tighten these windows.'
+        : 'Odometer estimate is stale. Update it to tighten these windows.'
       : null,
   }
 }

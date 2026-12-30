@@ -90,7 +90,7 @@ describe('composeBrief (triage-shaped facts)', () => {
   it('degrades gracefully with minimal facts and missing mileage', () => {
     const b = composeBrief(vehicle, null, { title: 'Something', band: 'book-soon' }, { known: false }, '2026-07-15')
     expect(b.metaLine).toContain('mileage not on file')
-    expect(b.symptom).toBe('No symptom — scheduled maintenance.')
+    expect(b.symptom).toBe('No symptom, scheduled maintenance.')
     expect(b.request).toContain('confirm this service is actually needed')
     expect(b.fairRange).toBeNull()
     expect(b.diyNote).toBeNull()
@@ -104,7 +104,7 @@ describe('briefToText', () => {
   it('mirrors every rendered field into shareable plain text', () => {
     const b = composeBrief(vehicle, 84231, triageFacts, { known: false }, '2026-07-15')
     const text = briefToText(b)
-    expect(text).toContain('SHOP BRIEF — 2020 Ford F-150 STX')
+    expect(text).toContain('SHOP BRIEF: 2020 Ford F-150 STX')
     expect(text).toContain('84,231 mi · prepared Jul 15, 2026')
     expect(text).toContain('Symptom: Grinding noise')
     expect(text).toContain('Fair range: $300–$700 at an independent shop')
@@ -122,7 +122,7 @@ describe('briefFromReminder (schedule-driven, real engine output)', () => {
     // Routine item: overdue is amber, not red (verdict.ts itemBand).
     expect(b.band).toBe('book-soon')
     expect(b.title).toBe('Engine oil & filter')
-    expect(b.symptom).toBe('Scheduled maintenance — 1,200 mi past due.')
+    expect(b.symptom).toBe('Scheduled maintenance: 1,200 mi past due.')
     expect(b.request).toContain('factory spec') // curated oil-change request
     expect(b.fineToDecline.join(' ')).toContain('flush')
     expect(b.historyNotes[0]).toContain('Last done Jan 1, 2026')

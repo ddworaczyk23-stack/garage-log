@@ -278,7 +278,7 @@ export function AddVehicle() {
   async function beginReview(e: Event) {
     e.preventDefault()
     if (!identity) {
-      setSubmitError('Enter the year, make, and model — the rest is optional.')
+      setSubmitError('Enter the year, make, and model. The rest is optional.')
       return
     }
     setSubmitError('')
@@ -430,7 +430,7 @@ export function AddVehicle() {
             )}
           </label>
           <label class="admin-field">
-            <span class="muted small">Trim — optional</span>
+            <span class="muted small">Trim (optional)</span>
             <input
               type="text"
               value={trim}
@@ -444,7 +444,7 @@ export function AddVehicle() {
               questions below cover it. */}
           {(versionList.status === 'ready' || versionList.status === 'loading') && (
             <label class="admin-field">
-              <span class="muted small">Engine &amp; drive — optional</span>
+              <span class="muted small">Engine &amp; drive (optional)</span>
               {versionList.status === 'ready' ? (
                 <select value={versionId} onChange={(e) => chooseVersion((e.target as HTMLSelectElement).value)}>
                   <option value="">Not sure (skip)</option>
@@ -461,7 +461,7 @@ export function AddVehicle() {
             </label>
           )}
           <label class="admin-field">
-            <span class="muted small">Engine — optional</span>
+            <span class="muted small">Engine (optional)</span>
             <input type="text" value={engine} onInput={(e) => setEngine((e.target as HTMLInputElement).value)} />
           </label>
           <TraitPickers power={power} trans={trans} belt={belt} drivetrain={drivetrain} onPower={setPower} onTrans={changeTrans} onBelt={changeBelt} onDrive={setDrivetrain} />
@@ -472,7 +472,7 @@ export function AddVehicle() {
           )}
           {duplicate && (
             <p class="notice" role="status">
-              {duplicate.label} is already in your garage — no duplicate was created.{' '}
+              {duplicate.label} is already in your garage. No duplicate was created.{' '}
               <a href={`#/vehicle/${duplicate.id}`}>View it →</a>
             </p>
           )}
@@ -498,7 +498,7 @@ export function AddVehicle() {
             </p>
           )}
           <label class="admin-field">
-            <span class="muted small">Engine — optional</span>
+            <span class="muted small">Engine (optional)</span>
             <input type="text" value={engine} onInput={(e) => setEngine((e.target as HTMLInputElement).value)} />
           </label>
           <TraitPickers power={power} trans={trans} belt={belt} drivetrain={drivetrain} onPower={setPower} onTrans={changeTrans} onBelt={changeBelt} onDrive={setDrivetrain} />
@@ -509,7 +509,7 @@ export function AddVehicle() {
           )}
           {duplicate && (
             <p class="notice" role="status">
-              {duplicate.label} is already in your garage — no duplicate was created.{' '}
+              {duplicate.label} is already in your garage. No duplicate was created.{' '}
               <a href={`#/vehicle/${duplicate.id}`}>View it →</a>
             </p>
           )}

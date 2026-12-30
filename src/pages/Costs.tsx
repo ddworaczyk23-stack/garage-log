@@ -2,9 +2,8 @@ import { useState } from 'preact/hooks'
 import { useQuery } from '../db/useQuery'
 import { getGarageCostSummary, type VehicleCostSummary } from '../db/summary'
 import { formatMoney } from '../domain/format'
-import { vehicleBody, vehicleLabel } from '../domain/vehicle'
+import { vehicleLabel } from '../domain/vehicle'
 import { EmptyState, PageHeader, SkeletonPage } from '../components/ui'
-import { VehicleIcon } from '../components/icons'
 import { Reveal } from '../components/motion/Reveal'
 import { useCountUp, useIntroGate, useReducedMotion } from '../motion/hooks'
 import type { CategoryCost, CostBreakdown } from '../domain/cost'
@@ -89,23 +88,17 @@ function VehicleCostCard({ summary, range }: { summary: VehicleCostSummary; rang
   return (
     <section class="card box">
       <div class="box-head">
-        <span class="vehicle-emoji" aria-hidden="true">
-          <VehicleIcon body={vehicleBody(vehicle)} />
-        </span>
-        <div>
-          <h3>{vehicleLabel(vehicle)}</h3>
-        </div>
-        <span class="box-key">{formatMoney(breakdown.total)}</span>
+        <h3>{vehicleLabel(vehicle)}</h3>
+        <span class="cost-vehicle-total">{formatMoney(breakdown.total)}</span>
       </div>
       <div class="box-body">
         {breakdown.byCategory.length === 0 ? (
         <p class="muted small cost-empty">No costs logged {rangeLabel}.</p>
       ) : (
         <>
-          <p class="cost-vehicle-summary">
-            <span>{formatMoney(breakdown.total)}</span>
-            {breakdown.maintenanceTotal > 0 && breakdown.repairTotal > 0 && ` · ${formatMoney(breakdown.repairTotal)} repairs`}
-          </p>
+          {breakdown.maintenanceTotal > 0 && breakdown.repairTotal > 0 && (
+            <p class="muted small">{formatMoney(breakdown.repairTotal)} of it was repairs</p>
+          )}
           <ul class="cost-cat-list">
             {breakdown.byCategory.map((c) => (
               <CategoryRow key={c.category} cost={c} />

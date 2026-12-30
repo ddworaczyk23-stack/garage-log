@@ -166,6 +166,11 @@ A half-pixel step (14.5px) is fine in the Small band, for tuning dense rows.
 
 **The Two Fonts Rule.** Words in Overpass, numbers in Overpass Mono. Small mixed lines such as "Every 5,000 mi or 6 mo" use Overpass. No third face, ever. Verdicts never render in the mono. Overpass's middle dot has zero width, so a `Coast Dot` @font-face supplies U+00B7 from a system font (app.css top).
 
+### Words
+- **No long dashes** in anything Coast says (David, 2026-12-30: they read as AI-written). Use two short sentences, a colon or a comma. `tests/dashes.test.ts` fails on one. A dash alone may stand for an empty value.
+- **A label never repeats what is beside it.** No small capitals above a title that already says it, such as "Service" over "Engine oil & filter" or "Verdict" on the sign under "Your F-150 verdict".
+- **No emoji as icons.** Draw them in `components/icons.tsx`.
+
 ## 4. Elevation
 
 Paper on concrete: white cards read as sheets resting on the canvas. Shadows are ambient material cues, not interaction signals — soft, cool-tinted (asphalt-hued, never warm gray), and shallow. Depth hierarchy is carried primarily by surface color (concrete → paper → white) plus hairline borders; shadows only confirm it. Hover adds a restrained lift on link-cards; nothing "pops."
@@ -187,6 +192,7 @@ Matter-of-fact and sturdy: solid fills, 10px control radius, no ornamentation. C
 - **Primary (`.btn`):** Solid Guide-Sign Blue fill, white text, 12px 18px padding, weight 600. Hover keeps the same blue; a press shrinks it to 0.96 at once and dims it, then eases back in 120ms (dim only under reduced motion); disabled at 0.55 opacity.
 - **Danger:** Signal Red fill, same geometry.
 - **Secondary (`.btn.btn-secondary`):** Tinted Guide-Sign Blue fill (`--accent-tint`) with Guide-Sign Blue text, same geometry as primary. Demotes the second action in a stacked pair (e.g. Check's "Make my shop brief", the shop brief's "Print it") so only one solid fill reads as primary per group.
+- **Placement (David, 2026-12-30):** the main button of a card or form sits in its bottom right, with Cancel or the lesser action to its left (`.form-actions`, `.fr-actions`, `.sd-actions`; `.btn-end` for a lone button or link). Full-width buttons and the log sheet's pinned Save already reach the corner.
 - **Text actions (`.btn-link`):** Plain accent-colored text links for inline row actions.
 
 ### Cards / Containers
@@ -207,7 +213,7 @@ Matter-of-fact and sturdy: solid fills, 10px control radius, no ornamentation. C
 - **Desktop (≥1024px):** Left sidebar with the same items; Check as a prominent block.
 
 ### The Verdict Panel (signature)
-The road sign itself: a saturated signal-color slab (band color as full background), rounded 16px, containing an Overpass Mono uppercase tag ("VERDICT · FIX NOW"), the 24px/800 Overpass headline, and a 15.5px Overpass sentence — all in white. Beneath it, the **Urgency Ruler**: a 9px four-zone track (red/amber/blue/green segments) with a pin marking position within the band. These two components are the brand; reuse them (`.cv-panel`, `.cv-ruler`) rather than inventing new status displays.
+The road sign itself: a saturated signal-color slab (band color as full background), rounded 16px, containing the 24px/800 Overpass headline, and a 15.5px Overpass sentence — all in white. Beneath it, the **Urgency Ruler**: a 9px four-zone track (red/amber/blue/green segments) with a pin marking position within the band. These two components are the brand; reuse them (`.cv-panel`, `.cv-ruler`) rather than inventing new status displays.
 
 ### Radius Scale
 `--radius-control` (10px) and `--radius`/card (16px) are the two semantic tokens for controls and top-level cards. Nested and one-off surfaces step between them rather than picking arbitrary values:

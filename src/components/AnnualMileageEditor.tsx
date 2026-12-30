@@ -8,7 +8,7 @@ import { Loading } from './ui'
 const SOURCE_NOTE: Record<'custom' | 'calculated' | 'default', string> = {
   custom: 'Using your custom average.',
   calculated: '',
-  default: 'Default estimate — log a couple of odometer readings a few months apart to personalize.',
+  default: 'Default estimate. Log a couple of odometer readings a few months apart to personalize.',
 }
 
 // "Average mileage" control on Vehicle Detail: shows the effective miles/year
@@ -98,7 +98,7 @@ export function AnnualMileageEditor({ vehicleId }: { vehicleId: string }) {
       ) : (
         <>
           {SOURCE_NOTE[info.source] && <p class="muted small">{SOURCE_NOTE[info.source]}</p>}
-          <button type="button" class="btn-link" onClick={startEdit}>
+          <button type="button" class="btn-link btn-end" onClick={startEdit}>
             {info.override != null ? 'Edit average' : 'Set your own'}
           </button>
         </>

@@ -10,7 +10,7 @@ import {
 } from '../domain/importHistory'
 import { formatMiles, formatShortDate } from '../domain/format'
 import { vehicleLabel } from '../domain/vehicle'
-import { SkeletonPage } from '../components/ui'
+import { PageHeader, SkeletonPage } from '../components/ui'
 import { Reveal } from '../components/motion/Reveal'
 import { Collapsible } from '../components/motion/Collapsible'
 import {
@@ -86,7 +86,7 @@ export function ImportHistory({ vehicleId }: Props) {
       <a class="back-link" href={`#/vehicle/${vehicleId}`}>
         ‹ {vehicleLabel(vehicle)}
       </a>
-      <h2 class="page-title">Import service history</h2>
+      <PageHeader title="Import service history" />
       <p class="muted">
         Have your past services on Carfax? Paste them in and each becomes a logged
         service for {vehicleLabel(vehicle)} that sets its maintenance baseline.
@@ -96,7 +96,7 @@ export function ImportHistory({ vehicleId }: Props) {
         <section class="card">
           <Collapsible title="How to get your history from Carfax">
             <p class="muted small">
-              Paste the whole thing — registration, title, and inspection lines are
+              Paste the whole thing. Registration, title, and inspection lines are
               ignored automatically, and you review everything before it's saved.
             </p>
 
@@ -107,8 +107,8 @@ export function ImportHistory({ vehicleId }: Props) {
                 <strong>My Garage → your vehicle → Service History</strong>.
               </li>
               <li>
-                Select the whole list — drag from the first record to the last, or press{' '}
-                <strong>Ctrl/⌘ + A</strong> — and copy it (<strong>Ctrl/⌘ + C</strong>).
+                Select the whole list. Drag from the first record to the last, or press{' '}
+                <strong>Ctrl/⌘ + A</strong>, then copy it (<strong>Ctrl/⌘ + C</strong>).
               </li>
               <li>
                 Come back here, paste into the box below, and press <strong>Preview</strong>.
@@ -181,7 +181,7 @@ export function ImportHistory({ vehicleId }: Props) {
                 onInput={(e) => setText((e.target as HTMLTextAreaElement).value)}
               />
             </label>
-            <button class="btn" type="button" onClick={parse} disabled={!text.trim()}>
+            <button class="btn btn-end" type="button" onClick={parse} disabled={!text.trim()}>
               Preview
             </button>
           </section>
@@ -235,7 +235,7 @@ export function ImportHistory({ vehicleId }: Props) {
                               })
                             }}
                           >
-                            <option value="">— skip —</option>
+                            <option value="">Skip</option>
                             {MAINTENANCE_CATEGORIES.map((c) => (
                               <option key={c} value={c}>
                                 {CATEGORY_LABELS[c]}
@@ -247,7 +247,7 @@ export function ImportHistory({ vehicleId }: Props) {
                     })}
                   </ul>
                   <button
-                    class="btn full"
+                    class="btn btn-end"
                     type="button"
                     onClick={runImport}
                     disabled={!included.length || importing}

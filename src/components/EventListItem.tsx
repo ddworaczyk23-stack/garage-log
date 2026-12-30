@@ -6,7 +6,7 @@ import { EventForm, loadEventDocs } from './EventForm'
 import { ConfirmButton, Sheet } from './ui'
 import { serviceHref } from '../domain/serviceHistory'
 import { CATEGORY_LABELS, type MaintenanceEvent } from '../types'
-import { ChevronRightIcon } from './icons'
+import { ChevronRightIcon, DocumentIcon } from './icons'
 
 interface Props {
   vehicleId: string
@@ -35,7 +35,9 @@ export function EventListItem({ vehicleId, event, linkToService = true }: Props)
         )}
         <span class="muted small">
           {formatShortDate(event.date)} · {formatMiles(event.odometerMiles)}
-          {event.documentIds.length ? ` · 📎 ${event.documentIds.length}` : ''}
+          {event.documentIds.length > 0 && (
+            <> · <span class="clip-count"><DocumentIcon class="clip-icon" /> <span class="sr-only">Files:</span> {event.documentIds.length}</span></>
+          )}
         </span>
         {event.notes && <span class="muted small">{event.notes}</span>}
         {event.additionalCategories && event.additionalCategories.length > 0 && (

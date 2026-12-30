@@ -43,7 +43,7 @@ export default defineConfig(({ mode }) => ({
         // repo/deploy path deliberately stay as-is — see design/COAST-PLAN.md.
         name: 'Coast',
         short_name: 'Coast',
-        description: 'Plain answers about your cars — what needs attention, what can wait, and what it should cost.',
+        description: 'Plain answers about your cars: what needs attention, what can wait, and what it should cost.',
         theme_color: '#0f2a44',
         background_color: '#0f2a44',
         display: 'standalone',

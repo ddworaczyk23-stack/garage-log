@@ -216,8 +216,8 @@ export function computeReminder(rule: ReminderRule, inputs: ReminderInputs): Com
       daysRemaining: null,
       odometerStale,
       reason: neverServiced
-        ? 'Condition-based — inspect periodically; nothing logged yet.'
-        : `Condition-based — last checked ${lastDone.date ?? 'at ' + lastDone.miles?.toLocaleString() + ' mi'}.`,
+        ? 'Condition-based: inspect periodically; nothing logged yet.'
+        : `Condition-based: last checked ${lastDone.date ?? 'at ' + lastDone.miles?.toLocaleString() + ' mi'}.`,
     }
   }
 
@@ -325,7 +325,7 @@ export function computeReminder(rule: ReminderRule, inputs: ReminderInputs): Com
   // default, so the row must say so. A merely stale reading is NOT repeated per
   // row — the vehicle's mileage line already says "estimated · Update".
   if (odometerStale && interval.miles != null && inputs.currentMiles == null) {
-    reasonParts.push('no odometer reading logged — mileage-based due status unknown')
+    reasonParts.push('no odometer reading logged, mileage-based due status unknown')
   }
   if (rule.override?.kind === 'dealer-performed') reasonParts.push('dealer performed')
   if (rule.override?.kind === 'diy') reasonParts.push('DIY')
@@ -403,7 +403,7 @@ export function computeVehicleReminders(
       dueAtDate: oilChange.dueAtDate,
       milesRemaining: oilChange.milesRemaining,
       daysRemaining: oilChange.daysRemaining,
-      reason: `Tied to oil-change schedule — ${oilChange.reason}`,
+      reason: `Tied to oil-change schedule: ${oilChange.reason}`,
     }
   })
 

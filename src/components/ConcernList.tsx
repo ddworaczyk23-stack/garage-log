@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks'
 import { deleteConcern, reopenConcern, resolveConcern } from '../db/concerns'
 import { formatShortDate } from '../domain/format'
 import type { Concern, Vehicle } from '../types'
-import type { SignalBand } from '../domain/verdict'
+import { concernTitle, type SignalBand } from '../domain/verdict'
 import { vehicleLabel } from '../domain/vehicle'
 import { ConfirmButton } from './ui'
 
@@ -26,7 +26,7 @@ export function ConcernList({ vehicle, concerns }: { vehicle: Vehicle; concerns:
           <div key={concern.id} class="chk-onlist-row">
             <span class={`chk-dot ${tone.cls}`} aria-hidden="true" />
             <span class="chk-onlist-main">
-              <b>{concern.title}</b>
+              <b>{concernTitle(concern)}</b>
               <small>{tone.label} · raised {formatShortDate(concern.createdDate)}</small>
               <a class="btn-link" href={`#/brief/${concern.id}`}>Shop brief →</a>
               {handled?.id === concern.id && (

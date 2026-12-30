@@ -13,21 +13,14 @@
 // something to say regardless of the number.
 // ---------------------------------------------------------------------------
 
-/** One thing the brief asked the shop to check/measure before quoting. `done`
- *  is the driver's answer: true = they did it, false = they skipped it,
- *  null = not answered yet (does NOT count against the shop). */
-export interface DiagnosisCheck {
-  id: string
-  label: string
-  done: boolean | null
-}
-
 export interface QuoteInput {
   /** Fair-range bounds from the brief; both null when there's no price anchor. */
   fairLow: number | null
   fairHigh: number | null
   quotedTotal: number
-  diagnosisChecks: DiagnosisCheck[]
+  /** Did the shop do what the brief asks before quoting? null = not answered
+   *  yet (does NOT count against the shop). */
+  checksDone: boolean | null
 }
 
 export type QuoteRating = 'reasonable' | 'a-bit-high' | 'worth-a-second-look' | 'no-anchor'
@@ -45,7 +38,7 @@ const A_BIT_HIGH_CEILING = 1.3
 const SCRIPT: string[] = [
   'Can you show me the worn part you’re replacing?',
   'Which test or measurement pointed to this?',
-  'Is there a lower-cost parts option — aftermarket or remanufactured?',
+  'Is there a lower-cost parts option, like aftermarket or remanufactured?',
   'Can I get the diagnosis in writing before I decide?',
 ]
 
@@ -64,7 +57,7 @@ function fairRangeText(low: number | null, high: number | null): string | null {
  *  - quoted ≤ fair top ...................... reasonable
  *  - fair top < quoted ≤ 1.3× fair top ...... a bit high
  *  - beyond 1.3× fair top ................... worth a second look
- *  - ANY diagnosis check marked skipped ..... worth a second look (overrides
+ *  - the brief’s checks marked skipped ..... worth a second look (overrides
  *    the number — a big-ticket quote without the test that justifies it is the
  *    canonical flag, e.g. a head-gasket quote with no pressure test)
  *  - no fair anchor (both bounds null) ...... 'no-anchor' — a neutral rating,
@@ -76,10 +69,10 @@ function fairRangeText(low: number | null, high: number | null): string | null {
  * and rated on the checks alone.
  */
 export function checkQuote(input: QuoteInput): QuoteResult {
-  const { fairLow, fairHigh, quotedTotal, diagnosisChecks } = input
+  const { fairLow, fairHigh, quotedTotal, checksDone } = input
   const hasAnchor = fairLow != null || fairHigh != null
   const hasQuote = Number.isFinite(quotedTotal) && quotedTotal > 0
-  const skipped = diagnosisChecks.filter((c) => c.done === false)
+  const skipped = checksDone === false
   const rangeText = fairRangeText(fairLow, fairHigh)
 
   const reasons: string[] = []
@@ -94,11 +87,11 @@ export function checkQuote(input: QuoteInput): QuoteResult {
     } else if (quotedTotal <= top * A_BIT_HIGH_CEILING) {
       numberRating = 'a-bit-high'
       reasons.push(
-        `The quote is above the fair range (${rangeText}), but not wildly — worth asking what else they found.`,
+        `The quote is above the fair range (${rangeText}), but not wildly. Worth asking what else they found.`,
       )
     } else {
       numberRating = 'worth-a-second-look'
-      reasons.push(`The quote is well above the fair range (${rangeText}) — more than 30% over the top end.`)
+      reasons.push(`The quote is well above the fair range (${rangeText}), more than 30% over the top end.`)
     }
   } else if (!hasAnchor) {
     reasons.push(
@@ -107,17 +100,12 @@ export function checkQuote(input: QuoteInput): QuoteResult {
   }
 
   // A skipped diagnostic step is the strongest signal — it overrides the number.
-  if (skipped.length > 0) {
-    const first = skipped[0].label
-    reasons.push(
-      skipped.length === 1
-        ? `They quoted this without one key step first: ${lowerFirst(first)}. That’s the check that should come before the expensive version.`
-        : `They quoted this without ${skipped.length} of the checks that should come first — starting with ${lowerFirst(first)}.`,
-    )
+  if (skipped) {
+    reasons.push('They quoted this before doing the checks in your brief. Those should come before the expensive version.')
   }
 
   const rating: QuoteRating =
-    skipped.length > 0
+    skipped
       ? 'worth-a-second-look'
       : hasAnchor
         ? (numberRating ?? 'reasonable')
@@ -125,37 +113,17 @@ export function checkQuote(input: QuoteInput): QuoteResult {
 
   // Make sure there's always at least one reason, even in the all-clear case.
   if (reasons.length === 0) {
-    reasons.push('Nothing here stands out — the number and the diagnosis both look reasonable.')
+    reasons.push('Nothing here stands out. The number and the diagnosis both look reasonable.')
   }
 
   return { rating, reasons, secondOpinionScript: SCRIPT }
 }
 
-function lowerFirst(s: string): string {
-  return s ? s.charAt(0).toLowerCase() + s.slice(1) : s
-}
-
 /**
- * Turn a brief's "Please …" request line into discrete yes/no diagnosis checks.
- * Heuristic and forgiving — the driver reads and answers each one, so imperfect
- * splitting is fine; worst case it's a single check carrying the whole line.
- * Splits on commas and "and", drops a leading "Please", and trims a trailing
- * "before quoting …" clause (that's framing, not a step). Every check starts
- * `done: null` (unanswered).
+ * Whether "did they do the checks in your brief?" is a fair question: some
+ * briefs ask for nothing ("no action needed if…").
  */
-export function diagnosisChecksFromRequest(request: string | null | undefined): DiagnosisCheck[] {
-  if (!request) return []
-  const body = request.replace(/^please\s+/i, '').trim()
-  const clauses = body
-    // Split on ", and ", a bare comma, or a bare " and " — the ", and " case
-    // must consume the "and" so a clause never starts with a dangling "and".
-    .split(/\s*,\s*(?:and\s+)?|\s+and\s+/i)
-    .map((c) => c.replace(/\bbefore\s+(quoting|replacing|authoriz\w+)\b.*$/i, '').trim())
-    .map((c) => c.replace(/[.\s]+$/, '').trim())
-    .filter((c) => c.length > 2)
-  return clauses.map((label, i) => ({ id: `chk-${i}`, label: capFirst(label), done: null }))
-}
-
-function capFirst(s: string): string {
-  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s
+export function asksForChecks(request: string | null | undefined): boolean {
+  const body = (request ?? '').replace(/^please[,:]?\s*/i, '').trim()
+  return body !== '' && !/^no action needed/i.test(body)
 }

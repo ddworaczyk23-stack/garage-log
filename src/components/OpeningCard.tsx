@@ -38,7 +38,7 @@ export function OpeningCard() {
         <p class="muted small">
           {on ? `Plays when you open Coast ${inIosBrowser() ? 'from your Home Screen' : 'on a phone'}. Tap to skip it.` : 'Off. Coast opens with the short version.'}
         </p>
-        <button type="button" class="btn-link" disabled={!code} onClick={() => setPlaying({ audio: code!.askedForSound() })}>
+        <button type="button" class="btn-link btn-end" disabled={!code} onClick={() => setPlaying({ audio: code!.askedForSound() })}>
           Play it with sound
         </button>
       </div>

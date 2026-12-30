@@ -37,7 +37,7 @@ export function ShopBriefPage({ id }: { id: string }) {
   if (data === null) return <section class="page"><EmptyState title="Brief not found" hint="The item it was written for may have been removed." action={<a class="btn" href="#/">Back home</a>} /></section>
   const { vehicle, brief } = data
   return <section class="page sb">
-    <PageHeader eyebrow="Shop brief" title="Show this at the counter." prefix={<a class="back-link" href={`#/vehicle/${vehicle.id}`}>‹ {vehicle.nickname ?? vehicle.name}</a>}>
+    <PageHeader title="Show this at the counter." prefix={<a class="back-link" href={`#/vehicle/${vehicle.id}`}>‹ {vehicle.nickname ?? vehicle.name}</a>}>
       <p class="page-header-prose">Or read it out over the phone.</p>
     </PageHeader>
     <ShopBriefView brief={brief} />

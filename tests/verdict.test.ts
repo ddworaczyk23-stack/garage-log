@@ -286,7 +286,7 @@ describe('vehicleVerdict — ruler, coast list, confidence', () => {
     )
     expect(v.band).toBe('fix-now')
     expect(v.headline).toBe('One thing needs attention now.')
-    expect(v.sentence).toContain('You flagged “Front brakes — worn to the metal” on Jul 15, 2026')
+    expect(v.sentence).toContain('You flagged “Front brakes: worn to the metal” on Jul 15, 2026')
     expect(v.rulerPin).toBe(16)
     expect(v.safeWindow).toContain('this week')
   })

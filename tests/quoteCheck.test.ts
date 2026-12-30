@@ -1,13 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import {
+  asksForChecks,
   checkQuote,
-  diagnosisChecksFromRequest,
-  type DiagnosisCheck,
   type QuoteInput,
 } from '../src/domain/quoteCheck'
 
 function input(over: Partial<QuoteInput> = {}): QuoteInput {
-  return { fairLow: 300, fairHigh: 700, quotedTotal: 500, diagnosisChecks: [], ...over }
+  return { fairLow: 300, fairHigh: 700, quotedTotal: 500, checksDone: null, ...over }
 }
 
 describe('checkQuote — rating thresholds', () => {
@@ -33,27 +32,22 @@ describe('checkQuote — rating thresholds', () => {
 })
 
 describe('checkQuote — a skipped diagnosis step overrides the number', () => {
-  const checks: DiagnosisCheck[] = [
-    { id: 'a', label: 'Pressure-test the cooling system', done: false },
-    { id: 'b', label: 'Measure pad thickness', done: true },
-  ]
-
   it('escalates an otherwise-reasonable quote to worth-a-second-look', () => {
-    const r = checkQuote(input({ quotedTotal: 500, diagnosisChecks: checks }))
+    const r = checkQuote(input({ quotedTotal: 500, checksDone: false }))
     expect(r.rating).toBe('worth-a-second-look')
-    expect(r.reasons.join(' ')).toMatch(/pressure-test/i)
+    expect(r.reasons.join(' ')).toMatch(/checks in your brief/i)
   })
 
-  it('an unanswered check (done: null) does NOT escalate', () => {
+  it('an unanswered question (null) does NOT escalate', () => {
     const r = checkQuote(
-      input({ quotedTotal: 500, diagnosisChecks: [{ id: 'a', label: 'X', done: null }] }),
+      input({ quotedTotal: 500, checksDone: null }),
     )
     expect(r.rating).toBe('reasonable')
   })
 
-  it('a check marked done (true) does NOT escalate', () => {
+  it('checks done (true) does NOT escalate', () => {
     const r = checkQuote(
-      input({ quotedTotal: 500, diagnosisChecks: [{ id: 'a', label: 'X', done: true }] }),
+      input({ quotedTotal: 500, checksDone: true }),
     )
     expect(r.rating).toBe('reasonable')
   })
@@ -61,7 +55,7 @@ describe('checkQuote — a skipped diagnosis step overrides the number', () => {
 
 describe('checkQuote — no price anchor (advisory only)', () => {
   it('rates as no-anchor (neutral), not reasonable — the amount was never judged', () => {
-    const r = checkQuote({ fairLow: null, fairHigh: null, quotedTotal: 1400, diagnosisChecks: [] })
+    const r = checkQuote({ fairLow: null, fairHigh: null, quotedTotal: 1400, checksDone: null })
     expect(r.rating).toBe('no-anchor')
     expect(r.rating).not.toBe('reasonable')
     expect(r.reasons.join(' ')).toMatch(/no fair-price range/i)
@@ -72,13 +66,13 @@ describe('checkQuote — no price anchor (advisory only)', () => {
       fairLow: null,
       fairHigh: null,
       quotedTotal: 1400,
-      diagnosisChecks: [{ id: 'a', label: 'Pressure-test first', done: false }],
+      checksDone: false,
     })
     expect(r.rating).toBe('worth-a-second-look')
   })
 
   it('an anchor of only fairLow still counts as an anchor (not no-anchor)', () => {
-    const r = checkQuote({ fairLow: 300, fairHigh: null, quotedTotal: 250, diagnosisChecks: [] })
+    const r = checkQuote({ fairLow: 300, fairHigh: null, quotedTotal: 250, checksDone: null })
     expect(r.rating).toBe('reasonable')
   })
 })
@@ -99,36 +93,23 @@ describe('checkQuote — robustness + invariants', () => {
     expect(checkQuote(input({ quotedTotal: NaN })).rating).toBe('reasonable')
     expect(checkQuote(input({ quotedTotal: 0 })).rating).toBe('reasonable')
     // but a skipped check still flags even without a usable number
-    const r = checkQuote(input({ quotedTotal: 0, diagnosisChecks: [{ id: 'a', label: 'X', done: false }] }))
+    const r = checkQuote(input({ quotedTotal: 0, checksDone: false }))
     expect(r.rating).toBe('worth-a-second-look')
   })
 
   it('never throws on any combination', () => {
-    expect(() => checkQuote({ fairLow: null, fairHigh: null, quotedTotal: NaN, diagnosisChecks: [] })).not.toThrow()
+    expect(() => checkQuote({ fairLow: null, fairHigh: null, quotedTotal: NaN, checksDone: null })).not.toThrow()
   })
 })
 
-describe('diagnosisChecksFromRequest', () => {
-  it('splits a "Please …" request into discrete checks and drops the "before quoting" tail', () => {
-    const checks = diagnosisChecksFromRequest(
-      'Please measure pad thickness, inspect the rotors for scoring, and check for a seized caliper before quoting pads only.',
-    )
-    expect(checks.length).toBe(3)
-    expect(checks[0].label).toBe('Measure pad thickness')
-    expect(checks[2].label.toLowerCase()).toContain('seized caliper')
-    // the "before quoting pads only" framing is trimmed off the last clause
-    expect(checks[2].label.toLowerCase()).not.toContain('quoting')
-    for (const c of checks) expect(c.done).toBeNull()
+describe('asksForChecks', () => {
+  it('is true when the brief asks the shop to check something', () => {
+    expect(asksForChecks('Please measure pad thickness and check for a seized caliper before quoting pads only.')).toBe(true)
   })
 
-  it('returns an empty list for null/blank input', () => {
-    expect(diagnosisChecksFromRequest(null)).toEqual([])
-    expect(diagnosisChecksFromRequest('')).toEqual([])
-    expect(diagnosisChecksFromRequest('   ')).toEqual([])
-  })
-
-  it('assigns stable unique ids', () => {
-    const checks = diagnosisChecksFromRequest('Please check A, and check B.')
-    expect(new Set(checks.map((c) => c.id)).size).toBe(checks.length)
+  it('is false when there is nothing to check', () => {
+    expect(asksForChecks(null)).toBe(false)
+    expect(asksForChecks('   ')).toBe(false)
+    expect(asksForChecks('Please no action needed if the light clears.')).toBe(false)
   })
 })

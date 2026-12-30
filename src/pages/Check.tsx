@@ -45,19 +45,19 @@ import { ShopBriefView } from '../components/ShopBriefView'
 // persists -> shows -> resolve/dismiss clears it.
 // ---------------------------------------------------------------------------
 
-const BAND_TONE: Record<SignalBand, { cls: string; tag: string; pin: number; label: string }> = {
-  'fix-now': { cls: 'cv-red', tag: 'Verdict · Fix now', pin: CONCERN_PIN['fix-now'], label: 'Fix now' },
-  'book-soon': { cls: 'cv-amber', tag: 'Verdict · Book soon', pin: CONCERN_PIN['book-soon'], label: 'Book soon' },
-  coast: { cls: 'cv-blue', tag: 'Verdict · You can coast', pin: CONCERN_PIN.coast, label: 'Can coast' },
+const BAND_TONE: Record<SignalBand, { cls: string; pin: number; label: string }> = {
+  'fix-now': { cls: 'cv-red', pin: CONCERN_PIN['fix-now'], label: 'Fix now' },
+  'book-soon': { cls: 'cv-amber', pin: CONCERN_PIN['book-soon'], label: 'Book soon' },
+  coast: { cls: 'cv-blue', pin: CONCERN_PIN.coast, label: 'Can coast' },
   // Merged into "Can coast" on screen; the pin still sits furthest right.
-  'all-clear': { cls: 'cv-blue', tag: 'Verdict · You can coast', pin: CONCERN_PIN['all-clear'], label: 'Can coast' },
+  'all-clear': { cls: 'cv-blue', pin: CONCERN_PIN['all-clear'], label: 'Can coast' },
 }
 
 // The drive-vs-tow call (Stage 5A). 'tow' is the safety call, so it carries the
 // strongest treatment — the red tint the escalation block already uses.
 const DRIVE_TONE: Record<DriveVerdict, { cls: string; label: string }> = {
   'drive-ok': { cls: 'is-ok', label: 'Safe to keep driving' },
-  'short-trip-only': { cls: 'is-short', label: 'Short trip only — nearest shop' },
+  'short-trip-only': { cls: 'is-short', label: 'Short trip only, nearest shop' },
   tow: { cls: 'is-tow', label: 'Don’t drive it' },
 }
 
@@ -79,7 +79,7 @@ function CheckPicker() {
   if (vehicles.length === 0) {
     return (
       <section class="page">
-        <PageHeader eyebrow="Start a check" title="Which car?" />
+        <PageHeader title="Which car?" />
         <EmptyState
           title="No vehicles yet"
           hint="Add a car first, then you can run a check on it."
@@ -91,7 +91,7 @@ function CheckPicker() {
 
   return (
     <section class="page chk">
-      <PageHeader eyebrow="Start a check" title="Which car?" />
+      <PageHeader title="Which car?" />
       <div class="chk-choices">
         {vehicles.map((v) => (
           <VehicleRow key={v.id} vehicle={v} href={`#/check/${v.id}`} />
@@ -321,11 +321,10 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
 
   return (
     <section class="page chk">
-      <PageHeader eyebrow={`Checking ${vehicleLabel(vehicle)}`} title="Your verdict" prefix={<FlowTop onBack={back} />} />
+      <PageHeader title={`Your ${vehicleLabel(vehicle)} verdict`} prefix={<FlowTop onBack={back} />} />
 
       <div class={`cv-panel ${tone.cls}`}>
         <div class="cv-inner">
-          <div class="cv-tag">{tone.tag}</div>
           <h2 class="cv-headline">{outcome.title}</h2>
           <p class="cv-sentence">{lead}</p>
         </div>
@@ -372,7 +371,7 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
               <CostRow what="At a dealer" amt={formatMoneyRange(outcome.cost.dealerLow, outcome.cost.dealerHigh!)} />
             )}
             {outcome.cost.diyLow != null && (
-              <CostRow what="Doing it yourself — parts" amt={formatMoneyRange(outcome.cost.diyLow, outcome.cost.diyHigh!)} />
+              <CostRow what="Parts, if you do it yourself" amt={formatMoneyRange(outcome.cost.diyLow, outcome.cost.diyHigh!)} />
             )}
           </div>
         </>
@@ -390,7 +389,7 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
               outcome={outcome}
               headingRef={briefHeadingRef}
             />
-            <button type="button" class="btn-link chk-brief-hide" onClick={() => setShowBrief(false)}>Hide brief</button>
+            <button type="button" class="btn-link btn-end chk-brief-hide" onClick={() => setShowBrief(false)}>Hide brief</button>
           </>
         ) : (
           <button
@@ -419,7 +418,7 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
             </button>
           )
         )}
-        <button type="button" class="btn-link" onClick={checkSomethingElse}>
+        <button type="button" class="btn-link btn-end" onClick={checkSomethingElse}>
           Check something else
         </button>
       </div>
@@ -469,10 +468,10 @@ function DriveCard({ outcome }: { outcome: PlaybookOutcome }) {
   )
 }
 
-/** Under a "Stop driving if:" label the trailing "— stop driving and arrange
+/** Under a "Stop driving if:" label the trailing ": stop driving and arrange
  * a tow" just repeats the label, so drop it there. */
 function stripTowClause(item: string): string {
-  return item.replace(/\s+—\s+(?:(?:stop driving|stop|pull over) and )?(?:arrange a tow|stop driving)$/i, '')
+  return item.replace(/:\s+(?:(?:stop driving|stop|pull over) and )?(?:arrange a tow|stop driving)$/i, '')
 }
 
 function OutcomeDetails({ outcome }: { outcome: PlaybookOutcome }) {

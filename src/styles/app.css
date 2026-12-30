@@ -789,9 +789,9 @@ a.list-row:active {
 }
 .file-picker {
   display: flex;
+  flex-flow: row-reverse wrap;
   align-items: center;
   gap: 10px;
-  flex-wrap: wrap;
 }
 .file-picker-button {
   flex-shrink: 0;
@@ -909,11 +909,20 @@ input::placeholder {
   background: var(--bg-card);
 }
 
+/* The main button of a card or form sits bottom right, under the thumb, with
+   Cancel to its left. Row-reverse keeps the main button first when read aloud. */
 .form-actions {
   display: flex;
+  flex-flow: row-reverse wrap;
   align-items: center;
-  gap: 16px;
+  gap: 8px 16px;
   margin-top: 4px;
+}
+/* A lone button or link at the end of a card: same corner. */
+.btn-end.btn-end {
+  display: block;
+  width: fit-content;
+  margin-left: auto;
 }
 .form-actions .btn-link {
   min-height: 44px;
@@ -1380,8 +1389,8 @@ input::placeholder {
   flex: 1 1 0;
   min-width: 0;
 }
-.admin-form .btn {
-  align-self: flex-start;
+.admin-form > .btn {
+  align-self: flex-end;
 }
 
 /* ---------- Reminders debug table ---------- */
@@ -1774,9 +1783,17 @@ iframe.preview-media {
   gap: 6px;
   padding: 28px;
 }
-.preview-fallback-icon {
-  font-size: 2.4rem;
+.preview-fallback-icon svg {
+  width: 40px;
+  height: 40px;
 }
+/* The paperclip beside a file count or name, sized to its line of text. */
+.clip-icon {
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.2em;
+}
+.clip-count { white-space: nowrap; }
 .doc-meta {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2185,25 +2202,12 @@ iframe.preview-media {
   margin: 0;
   font-size: 1.35rem;
 }
-.cost-vehicle-summary {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: 0.95rem;
-  line-height: 1.45;
-}
-.cost-vehicle-summary span,
-.cost-vehicle-summary + .cost-cat-list {
-  font-variant-numeric: tabular-nums;
-}
+.cost-vehicle-total { margin-left: auto; font: 600 17px var(--font-mono); }
 .cost-note .cost-per-mile {
   font-family: var(--font-mono);
   font-weight: 600;
   color: var(--text);
   font-variant-numeric: tabular-nums;
-}
-.cost-vehicle-summary span {
-  font-family: var(--font-mono);
-  font-weight: 600;
 }
 
 /* iOS-style segmented control for the All-time / year toggle. */
@@ -2260,13 +2264,13 @@ iframe.preview-media {
 
 .cost-cat-list {
   list-style: none;
-  margin: 12px 0 0;
-  padding: 12px 0 0;
-  border-top: 0.5px solid var(--border);
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
+.cost-cat-list .cost-row:first-child { border-top: 0; padding-top: 6px; }
 .cost-bar {
   height: 7px;
   background: var(--bg-inset);
@@ -2288,6 +2292,7 @@ iframe.preview-media {
 /* ---------- Import service history ---------- */
 .import-textarea {
   width: 100%;
+  margin: 8px 0 14px;
   resize: vertical;
   font-family: inherit;
   line-height: 1.5;
@@ -3541,9 +3546,9 @@ a.list-row:hover {
 .fr-actions {
   margin-top: 14px;
   display: flex;
+  flex-flow: row-reverse wrap;
   align-items: center;
   gap: 14px;
-  flex-wrap: wrap;
 }
 /* .btn-link defaults to align-self: flex-start; next to a button it must
    share the button's center line. */
@@ -3616,23 +3621,14 @@ a.list-row:hover {
 .vd-setup {
   margin-top: 12px;
   display: flex;
+  flex-flow: row-reverse wrap;
   align-items: center;
   gap: 14px;
-  flex-wrap: wrap;
 }
 .cv-inner {
   border: 2px solid rgba(255, 255, 255, 0.55);
   border-radius: 12px;
   padding: 15px 16px 13px;
-}
-.cv-tag {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  font-size: 14px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  opacity: 0.92;
-  margin-bottom: 7px;
 }
 .cv-headline {
   font-family: var(--font-signal);
@@ -3913,7 +3909,7 @@ a.list-row:hover {
 .box-head + .box-footer { border-top: 0; }
 .box-footer .cal-export { margin-top: 0; border-top: 0; padding: 14px 20px; }
 .vd-bundle { display: grid; gap: 6px; padding: 14px 20px; }
-.vd-bundle .btn { justify-self: start; margin-top: 4px; }
+.vd-bundle .btn { justify-self: end; margin-top: 4px; }
 .hm-spend { padding: 16px 20px 18px; }
 .hm-bars { display: flex; align-items: flex-end; gap: 8px; height: 120px; border-bottom: 1px solid var(--border); }
 .hm-bar { flex: 1; display: flex; flex-direction: column-reverse; min-width: 0; border-radius: 4px 4px 0 0; overflow: hidden; }
@@ -4807,15 +4803,6 @@ a.list-row:hover {
   min-width: 0;
 }
 .qc-checks { margin: 14px 0; }
-.qc-checks-lbl {
-  font-family: var(--font-signal);
-  font-weight: 700;
-  font-size: 14px;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  margin-bottom: 8px;
-}
 .qc-check {
   display: flex;
   align-items: center;
@@ -5029,7 +5016,7 @@ a.list-row:hover {
 }
 .sd-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-flow: row-reverse wrap;
   gap: 10px;
   margin: 0 0 16px;
 }
@@ -5178,7 +5165,7 @@ span.ms-chip {
 }
 .cal-export-row {
   display: flex;
-  flex-wrap: wrap;
+  flex-flow: row-reverse wrap;
   align-items: center;
   gap: 8px 12px;
 }
