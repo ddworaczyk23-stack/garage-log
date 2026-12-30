@@ -663,3 +663,68 @@ dialog.sheet.is-in::backdrop {
   .sign-in.is-leaving { animation: si-out 0.2s ease-in both; }
   @keyframes si-out { to { opacity: 0; } }
 }
+
+/* ---------- Light ----------
+   A soft light drifting along the bottom edge of Home's navy band, like
+   headlights behind a hill (components/motion/Light.tsx). Reduce Motion leaves
+   it still, in the middle. */
+.hm-head {
+  position: relative;
+}
+.light {
+  position: absolute;
+  z-index: -1; /* over the navy, under the words */
+  inset-block: 0;
+  left: 50%;
+  width: 100vw;
+  margin-left: -50vw;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* The glow rises from the edge... */
+.light > i {
+  position: absolute;
+  bottom: -90px;
+  left: calc(50% - 230px);
+  width: 460px;
+  height: 180px;
+  background: radial-gradient(
+    closest-side,
+    rgb(178 210 247 / 0.44),
+    rgb(156 195 240 / 0.25) 28%,
+    rgb(156 195 240 / 0.1) 60%,
+    transparent
+  );
+}
+/* ...and is brightest right on it. */
+.light > i::after {
+  content: '';
+  position: absolute;
+  bottom: 90px;
+  left: 60px;
+  right: 60px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgb(214 230 249 / 0.72), transparent);
+}
+@media (min-width: 1024px) {
+  .light {
+    width: calc(100vw - 248px); /* the rail */
+    margin-left: calc((248px - 100vw) / 2);
+  }
+  .app-main:has(.light) {
+    overflow-x: hidden;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .light > i {
+    animation: light-drift 9s ease-in-out infinite alternate;
+  }
+  /* It keeps moving in the picture of a page being left, where all else is still. */
+  .page-ghost .light > i {
+    animation: light-drift 9s ease-in-out infinite alternate !important;
+  }
+  @keyframes light-drift {
+    from { transform: translateX(-38vw); }
+    to { transform: translateX(38vw); }
+  }
+}

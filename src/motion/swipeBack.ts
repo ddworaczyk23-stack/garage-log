@@ -1,4 +1,5 @@
 import { endMove, GLIDE, headerRides, pageScroll, picture, placePage, SLIDE_MAX_WIDTH } from './pageMotion'
+import { keepLightInStep } from './light'
 import { releaseMs } from './sheetMotion'
 import { inCheck } from './route'
 import { prefersReducedMotion } from './still'
@@ -95,6 +96,7 @@ function lift(pic: Picture) {
   dim.className = 'page-dim'
   pic.el.dataset.layer = 'under'
   slot.replaceChildren(pic.el, dim)
+  keepLightInStep(pic.el)
   main.dataset.moving = 'over'
   if (header) header.dataset.moving = rides ? 'over' : 'still'
   const top = rides && header ? [main, header] : [main]
@@ -132,6 +134,7 @@ function lift(pic: Picture) {
           // The picture now covers the page until the real one is there.
           pic.el.dataset.layer = 'over'
           slot.replaceChildren(pic.el)
+          keepLightInStep(pic.el)
         } else slot.replaceChildren()
         moves.forEach((m) => m.cancel())
         done()

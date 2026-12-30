@@ -135,3 +135,24 @@ test('a tapped row stays shaded while the next page slides in', async ({ page })
   await page.locator('.vd-row-hit').first().tap({ position: { x: 200, y: 14 } })
   await expect(page.locator('body')).toHaveAttribute('data-shade', /0\.0[1-5]/)
 })
+
+test('the light on Home does not jump when leaving and coming back', async ({ page }) => {
+  await page.goto('/')
+  await addCar(page, { year: '2019', make: 'Toyota', model: 'Camry', miles: '48000' })
+  const starts = () =>
+    page.evaluate(() => document.getAnimations().filter((a) => (a as CSSAnimation).animationName === 'light-drift').map((a) => a.startTime))
+  await expect(page.locator('.light')).toHaveCount(0)
+  await tab(page, 'Home').click()
+  await expect.poll(starts).toEqual([0])
+  // While Home fades out, its picture carries the light on from the same point.
+  const during = await page.evaluate(async () => {
+    document.querySelector<HTMLElement>('.bottom-nav a[href="#/vehicles"]')!.click()
+    for (let i = 0; i < 60; i++) {
+      await new Promise(requestAnimationFrame)
+      const light = document.querySelector('.page-ghost .light > i')
+      if (light) return light.getAnimations().map((a) => a.startTime)
+    }
+    return null
+  })
+  expect(during).toEqual([0])
+})

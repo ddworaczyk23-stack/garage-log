@@ -1,5 +1,6 @@
 import { prefersReducedMotion, makeInert } from './still'
 import type { PageMove } from './route'
+import { keepLightInStep } from './light'
 import { checkClosing, checkOpening } from './checkOpening'
 
 // Page changes. Call movePage() right BEFORE the state change that swaps the
@@ -126,6 +127,7 @@ export function movePage(kind: PageMove, toY?: number, newHeader = false): void 
   if (ghost) {
     const y = main.scrollTop
     slot.replaceChildren(dim, ghost)
+    keepLightInStep(ghost)
     // On a computer the page scrolls inside itself, and a copy starts at its top.
     ghost.firstElementChild!.scrollTop = y
   }
