@@ -2233,6 +2233,17 @@ iframe.preview-media {
 }
 
 .settings-theme .seg { margin-bottom: 0; }
+.settings-samsung summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+.settings-samsung p { margin: 0; }
+.settings-samsung ol { margin: 10px 0; padding-left: 20px; }
+.settings-samsung li + li { margin-top: 6px; }
 
 .cost-stats {
   margin-bottom: 10px;
