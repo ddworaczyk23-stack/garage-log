@@ -2283,6 +2283,7 @@ iframe.preview-media {
 /* ---------- Import service history ---------- */
 .import-textarea {
   width: 100%;
+  margin: 8px 0 14px;
   resize: vertical;
   font-family: inherit;
   line-height: 1.5;
