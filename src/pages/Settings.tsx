@@ -10,6 +10,7 @@ import { ConfirmButton, PageHeader } from '../components/ui'
 import { AndroidInstallCard } from '../components/AndroidInstallCard'
 import { OpeningCard } from '../components/OpeningCard'
 import { ThemeCard } from '../components/ThemeCard'
+import { browserName, describeOpening, openings } from '../motion/openingTimes'
 import { NotificationsCard } from '../components/NotificationsCard'
 import { pushConfigured } from '../db/push'
 
@@ -51,8 +52,30 @@ export function Settings() {
         </li>
       </ul>
 
-      <p class="muted small settings-build">Coast · build {__COAST_BUILD__}</p>
+      <OpeningTimes />
+
+      <p class="muted small settings-build">
+        Coast · build {__COAST_BUILD__} · {browserName(navigator.userAgent)}
+      </p>
     </section>
+  )
+}
+
+/** For when someone says Coast is slow: which step took the time, on this phone. */
+function OpeningTimes() {
+  const list = openings()
+  if (!list.length) return null
+  return (
+    <details class="settings-openings muted small">
+      <summary>How fast Coast opened</summary>
+      <ul>
+        {list.map((o) => (
+          <li key={o.at}>
+            {new Date(o.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · {describeOpening(o)}
+          </li>
+        ))}
+      </ul>
+    </details>
   )
 }
 

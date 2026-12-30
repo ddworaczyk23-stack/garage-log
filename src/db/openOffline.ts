@@ -10,9 +10,14 @@ import type Dexie from 'dexie'
 // while Coast is in the background, and reopening runs the same step again.
 //
 // So the wait is cut short once everything local is loaded. The sync itself
-// carries on behind the app, exactly like every later sync does.
+// carries on behind the app, exactly like every later sync does. With nobody
+// signed in there are no cars to wait for, so then it doesn't wait at all.
+//
+// The step also begins by asking the browser for its service workers, and can
+// sit there while the browser is busy installing an update. The answer is only
+// used with `tryUseServiceWorker`, which Coast leaves off, so it isn't asked.
 
-/** How long the first sync may still hold the app, once local data is loaded.
+/** How long the first sync may still hold a signed-in person's app, once local data is loaded.
  *  Enough for a normal connection to bring a signed-in person's cars first. */
 export const FIRST_SYNC_WAIT_MS = 1000
 
@@ -34,14 +39,28 @@ function whenLocalStateLoaded(db: Dexie, then: () => void): () => void {
   return () => subs.forEach((s) => s.unsubscribe())
 }
 
+/** The addon asks at the very start of its step, before it first waits, so
+ *  the stand-in answer is gone again before anything else can see it. */
+function withoutServiceWorkers<T>(run: () => T): T {
+  const workers = globalThis.navigator?.serviceWorker
+  if (!workers) return run()
+  Object.defineProperty(workers, 'getRegistrations', { value: async () => [], configurable: true })
+  try {
+    return run()
+  } finally {
+    delete (workers as Partial<ServiceWorkerContainer>).getRegistrations // back to the browser's own
+  }
+}
+
 export function cutShort(handler: ReadyHandler, waitMs = FIRST_SYNC_WAIT_MS): ReadyHandler {
   return (db) =>
     new Promise<void>((resolve, reject) => {
       let timer: ReturnType<typeof setTimeout> | undefined
       const stop = whenLocalStateLoaded(db, () => {
-        timer = setTimeout(resolve, waitMs)
+        if (db.cloud.currentUser.value?.isLoggedIn) timer = setTimeout(resolve, waitMs)
+        else resolve()
       })
-      Promise.resolve(handler(db))
+      Promise.resolve(withoutServiceWorkers(() => handler(db)))
         .then(() => resolve(), reject)
         .finally(() => {
           clearTimeout(timer)

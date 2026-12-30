@@ -168,6 +168,8 @@ export async function enablePush(): Promise<PushState> {
   if (currentPushSupport() !== 'ready') throw new Error('This browser cannot receive notifications.')
 
   const permission = await Notification.requestPermission()
+  // Closed without an answer: the phone will ask again on the next tap.
+  if (permission === 'default') throw new Error('Notifications are still off. Tap the button again and choose Allow.')
   if (permission !== 'granted') {
     throw new Error('Notifications are blocked. Turn them on for Coast in your phone settings, then try again.')
   }

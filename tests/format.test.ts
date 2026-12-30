@@ -34,6 +34,7 @@ describe('formatMiles', () => {
   it('adds thousands separators and a unit', () => {
     expect(formatMiles(40000)).toBe('40,000 mi')
     expect(formatMiles(0)).toBe('0 mi')
+    expect(formatMiles(-0)).toBe('0 mi')
   })
 
   it('rounds fractional mileage', () => {

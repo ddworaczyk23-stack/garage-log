@@ -5,7 +5,7 @@ import { disableFeed, enableFeed, feedConfigured, feedLinks, type FeedState } fr
 import { useQuery } from '../db/useQuery'
 import { buildCalendar, calendarText, type CalendarItem } from '../domain/calendar'
 import { formatShortDate, localDateISO } from '../domain/format'
-import { ConfirmButton, InfoTip } from './ui'
+import { ConfirmButton, InfoTip, useBackCloses } from './ui'
 import { saveFile } from './saveFile'
 
 // "Add to Calendar": exports upcoming due dates (from the projected mileage)
@@ -30,6 +30,12 @@ function readLastExport(): string | null {
 interface Loaded {
   asOf: Date
   items: CalendarItem[]
+}
+
+/** The phone's Back button closes the popup instead of leaving the page. */
+function BackCloses({ onBack }: { onBack: () => void }) {
+  useBackCloses(onBack)
+  return null
 }
 
 export function CalendarExport({ vehicleId }: { vehicleId?: string }) {
@@ -152,6 +158,7 @@ export function CalendarExport({ vehicleId }: { vehicleId?: string }) {
       )}
       {open && (
         <div class="modal-backdrop" onClick={close}>
+          <BackCloses onBack={close} />
           <div
             class="modal-panel cal-export-sheet"
             onClick={(e) => e.stopPropagation()}
