@@ -25,6 +25,7 @@ import { vehicleBody, vehicleLabel } from '../domain/vehicle'
 import { visitBundle } from '../domain/bundles'
 import { PageHeader, Skel } from '../components/ui'
 import { BAND_CLASS } from '../components/VerdictPanel'
+import { Light } from '../components/motion/Light'
 import { Reveal } from '../components/motion/Reveal'
 import { useIntroGate, useReducedMotion, useReveal } from '../motion/hooks'
 import { CalendarExport } from '../components/CalendarExport'
@@ -117,6 +118,7 @@ export function Dashboard() {
       <PageHeader
         title="Your Garage"
         class="hm-head"
+        prefix={<Light />}
         meta={<GarageLine fixNow={tally.fixNow} bookSoon={tally.bookSoon} hasHistory={hasHistory} />}
       >
         <QuickActions vehicles={summary.vehicles.map((s) => s.vehicle)} />
