@@ -5,9 +5,10 @@ import { FIRST_SYNC_WAIT_MS, openOffline } from '../src/db/openOffline'
 // A stand-in for the Dexie Cloud addon: loads its local state, then runs a
 // first sync that never gets an answer. Like the real one, it does both inside
 // a sticky "ready" step, which Dexie waits for before any read or write.
-function source() {
+function source(value?: unknown) {
   const seen = new Set<() => void>()
   return {
+    value,
     subscribe(next: () => void) {
       seen.add(next)
       next() // repeats the old value, like a BehaviorSubject
@@ -18,8 +19,8 @@ function source() {
   }
 }
 
-function setup(firstSync: () => Promise<void>, loadLocal = true) {
-  const currentUser = source()
+function setup(firstSync: () => Promise<void>, loadLocal = true, isLoggedIn = true) {
+  const currentUser = source({ isLoggedIn })
   const persistedSyncState = source()
   const addon = (db: Dexie) => {
     Object.assign(db, { cloud: { currentUser, persistedSyncState } })
@@ -70,6 +71,12 @@ describe('openOffline', () => {
     expect(performance.now() - t).toBeLessThan(FIRST_SYNC_WAIT_MS / 2)
     expect(sync).toHaveBeenCalledOnce()
     expect(currentUser.seen.size).toBe(0)
+  })
+
+  it('does not wait for the first sync when nobody is signed in', async () => {
+    const { db } = setup(never, true, false)
+    open = db
+    expect(await settled(db.open(), FIRST_SYNC_WAIT_MS / 2)).toBe(true)
   })
 
   it('never opens early before it knows who is signed in', async () => {
