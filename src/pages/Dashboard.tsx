@@ -363,8 +363,9 @@ function BackupNudge({ at }: { at: string | null }) {
   const { state, days } = backupStatus(at, new Date())
   if (state === 'fresh') return null
   return (
-    <a class="fr-note fr-backup" href="#/backup">
-      {state === 'never' ? 'No backup yet.' : `Last backup ${days} days ago.`} Tap to back up your garage.
-    </a>
+    <p class="fr-note fr-backup">
+      {state === 'never' ? 'No backup yet.' : `Last backup ${days} days ago.`}
+      <a class="btn-link" href="#/backup">Back up</a>
+    </p>
   )
 }

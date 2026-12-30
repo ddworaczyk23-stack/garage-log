@@ -192,8 +192,8 @@ Matter-of-fact and sturdy: solid fills, 10px control radius, no ornamentation. C
 - **Primary (`.btn`):** Solid Guide-Sign Blue fill, white text, 12px 18px padding, weight 600. Hover keeps the same blue; a press shrinks it to 0.96 at once and dims it, then eases back in 120ms (dim only under reduced motion); disabled at 0.55 opacity.
 - **Danger:** Signal Red fill, same geometry.
 - **Secondary (`.btn.btn-secondary`):** Tinted Guide-Sign Blue fill (`--accent-tint`) with Guide-Sign Blue text, same geometry as primary. Demotes the second action in a stacked pair (e.g. Check's "Make my shop brief", the shop brief's "Print it") so only one solid fill reads as primary per group.
-- **Placement (David, 2026-12-30):** a button that finishes a form (Save, Preview, Find my car) sits in its bottom right, with Cancel to its left (`.form-actions`; `.btn-end` when it has nothing beside it). A button on its own in a card runs edge to edge (`.btn-wide`), never alone on the right with an empty left side. Two page actions share the full row, main one on the right (`.sd-actions`). A lone text link lines up with the text on the left.
-- **Text actions (`.btn-link`):** Plain accent-colored text links for inline row actions.
+- **Placement (David, 2026-12-30):** a button that finishes a form (Save, Preview, Find my car) sits in its bottom right, with Cancel to its left (`.form-actions`; `.btn-end` when it has nothing beside it). A button on its own in a card runs edge to edge (`.btn-wide`), never alone on the right with an empty left side. Two page actions share the full row, main one on the right (`.sd-actions`). A lone small button lines up with the text on the left.
+- **Small button (`.btn-link`, and the link in a card's head):** tinted Guide-Sign Blue fill, 8px radius, 14px label; red tint when it deletes or turns something off. **Nothing tappable is bare colored text** (David, 2026-12-30: "Tappable items need to look like buttons"). Rows with an arrow, folds, back links and links inside a sentence keep their own look.
 
 ### Cards / Containers
 - **Corner Style:** 16px.

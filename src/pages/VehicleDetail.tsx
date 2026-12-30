@@ -502,7 +502,7 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
                 >
                   Log last oil change
                 </button>
-                <a class="btn-link" href={`#/import/${id}`}>
+                <a class="btn btn-secondary btn-wide" href={`#/import/${id}`}>
                   Import service history
                 </a>
               </div>
@@ -551,7 +551,7 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
               : []
           }
           action={
-            <button type="button" class="btn-link odo-update" onClick={() => openForm('odometer')}>
+            <button type="button" class="btn-link" onClick={() => openForm('odometer')}>
               {mileage ? 'Update' : 'Add reading'}
             </button>
           }
@@ -616,7 +616,7 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
           </h3>
           {dueCount > 0 && <span class="box-key">{dueCount} due</span>}
           <a class="btn-link" href={`#/import/${id}`}>
-            Import history →
+            Import history
           </a>
         </div>
         <div class="box-body">

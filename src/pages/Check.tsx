@@ -418,7 +418,7 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
             </button>
           )
         )}
-        <button type="button" class="btn-link" onClick={checkSomethingElse}>
+        <button type="button" class="btn btn-secondary btn-block" onClick={checkSomethingElse}>
           Check something else
         </button>
       </div>
