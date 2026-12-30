@@ -3,7 +3,8 @@ import { useQuery } from '../db/useQuery'
 import { deleteEvent } from '../db/events'
 import { formatMiles, formatMoney, formatShortDate } from '../domain/format'
 import { EventForm, loadEventDocs } from './EventForm'
-import { ConfirmButton, Sheet } from './ui'
+import { Sheet } from './ui'
+import { useDeleteRow } from '../motion/leave'
 import { serviceHref } from '../domain/serviceHistory'
 import { CATEGORY_LABELS, type MaintenanceEvent } from '../types'
 import { ChevronRightIcon, DocumentIcon } from './icons'
@@ -21,10 +22,11 @@ interface Props {
 // documents) automatically whenever the underlying tables change.
 export function EventListItem({ vehicleId, event, linkToService = true }: Props) {
   const [editing, setEditing] = useState(false)
+  const { row, remove, failed } = useDeleteRow(() => setEditing(false), () => deleteEvent(event.id))
   const docs = useQuery(() => (editing ? loadEventDocs(event) : Promise.resolve([])), [editing, event.id])
 
   return (
-    <li class="box-row event-row">
+    <li ref={row} class="box-row event-row">
       <span class="box-row-main">
         {linkToService ? (
           <a class="box-row-title list-row-link row-link" href={serviceHref(vehicleId, event.category)}>
@@ -54,13 +56,8 @@ export function EventListItem({ vehicleId, event, linkToService = true }: Props)
         <button type="button" class="btn-link" onClick={() => setEditing(true)}>
           Edit
         </button>
-        <ConfirmButton
-          label="Delete"
-          confirmLabel="Delete?"
-          removes=".event-row"
-          onConfirm={() => deleteEvent(event.id)}
-        />
       </span>
+      {failed && <span class="notice notice-error row-failed" role="alert">Couldn’t delete it. Please try again.</span>}
       {editing && (
         <Sheet
           eyebrow={formatShortDate(event.date)}
@@ -74,6 +71,7 @@ export function EventListItem({ vehicleId, event, linkToService = true }: Props)
             existingDocs={docs ?? []}
             onDone={() => setEditing(false)}
             onCancel={() => setEditing(false)}
+            onDelete={remove}
           />
         </Sheet>
       )}

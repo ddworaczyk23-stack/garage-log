@@ -3923,8 +3923,8 @@ a.list-row:hover {
 .box-row-value small { display: block; color: var(--text-muted); font: 14px var(--font-sans); }
 .box-row .chevron-icon { color: var(--text-muted); }
 .box-row-main { display: grid; min-width: 0; gap: 2px; }
-/* A history entry: name and amount on top, then the details with Edit and
-   Delete at the bottom right. The details never run under the buttons. */
+/* A history entry: name and amount on top, then the details with Edit at the
+   bottom right. The details never run under the button. */
 .event-row,
 .odometer-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; }
 .event-row > .box-row-main,
@@ -3935,8 +3935,14 @@ a.list-row:hover {
 .row-link-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .box-row-title.row-link .row-link-text { color: inherit; }
 .row-link-arrow { flex: none; width: 14px; height: 14px; color: var(--text-muted); }
-/* While it asks "Delete?", Edit steps aside so the name keeps its room. */
-.row-actions:has(> .confirm-inline) > .btn-link { display: none; }
+.row-failed { grid-column: 1 / -1; margin: 4px 0 0; }
+/* Delete lives at the end of the edit form, not on every row. */
+.form-delete { margin-top: 4px; }
+.btn.btn-delete { background: var(--danger-tint); color: var(--danger); }
+.btn.btn-delete:hover { background: color-mix(in srgb, var(--danger) 18%, transparent); }
+.form-delete .confirm-inline { display: flex; gap: 10px; }
+.form-delete .confirm-inline > * { flex: 1; width: auto; max-width: none; padding: 12px 18px; border-radius: var(--radius-control); font-size: 0.95rem; }
+.form-delete .confirm-inline .btn-delete { background: var(--sig-red); color: #fff; }
 /* The rows' own padding spaces the list. */
 .list:has(> .box-row) { gap: 0; }
 .mileage-event-row { grid-template-columns: minmax(0, 1fr) auto; }

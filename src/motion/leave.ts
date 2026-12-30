@@ -1,5 +1,5 @@
 import type { RefObject } from 'preact'
-import { useLayoutEffect, useRef } from 'preact/hooks'
+import { useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { makeInert, prefersReducedMotion } from './still'
 
 /**
@@ -57,4 +57,27 @@ export async function foldAway(row: HTMLElement): Promise<() => void> {
     move.cancel()
     row.style.overflow = ''
   }
+}
+
+/**
+ * Deleting a row from inside its own edit form: the form closes, the row folds
+ * away, then it is deleted. If the delete fails the row comes back, and
+ * `failed` turns on so the row can say so.
+ */
+export function useDeleteRow(closeForm: () => void, del: () => Promise<void>) {
+  const row = useRef<HTMLLIElement>(null)
+  const [failed, setFailed] = useState(false)
+  async function remove() {
+    setFailed(false)
+    closeForm()
+    const unfold = row.current ? await foldAway(row.current) : undefined
+    try {
+      await del()
+    } catch (err) {
+      console.error('[useDeleteRow]', err)
+      unfold?.()
+      setFailed(true)
+    }
+  }
+  return { row, remove, failed }
 }

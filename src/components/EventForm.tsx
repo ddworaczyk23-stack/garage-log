@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks'
+import { ConfirmButton } from './ui'
 import { db } from '../db/db'
 import { useQuery } from '../db/useQuery'
 import { recordCompletedEvent, updateEvent, type RuleOverrideInput } from '../db/events'
@@ -39,6 +40,8 @@ interface Props {
   existingDocs?: { id: string; filename: string }[]
   onDone: (result: EventFormSaveResult) => void
   onCancel: () => void
+  /** When editing: adds Delete at the end of the form. */
+  onDelete?: () => Promise<void>
 }
 
 export interface EventFormSaveResult {
@@ -66,6 +69,7 @@ export function EventForm({
   existingDocs = [],
   onDone,
   onCancel,
+  onDelete,
 }: Props) {
   const [date, setDate] = useState(existing?.date ?? defaultDate ?? todayISO())
   const [odometerMiles, setOdometerMiles] = useState(
@@ -562,6 +566,11 @@ export function EventForm({
       </div>
 
       {error && <p class="notice notice-error" role="alert">{error}</p>}
+      {onDelete && (
+        <div class="form-delete">
+          <ConfirmButton class="btn btn-wide btn-delete" label={kind === 'repair' ? 'Delete this repair' : 'Delete this service'} confirmLabel="Yes, delete it" onConfirm={onDelete} />
+        </div>
+      )}
       <div class="form-actions">
         <button class="btn" type="submit" disabled={saving}>
           {saving ? 'Saving…' : existing

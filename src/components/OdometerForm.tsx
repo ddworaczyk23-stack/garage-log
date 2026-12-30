@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks'
 import { recordOdometerReading, updateOdometerReading } from '../db/events'
 import { localDateISO, parseNumberInput } from '../domain/format'
+import { ConfirmButton } from './ui'
 import type { OdometerReading } from '../types'
 
 interface Props {
@@ -8,6 +9,8 @@ interface Props {
   existing?: OdometerReading
   onDone: (result: OdometerFormSaveResult) => void
   onCancel: () => void
+  /** When editing: adds Delete at the end of the form. */
+  onDelete?: () => Promise<void>
 }
 
 export interface OdometerFormSaveResult {
@@ -17,7 +20,7 @@ export interface OdometerFormSaveResult {
 
 const todayISO = () => localDateISO(new Date())
 
-export function OdometerForm({ vehicleId, existing, onDone, onCancel }: Props) {
+export function OdometerForm({ vehicleId, existing, onDone, onCancel, onDelete }: Props) {
   const [date, setDate] = useState(existing?.date ?? todayISO())
   const [miles, setMiles] = useState(existing?.miles?.toString() ?? '')
   const [error, setError] = useState('')
@@ -67,6 +70,11 @@ export function OdometerForm({ vehicleId, existing, onDone, onCancel }: Props) {
         </label>
       </div>
       {error && <p class="notice notice-error" role="alert">{error}</p>}
+      {onDelete && (
+        <div class="form-delete">
+          <ConfirmButton class="btn btn-wide btn-delete" label="Delete this reading" confirmLabel="Yes, delete it" onConfirm={onDelete} />
+        </div>
+      )}
       <div class="form-actions">
         <button class="btn" type="submit" disabled={saving}>
           {saving ? 'Saving…' : existing ? 'Save changes' : 'Log reading'}
