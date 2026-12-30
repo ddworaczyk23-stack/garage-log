@@ -9,6 +9,7 @@ import {
 import { formatBytes, openableType } from '../domain/documents'
 import { CATEGORY_LABELS, type VehicleDocument } from '../types'
 import type { DocumentIndexEntry } from '../domain/documents'
+import { RingCheck } from './motion/RingCheck'
 import { ConfirmButton, Tooltip, useBackCloses } from './ui'
 import { openInApp } from './saveFile'
 import { useLeave } from '../motion/leave'
@@ -173,7 +174,8 @@ export function DocumentPreviewModal({ entry, onClose }: Props) {
               onInput={(e) => setTagInput((e.target as HTMLInputElement).value)}
             />
             <button type="button" class="btn" onClick={saveTags}>
-              {tagSaved ? 'Saved ✓' : 'Save'}
+              <span key={String(tagSaved)} class="swap-text">{tagSaved ? 'Saved' : 'Save'}</span>
+              {tagSaved && <RingCheck on arriving />}
             </button>
           </div>
         </label>

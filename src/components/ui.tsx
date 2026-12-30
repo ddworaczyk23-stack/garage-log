@@ -1,5 +1,6 @@
 import { Component, type ComponentChildren } from 'preact'
 import { useEffect, useId, useRef, useState } from 'preact/hooks'
+import { RingCheck } from './motion/RingCheck'
 import { foldAway, useLeave } from '../motion/leave'
 import { createSheetDrag, glideHeight } from '../motion/sheetMotion'
 
@@ -113,7 +114,8 @@ function ToastBubble({ children }: { children: ComponentChildren }) {
   useLeave(ref, 'is-leaving')
   return (
     <div class="toast" aria-hidden="true" ref={ref}>
-      {children}
+      <RingCheck on arriving />
+      <span>{children}</span>
     </div>
   )
 }
