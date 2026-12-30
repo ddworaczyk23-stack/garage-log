@@ -2,7 +2,8 @@ import { useState } from 'preact/hooks'
 import { deleteOdometerReading } from '../db/events'
 import { formatMiles, formatShortDate } from '../domain/format'
 import { OdometerForm } from './OdometerForm'
-import { ConfirmButton, Sheet } from './ui'
+import { Sheet } from './ui'
+import { useDeleteRow } from '../motion/leave'
 import type { OdometerReading } from '../types'
 
 interface Props {
@@ -12,9 +13,10 @@ interface Props {
 
 export function OdometerListItem({ vehicleId, reading }: Props) {
   const [editing, setEditing] = useState(false)
+  const { row, remove, failed } = useDeleteRow(() => setEditing(false), () => deleteOdometerReading(reading.id))
 
   return (
-    <li class="box-row odometer-row">
+    <li ref={row} class="box-row odometer-row">
       <span class="box-row-main">
         <span class="box-row-title">Mileage reading</span>
         <span class="muted small">
@@ -26,13 +28,8 @@ export function OdometerListItem({ vehicleId, reading }: Props) {
         <button type="button" class="btn-link" onClick={() => setEditing(true)}>
           Edit
         </button>
-        <ConfirmButton
-          label="Delete"
-          confirmLabel="Delete?"
-          removes=".odometer-row"
-          onConfirm={() => deleteOdometerReading(reading.id)}
-        />
       </span>
+      {failed && <span class="notice notice-error row-failed" role="alert">Couldn’t delete it. Please try again.</span>}
       {editing && (
         <Sheet eyebrow={formatShortDate(reading.date)} title="Edit odometer reading" onClose={() => setEditing(false)}>
           <OdometerForm
@@ -40,6 +37,7 @@ export function OdometerListItem({ vehicleId, reading }: Props) {
             existing={reading}
             onDone={() => setEditing(false)}
             onCancel={() => setEditing(false)}
+            onDelete={remove}
           />
         </Sheet>
       )}

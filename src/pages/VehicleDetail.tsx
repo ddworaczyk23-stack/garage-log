@@ -497,12 +497,12 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
               <div class="vd-setup fr-actions">
                 <button
                   type="button"
-                  class="btn btn-primary"
+                  class="btn btn-primary btn-wide"
                   onClick={logLastOilChange}
                 >
                   Log last oil change
                 </button>
-                <a class="btn-link" href={`#/import/${id}`}>
+                <a class="btn btn-secondary btn-wide" href={`#/import/${id}`}>
                   Import service history
                 </a>
               </div>
@@ -515,7 +515,7 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
         <section class="card box vd-next">
           <div class="box-head"><h3>Next {nextJobs.length === 1 ? 'job' : `${nextJobs.length} jobs`}</h3></div>
           <div class="box-body"><ul class="vd-ledger">{nextJobs.map(renderRow)}</ul></div>
-          {bundle.length >= 2 && <div class="box-footer vd-bundle"><b>Do these together</b><span class="muted small">One visit: {joinAnd(bundle.map((r) => r.rule.label))}</span><button type="button" class="btn btn-secondary" onClick={() => openForm('service', bundle[0].rule.category, bundle.slice(1).map((r) => r.rule.category))}>Log as one visit</button></div>}
+          {bundle.length >= 2 && <div class="box-footer vd-bundle"><b>Do these together</b><span class="muted small">One visit: {joinAnd(bundle.map((r) => r.rule.label))}</span><button type="button" class="btn btn-secondary btn-wide" onClick={() => openForm('service', bundle[0].rule.category, bundle.slice(1).map((r) => r.rule.category))}>Log as one visit</button></div>}
         </section>
       )}
 
@@ -551,7 +551,7 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
               : []
           }
           action={
-            <button type="button" class="btn-link odo-update" onClick={() => openForm('odometer')}>
+            <button type="button" class="btn-link" onClick={() => openForm('odometer')}>
               {mileage ? 'Update' : 'Add reading'}
             </button>
           }
@@ -578,7 +578,7 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
                   </div>
                 )}
               </dl>
-              <button type="button" class="btn-link btn-end" onClick={() => setEditingSpecs(true)}>
+              <button type="button" class="btn-link" onClick={() => setEditingSpecs(true)}>
                 Edit specifications
               </button>
             </>
@@ -616,7 +616,7 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
           </h3>
           {dueCount > 0 && <span class="box-key">{dueCount} due</span>}
           <a class="btn-link" href={`#/import/${id}`}>
-            Import history →
+            Import history
           </a>
         </div>
         <div class="box-body">

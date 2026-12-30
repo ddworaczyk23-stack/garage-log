@@ -56,7 +56,7 @@ export function NotificationsCard() {
             <p class="muted small">Get a nudge on this phone when something needs attention.</p>
             <button
               type="button"
-              class="btn btn-end"
+              class="btn btn-wide"
               disabled={busy}
               onClick={() => run(async () => { await enablePush(); return 'Notifications are on. Send a test to check.' })}
             >
@@ -96,7 +96,7 @@ export function NotificationsCard() {
             })}
             <button
               type="button"
-              class="btn btn-secondary btn-end"
+              class="btn btn-secondary btn-wide"
               disabled={busy}
               onClick={() => run(async () => { await sendTestPush(); return 'Sent. It should arrive in a few seconds.' })}
             >

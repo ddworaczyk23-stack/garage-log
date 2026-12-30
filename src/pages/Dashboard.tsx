@@ -81,7 +81,7 @@ export function Dashboard() {
           Add your car and log its last oil change. Coast tells you what needs attention and what can wait.
         </p>
         <div class="fr-actions">
-          <a class="btn btn-primary" href="#/add-vehicle">Add a car</a>
+          <a class="btn btn-primary btn-wide" href="#/add-vehicle">Add a car</a>
           <span class="fr-note">Takes about a minute.</span>
         </div>
         {!inIosBrowser() && <SignInLink />}
@@ -365,8 +365,9 @@ function BackupNudge({ at }: { at: string | null }) {
   const { state, days } = backupStatus(at, new Date())
   if (state === 'fresh') return null
   return (
-    <a class="fr-note fr-backup" href="#/backup">
-      {state === 'never' ? 'No backup yet.' : `Last backup ${days} days ago.`} Tap to back up your garage.
-    </a>
+    <p class="fr-note fr-backup">
+      {state === 'never' ? 'No backup yet.' : `Last backup ${days} days ago.`}
+      <a class="btn-link" href="#/backup">Back up</a>
+    </p>
   )
 }

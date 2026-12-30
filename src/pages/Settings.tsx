@@ -129,7 +129,7 @@ function SyncCard() {
           class="btn-link"
         />
       ) : (
-        <button type="button" class="btn-link btn-end" onClick={openSignIn}>Sign in to sync</button>
+        <button type="button" class="btn-link" onClick={openSignIn}>Sign in to sync</button>
       )}
       </div>
     </div>

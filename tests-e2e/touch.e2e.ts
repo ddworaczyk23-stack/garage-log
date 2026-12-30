@@ -86,8 +86,9 @@ test('deleting an entry takes it off the list', async ({ page }) => {
   await openCar(page, 'Camry')
   await page.getByRole('button', { name: 'Maintenance log' }).click()
   await expect(page.locator('.odometer-row')).toHaveCount(1)
-  await page.locator('.odometer-row').getByRole('button', { name: 'Delete' }).click()
-  await page.locator('.odometer-row').getByRole('button', { name: 'Delete?' }).click()
+  await page.locator('.odometer-row').getByRole('button', { name: 'Edit' }).click()
+  await page.getByRole('button', { name: 'Delete this reading' }).click()
+  await page.getByRole('button', { name: 'Yes, delete it' }).click()
   await expect(page.locator('.odometer-row')).toHaveCount(0)
 })
 
