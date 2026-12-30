@@ -98,7 +98,7 @@ export function AnnualMileageEditor({ vehicleId }: { vehicleId: string }) {
       ) : (
         <>
           {SOURCE_NOTE[info.source] && <p class="muted small">{SOURCE_NOTE[info.source]}</p>}
-          <button type="button" class="btn-link btn-end" onClick={startEdit}>
+          <button type="button" class="btn-link" onClick={startEdit}>
             {info.override != null ? 'Edit average' : 'Set your own'}
           </button>
         </>

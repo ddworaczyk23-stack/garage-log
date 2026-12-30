@@ -80,7 +80,7 @@ export function Dashboard() {
           Add your car and log its last oil change. Coast tells you what needs attention and what can wait.
         </p>
         <div class="fr-actions">
-          <a class="btn btn-primary" href="#/add-vehicle">Add a car</a>
+          <a class="btn btn-primary btn-wide" href="#/add-vehicle">Add a car</a>
           <span class="fr-note">Takes about a minute.</span>
         </div>
         {!inIosBrowser() && <SignInLink />}
