@@ -12,7 +12,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "catalog": "node scripts/build-vehicle-catalog.mjs",
-    "worker": "node scripts/worker.mjs"
+    "worker": "node scripts/worker.mjs",
+    "builds": "node scripts/builds.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",
