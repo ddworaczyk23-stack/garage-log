@@ -22,6 +22,12 @@ describe('which way a page moves', () => {
     expect(pageMove('/service/a:oil-change', '/', true)).toBe('melt')
     expect(pageMove('/', '/documents', false)).toBe('melt')
   })
+  it('opens Check out of its button, but only from outside Check', () => {
+    expect(pageMove('/vehicles', '/check', true)).toBe('open')
+    expect(pageMove('/', '/check', true)).toBe('open')
+    expect(pageMove('/check/a', '/check', true)).toBe('melt')
+    expect(pageMove('/check', '/vehicles', true)).toBe('melt')
+  })
   it('leaves switching cars and same-page taps alone', () => {
     expect(pageMove('/vehicle/a', '/vehicle/b', false)).toBeNull()
     expect(pageMove('/', '/', true)).toBeNull()

@@ -1,5 +1,6 @@
 import { prefersReducedMotion, makeInert } from './still'
 import type { PageMove } from './route'
+import { checkOpening } from './checkOpening'
 
 // Page changes. Call movePage() right BEFORE the state change that swaps the
 // page: it lays a still picture of the old page over the screen, waits for the
@@ -134,10 +135,18 @@ export function movePage(kind: PageMove, toY?: number): void {
   const go = () => {
     self.waiting = false
     if (!ghost) return self.end()
-    const slide = kind !== 'melt' && innerWidth < SLIDE_MAX_WIDTH
+    const narrow = innerWidth < SLIDE_MAX_WIDTH
+    const slide = (kind === 'push' || kind === 'pop') && narrow
+    const opening = kind === 'open' && narrow ? checkOpening(main, rides ? header : null) : null
     const play = (el: HTMLElement, frames: Keyframe[], duration: number, easing: string) =>
       animations.push(el.animate(frames, { duration, easing, fill: 'both' }))
-    if (slide) {
+    if (opening) {
+      main.dataset.moving = 'over'
+      if (rides) header.dataset.moving = 'over'
+      ghost.dataset.layer = 'under'
+      slot.append(opening.ring)
+      animations.push(...opening.play())
+    } else if (slide) {
       const away = [{ transform: 'none' }, { transform: 'translate3d(-28%,0,0)' }]
       const across = [{ transform: 'translate3d(100%,0,0)' }, { transform: 'none' }]
       const shade = [{ opacity: 0 }, { opacity: 1 }]
