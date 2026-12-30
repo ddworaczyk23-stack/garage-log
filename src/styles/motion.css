@@ -664,6 +664,32 @@ dialog.sheet.is-in::backdrop {
   @keyframes si-out { to { opacity: 0; } }
 }
 
+/* ---------- Title bands ----------
+   Every other page's band is lit from below: navy at the top, where it meets
+   the bar, lighter at the bottom edge. Home has the moving light instead. */
+.page-header:not(.hm-head) {
+  position: relative;
+  --glow: 0.3;
+}
+.app-main.is-check .page-header {
+  --glow: 0.12; /* any more and the words on its lighter blue drop under 4.5:1 */
+}
+.page-header:not(.hm-head)::before {
+  content: '';
+  position: absolute;
+  z-index: -1; /* over the navy, under the words */
+  inset-block: 0;
+  left: 50%;
+  width: 100vw;
+  margin-left: -50vw;
+  background: linear-gradient(
+    rgb(156 195 240 / 0),
+    rgb(156 195 240 / calc(var(--glow) * 0.3)) 45%,
+    rgb(156 195 240 / var(--glow))
+  );
+  pointer-events: none;
+}
+
 /* ---------- Light ----------
    A soft light drifting along the bottom edge of Home's navy band, like
    headlights behind a hill (components/motion/Light.tsx). Reduce Motion leaves
@@ -707,11 +733,12 @@ dialog.sheet.is-in::backdrop {
   background: linear-gradient(90deg, transparent, rgb(214 230 249 / 0.72), transparent);
 }
 @media (min-width: 1024px) {
-  .light {
+  .light,
+  .page-header:not(.hm-head)::before {
     width: calc(100vw - 248px); /* the rail */
     margin-left: calc((248px - 100vw) / 2);
   }
-  .app-main:has(.light) {
+  .app-main:has(.page-header) {
     overflow-x: hidden;
   }
 }
