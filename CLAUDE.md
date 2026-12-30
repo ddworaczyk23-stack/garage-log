@@ -117,6 +117,11 @@ so it installs to a phone home screen. The workflow also runs `npm run catalog`
 green even when it fails, so check the log for the `catalog: N makes` line. **Pushing to main auto-deploys — don't
 push unless asked.**
 
+**Build numbers:** the last line of Settings reads "Build 376". The number is the
+count of commits on `main`, so it goes up with every merge and matches the commit
+count on GitHub. `npm run builds` lists recent ones with their commit and PR;
+`npm run builds -- 376` (or a commit id) looks one up. Always say the number to David, never the commit id.
+
 **The two Cloudflare Workers** (`worker/push`, `worker/calendar-feed`) do not
 deploy with the site. `npm run worker` shows what is live and what is waiting;
 `npm run worker -- deploy push|calendar` deploys (only on David's yes). Use it

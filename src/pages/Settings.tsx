@@ -55,7 +55,7 @@ export function Settings() {
       <OpeningTimes />
 
       <p class="muted small settings-build">
-        Coast · build {__COAST_BUILD__} · {browserName(navigator.userAgent)}
+        Coast · Build {__COAST_BUILD__} · {browserName(navigator.userAgent)}
       </p>
     </section>
   )

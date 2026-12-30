@@ -4,7 +4,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { OPENING_SCRIPT } from './src/motion/openingTimes'
 import { SPLASH_BODY, SPLASH_HEAD } from './src/motion/scene'
 
-const buildSha = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.GITHUB_SHA
+// The build number (commits on main), set by deploy.yml. `npm run builds` looks one up.
+const buildNumber = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.COAST_BUILD
 
 // NOTE: `base` is relative so the built app works both at a domain root
 // (custom domain) and under a GitHub Pages project subpath (e.g. /garage-log/)
@@ -16,7 +17,7 @@ const buildSha = (globalThis as { process?: { env?: Record<string, string | unde
 export default defineConfig(({ mode }) => ({
   base: './',
   define: {
-    __COAST_BUILD__: JSON.stringify(buildSha?.slice(0, 7) ?? 'dev'),
+    __COAST_BUILD__: JSON.stringify(buildNumber || 'dev'),
     ...(mode === 'capacitor' && {
       'import.meta.env.VITE_DEXIE_CLOUD_URL': 'undefined',
       'import.meta.env.VITE_CALENDAR_FEED_URL': 'undefined',

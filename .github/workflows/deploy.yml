@@ -23,6 +23,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the build number counts every commit
+      # Stops rather than ship a wrong number from a partial history.
+      - name: Number this build
+        run: |
+          test "$(git rev-parse --is-shallow-repository)" = false
+          n=$(git rev-list --count HEAD)
+          echo "COAST_BUILD=$n" >> "$GITHUB_ENV"
+          echo "Build $n: $(git log -1 --format='%h %s')" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
