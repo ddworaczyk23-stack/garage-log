@@ -55,7 +55,6 @@ export function VehicleDocuments({ vehicleId, eventDocuments = [], embedded = fa
   const content = (
     <>
       <div class="admin-field">
-        <span class="muted small">Add vehicle document</span>
         <label class="file-picker">
           <input
             class="sr-only"
@@ -67,6 +66,7 @@ export function VehicleDocuments({ vehicleId, eventDocuments = [], embedded = fa
             onChange={onFiles}
           />
           <span class="btn btn-secondary file-picker-button">Add file</span>
+          <span class="file-picker-summary">Add vehicle document</span>
         </label>
       </div>
       {busy && <p class="muted small">Saving…</p>}
@@ -86,7 +86,7 @@ export function VehicleDocuments({ vehicleId, eventDocuments = [], embedded = fa
         <div class="card-title-row">
           <h4 class="vd-subtitle">Service & repair receipts</h4>
           <a class="btn-link" href={`#/documents/${vehicleId}`}>
-            Browse all →
+            Browse all
           </a>
         </div>
         <DocumentGrid documents={eventDocuments} onOpen={setOpenId} />

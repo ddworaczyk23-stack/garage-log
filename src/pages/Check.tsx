@@ -389,7 +389,7 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
               outcome={outcome}
               headingRef={briefHeadingRef}
             />
-            <button type="button" class="btn-link btn-end chk-brief-hide" onClick={() => setShowBrief(false)}>Hide brief</button>
+            <button type="button" class="btn-link chk-brief-hide" onClick={() => setShowBrief(false)}>Hide brief</button>
           </>
         ) : (
           <button
@@ -418,7 +418,7 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
             </button>
           )
         )}
-        <button type="button" class="btn-link btn-end" onClick={checkSomethingElse}>
+        <button type="button" class="btn btn-secondary btn-block" onClick={checkSomethingElse}>
           Check something else
         </button>
       </div>

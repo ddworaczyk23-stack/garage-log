@@ -14,7 +14,7 @@ export function AndroidInstallCard() {
         <p class="muted small">It opens like any other app, and your cars come along.</p>
         {install ? (
           <div class="fr-actions">
-            <button type="button" class="btn" onClick={install}>Add to Home Screen</button>
+            <button type="button" class="btn btn-wide" onClick={install}>Add to Home Screen</button>
           </div>
         ) : (
           <InstallGuide phone="android" />
