@@ -12,6 +12,7 @@ import type { DocumentIndexEntry } from '../domain/documents'
 import { ConfirmButton, Tooltip, useBackCloses } from './ui'
 import { openInApp } from './saveFile'
 import { useLeave } from '../motion/leave'
+import { createSheetDrag } from '../motion/sheetMotion'
 
 interface Props {
   entry: DocumentIndexEntry
@@ -35,6 +36,7 @@ export function DocumentPreviewModal({ entry, onClose }: Props) {
 
   const events = useQuery(() => getVehicleEvents(entry.vehicleId), [entry.vehicleId])
   const [tagInput, setTagInput] = useState((doc.tags ?? []).join(', '))
+  const [savedTags, setSavedTags] = useState(tagInput)
   const [tagSaved, setTagSaved] = useState(false)
 
   // A modal <dialog>: it covers the page from anywhere, also from inside a
@@ -48,6 +50,21 @@ export function DocumentPreviewModal({ entry, onClose }: Props) {
     return () => root.classList.remove('sheet-open')
   }, [])
   useBackCloses(() => onClose())
+
+  // On a phone the panel is a sheet: it can be pulled down, like the log form.
+  // Not with unsaved tags in it, which a pull by accident would lose.
+  const panel = useRef<HTMLDivElement>(null)
+  const latest = useRef({ onClose, unsaved: false })
+  latest.current = { onClose, unsaved: tagInput !== savedTags }
+  useEffect(() => {
+    const el = panel.current
+    if (!el || matchMedia('(min-width: 640px)').matches) return
+    const drag = createSheetDrag({
+      sheet: () => (latest.current.unsaved ? null : el),
+      close: () => latest.current.onClose(),
+    })
+    return drag.content(el)
+  }, [])
 
   const currentTarget = doc.linkedTo.type === 'event' ? doc.linkedTo.id : GLOVEBOX_VALUE
 
@@ -63,6 +80,7 @@ export function DocumentPreviewModal({ entry, onClose }: Props) {
 
   async function saveTags() {
     await setDocumentTags(doc.id, tagInput)
+    setSavedTags(tagInput)
     setTagSaved(true)
     setTimeout(() => setTagSaved(false), 1500)
   }
@@ -82,7 +100,8 @@ export function DocumentPreviewModal({ entry, onClose }: Props) {
         if (e.target === ref.current) onClose()
       }}
     >
-      <div class="modal-panel">
+      <div class="modal-panel" ref={panel}>
+        <span class="sheet-grab" aria-hidden="true" />
         <div class="modal-head">
           <h3 id="doc-modal-title" class="modal-title" title={doc.filename}>
             {doc.filename}

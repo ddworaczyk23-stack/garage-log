@@ -33,3 +33,28 @@ export function useLeave(
     }
   }, [])
 }
+
+const FOLD_MS = 220
+
+/**
+ * Closes the gap a deleted row leaves. Resolves when the row is folded, then
+ * the caller deletes it. Gives back a function that brings the row back, for a
+ * delete that failed.
+ */
+export async function foldAway(row: HTMLElement): Promise<() => void> {
+  if (prefersReducedMotion() || document.hidden) return () => {}
+  const { height } = row.getBoundingClientRect()
+  row.style.overflow = 'hidden'
+  const none = { height: '0px', minHeight: '0px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', opacity: 0 }
+  const move = row.animate([{ height: `${height}px`, opacity: 1 }, { opacity: 0, offset: 0.5 }, none], {
+    duration: FOLD_MS,
+    easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
+    fill: 'forwards',
+  })
+  // A phone locked halfway may never report the finish.
+  await Promise.race([move.finished, new Promise((resolve) => setTimeout(resolve, FOLD_MS + 200))])
+  return () => {
+    move.cancel()
+    row.style.overflow = ''
+  }
+}

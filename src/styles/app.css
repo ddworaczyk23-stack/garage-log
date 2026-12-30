@@ -419,7 +419,9 @@ html.near-end body {
 .box-head { display: flex; align-items: baseline; gap: 10px; padding: 12px 20px; border-bottom: 1px solid var(--border); }
 .box-head h3 { margin: 0; font-size: 18px; font-weight: 700; }
 .box-key { color: var(--text-muted); font-size: 15px; }
-.box-head > a { margin-left: auto; color: var(--accent); font-size: 14px; font-weight: 600; text-decoration: none; }
+.box-head > a { position: relative; margin-left: auto; color: var(--accent); font-size: 14px; font-weight: 600; text-decoration: none; }
+/* 17px of text, 45px to tap, without moving anything. */
+.box-head > a::after { content: ''; position: absolute; inset: -14px -12px; }
 .box-body { padding: 12px 20px 16px; }
 /* The body's own padding is the only space under a head: whatever comes first
    drops its top margin (browsers give every <p> one) or its row padding. */
@@ -5611,6 +5613,26 @@ span.ms-chip {
     background: var(--bg-elevated);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+/* "Increase contrast" on the phone: a solid bar, and lines that can be seen. */
+@media screen and (prefers-contrast: more) {
+  :root,
+  :root[data-theme='dark'] {
+    --border: rgb(var(--ink) / 0.55);
+    --text-muted: var(--text);
+  }
+}
+@media (max-width: 1023px) and (prefers-contrast: more) {
+  .bottom-nav {
+    background: var(--bg-elevated);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 1px solid var(--border);
+  }
+  .nav-item,
+  .nav-check {
+    color: var(--text);
   }
 }
 

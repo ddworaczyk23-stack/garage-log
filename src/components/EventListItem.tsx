@@ -55,6 +55,7 @@ export function EventListItem({ vehicleId, event, linkToService = true }: Props)
         <ConfirmButton
           label="Delete"
           confirmLabel="Delete?"
+          removes=".event-row"
           onConfirm={() => deleteEvent(event.id)}
         />
       </span>

@@ -26,7 +26,23 @@ export function releaseMs(left: number, v: number): number {
   return Math.round(Math.min(340, Math.max(140, v > FLICK ? (left / v) * 1.6 : 340)))
 }
 
-export function createSheetDrag(sheet: () => HTMLDialogElement | null, close: () => void) {
+/** Does this touch, starting in what the sheet holds, pull the sheet down?
+ *  Only from the very top, and only when it clearly heads down. */
+export function pullsSheet(dx: number, dy: number, scrolled: number): boolean {
+  return scrolled <= 0 && dy > 0 && dy > Math.abs(dx)
+}
+
+interface DragOptions {
+  sheet: () => HTMLElement | null
+  close: () => void
+  /** A finger landed on it, maybe while it was already on its way out.
+   *  Return false to let it go. */
+  onGrab?: () => boolean
+  /** Sliding shut right now: any touch on it is a catch, not a scroll. */
+  leaving?: () => boolean
+}
+
+export function createSheetDrag({ sheet, close, onGrab, leaving }: DragOptions) {
   let grab: { id: number; from: number } | null = null
   let dy = 0
   let trail: { y: number; t: number }[] = []
@@ -36,9 +52,31 @@ export function createSheetDrag(sheet: () => HTMLDialogElement | null, close: ()
     el.style.transform = `translateY(${at}px)`
     el.style.setProperty('--sheet-scrim', String(1 - Math.max(0, at) / el.offsetHeight))
   }
-  function release(cancelled: boolean) {
+  function take(id: number, y: number) {
     const el = sheet()
-    if (!grab || !el) return
+    // Swipe-to-close is phone/tablet only; desktop centers the panel.
+    if (!el || grab || matchMedia('(min-width: 1024px)').matches) return false
+    if (onGrab?.() === false) return false
+    // Catch it wherever it is, even halfway through opening or closing.
+    const now = new DOMMatrixReadOnly(getComputedStyle(el).transform).m42
+    grab = { id, from: y - now }
+    dy = now
+    trail = [{ y, t: performance.now() }]
+    el.classList.add('is-in', 'is-dragging')
+    place(el)
+    return true
+  }
+  function follow(id: number, y: number, lowest = -Infinity) {
+    const el = sheet()
+    if (!el || grab?.id !== id) return
+    dy = Math.max(lowest, y - grab.from)
+    trail.push({ y, t: performance.now() })
+    if (trail.length > 12) trail.shift()
+    place(el)
+  }
+  function release(id: number, cancelled: boolean) {
+    const el = sheet()
+    if (!el || grab?.id !== id) return
     grab = null
     const last = trail[trail.length - 1]
     const first = trail.find((p) => last.t - p.t < 90) ?? last
@@ -55,29 +93,66 @@ export function createSheetDrag(sheet: () => HTMLDialogElement | null, close: ()
   }
 
   return {
-    onPointerDown(e: PointerEvent) {
-      const el = sheet()
-      // Swipe-to-close is phone/tablet only; desktop centers the panel.
-      if (!el || grab || (e.target as Element).closest('button') || matchMedia('(min-width: 1024px)').matches) return
-      // Catch it wherever it is, even halfway through opening.
-      const now = new DOMMatrixReadOnly(getComputedStyle(el).transform).m42
-      grab = { id: e.pointerId, from: e.clientY - now }
-      dy = now
-      trail = [{ y: e.clientY, t: performance.now() }]
-      el.classList.add('is-in', 'is-dragging')
-      place(el)
-      ;(e.currentTarget as Element).setPointerCapture(e.pointerId)
+    /** For the sheet's header. */
+    header: {
+      onPointerDown(e: PointerEvent) {
+        if ((e.target as Element).closest('button') || !take(e.pointerId, e.clientY)) return
+        ;(e.currentTarget as Element).setPointerCapture(e.pointerId)
+      },
+      onPointerMove: (e: PointerEvent) => follow(e.pointerId, e.clientY),
+      onPointerUp: (e: PointerEvent) => release(e.pointerId, false),
+      onPointerCancel: (e: PointerEvent) => release(e.pointerId, true),
     },
-    onPointerMove(e: PointerEvent) {
-      const el = sheet()
-      if (!el || grab?.id !== e.pointerId) return
-      dy = e.clientY - grab.from
-      trail.push({ y: e.clientY, t: performance.now() })
-      if (trail.length > 12) trail.shift()
-      place(el)
+    /** For the part that scrolls: at its top, a pull down moves the sheet, like
+     *  on an iPhone. Everywhere else the touch scrolls as usual. */
+    content(scroller: HTMLElement): () => void {
+      let start: { id: number; x: number; y: number } | null = null
+      let pulling = false
+      const mine = (e: TouchEvent) => [...e.changedTouches].find((t) => t.identifier === start?.id)
+      const onStart = (e: TouchEvent) => {
+        if (pulling) return
+        const t = e.touches[0]
+        const own = (e.target as Element).closest('textarea, input[type="range"]')
+        start = e.touches.length > 1 || own || grab ? null : { id: t.identifier, x: t.clientX, y: t.clientY }
+        if (start && leaving?.()) pulling = take(start.id, start.y)
+      }
+      const onMove = (e: TouchEvent) => {
+        const t = mine(e)
+        if (!start || !t) return
+        if (!pulling) {
+          const dx = t.clientX - start.x
+          const down = t.clientY - start.y
+          if (!dx && !down) return
+          // The first movement decides. After that the browser is scrolling.
+          if (!e.cancelable || !pullsSheet(dx, down, scroller.scrollTop) || !take(start.id, t.clientY)) {
+            start = null
+            return
+          }
+          pulling = true
+        }
+        e.preventDefault()
+        follow(start.id, t.clientY, 0)
+      }
+      const onEnd = (e: TouchEvent) => {
+        if (!start || !mine(e)) return
+        if (pulling) {
+          if (e.cancelable) e.preventDefault() // a catch is not a tap on the field under it
+          release(start.id, e.type === 'touchcancel')
+        }
+        pulling = false
+        start = null
+      }
+      scroller.addEventListener('touchstart', onStart, { passive: true })
+      scroller.addEventListener('touchmove', onMove, { passive: false })
+      scroller.addEventListener('touchend', onEnd)
+      scroller.addEventListener('touchcancel', onEnd)
+      return () => {
+        scroller.removeEventListener('touchstart', onStart)
+        scroller.removeEventListener('touchmove', onMove)
+        scroller.removeEventListener('touchend', onEnd)
+        scroller.removeEventListener('touchcancel', onEnd)
+      }
     },
-    onPointerUp: () => release(false),
-    onPointerCancel: () => release(true),
   }
 }
 

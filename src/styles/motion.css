@@ -11,6 +11,81 @@
   --ease-leave: cubic-bezier(0.4, 0, 1, 1);
 }
 
+/* ---------- Touch: controls answer the finger, not the browser ---------- */
+/* No gray flash over a tap. Everything tappable shows its own press below. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+/* A quick second tap is a second tap, never a zoom. */
+a,
+button,
+label,
+summary,
+select {
+  touch-action: manipulation;
+}
+/* Holding a finger on a control never selects its words. */
+@media (hover: none) {
+  button,
+  a[href^='#'],
+  summary,
+  .sheet-drag,
+  .bottom-nav {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+/* The press, at once. Anything without a rule of its own dims... */
+:where(a[href], button:not([disabled]), summary, .file-picker):active {
+  opacity: 0.55;
+}
+/* ...rows inside a card darken from edge to edge of the row... */
+.box-row[href]:active,
+.ms-row:active,
+.fold-head:active,
+.vd-row-hit:active,
+.schedule-row-open:active,
+.vd-log-sheet button:active {
+  opacity: 1;
+  background: rgb(var(--ink) / 0.08);
+}
+/* (these sit inside the card's 20px sides, so the shade reaches out to them) */
+.box-body .box-row[href]:active,
+.ms-row:active,
+.fold-head:active,
+.vd-row:not(.is-overdue) .vd-row-hit:active {
+  border-radius: 0;
+  box-shadow: -20px 0 rgb(var(--ink) / 0.08), 20px 0 rgb(var(--ink) / 0.08);
+}
+/* A plain card's sides are 16px. */
+.card:not(.box) .fold-head:active {
+  box-shadow: -16px 0 rgb(var(--ink) / 0.08), 16px 0 rgb(var(--ink) / 0.08);
+}
+.card.box > .box-row:last-child {
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+/* ...and controls that shrink or change color keep their full strength. */
+.btn:active,
+.vehicle-summary:active,
+a.list-row:active,
+.hm-car:active,
+.ms-next:active,
+.hm-quick > *:active,
+.chk-choice:active,
+.doc-result:active,
+.doc-thumb:active,
+.vd-sticky:active,
+.sheet-close:active,
+.modal-close:active,
+.nav-item:active,
+.nav-check:active,
+.schedule-switch:active,
+.sheet-seg button:active,
+.seg-btn:active {
+  opacity: 1;
+}
+
 /* ---------- Page changes (motion/pageMotion.ts) ---------- */
 .app-shell {
   overflow-x: clip; /* a page waiting off to the right must not widen the app */
@@ -73,6 +148,18 @@
 }
 
 /* ---------- Bottom sheet ---------- */
+.modal-panel {
+  overscroll-behavior: contain;
+}
+.modal-panel .sheet-grab {
+  flex: none;
+  margin: -8px auto 0;
+}
+@media (min-width: 640px) {
+  .modal-panel .sheet-grab {
+    display: none;
+  }
+}
 dialog.sheet::backdrop {
   opacity: 0;
 }
@@ -139,6 +226,16 @@ dialog.sheet.is-in::backdrop {
   }
   .modal-panel {
     animation: rise-in 0.36s var(--ease-glide);
+  }
+  /* Pulled down by a finger, then let go. */
+  .modal-panel {
+    transition: transform var(--sheet-ms, 0.34s) var(--ease-glide);
+  }
+  .modal-panel.is-in {
+    animation: none;
+  }
+  .modal-panel.is-dragging {
+    transition: none;
   }
   .modal-backdrop.is-leaving {
     pointer-events: none;
@@ -234,6 +331,11 @@ dialog.sheet.is-in::backdrop {
   a.list-row,
   .chk-choice,
   .doc-result,
+  .hm-car,
+  .ms-next,
+  .hm-quick > *,
+  .doc-thumb,
+  .schedule-switch,
   .sheet-close,
   .modal-close,
   .nav-icon,
@@ -243,11 +345,16 @@ dialog.sheet.is-in::backdrop {
   .vehicle-summary:active,
   a.list-row:active,
   .chk-choice:active,
-  .doc-result:active {
+  .doc-result:active,
+  .hm-car:active,
+  .ms-next:active {
     transform: none;
     scale: 0.98;
     transition-duration: 0s;
   }
+  .hm-quick > *:active,
+  .doc-thumb:active,
+  .schedule-switch:active,
   .vd-sticky:active,
   .nav-check:active .nav-check-disc {
     scale: 0.94;
@@ -257,6 +364,14 @@ dialog.sheet.is-in::backdrop {
   .modal-close:active,
   .nav-item:active .nav-icon {
     scale: 0.88;
+    transition-duration: 0s;
+  }
+
+  /* The rest let go softly. */
+  :where(a[href], button, summary, .file-picker) {
+    transition: opacity 0.18s ease-out, background-color 0.18s ease-out;
+  }
+  :where(a[href], button, summary, .file-picker):active {
     transition-duration: 0s;
   }
 

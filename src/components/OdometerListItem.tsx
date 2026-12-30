@@ -29,6 +29,7 @@ export function OdometerListItem({ vehicleId, reading }: Props) {
         <ConfirmButton
           label="Delete"
           confirmLabel="Delete?"
+          removes=".odometer-row"
           onConfirm={() => deleteOdometerReading(reading.id)}
         />
       </span>

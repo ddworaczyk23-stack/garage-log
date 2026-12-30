@@ -34,6 +34,11 @@ export function pageScroll(): number {
   return main ? scroller(main).scrollTop : 0
 }
 
+export function scrollPageTop(): void {
+  const main = document.querySelector<HTMLElement>('.app-main')
+  if (main) scroller(main).scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+}
+
 /** Copies only what is on screen: a long history below the fold costs nothing. */
 function copyVisible(el: Element, depth: number): Node {
   if (depth === 0) return el.cloneNode(true)
