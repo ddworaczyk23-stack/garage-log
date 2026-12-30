@@ -205,6 +205,7 @@ Matter-of-fact and sturdy: solid fills, 10px control radius, no ornamentation. C
 - **Border:** 0.5–1px hairline.
 - **Internal Padding:** 16px base grid.
 - **Under a header:** 12px from a card's header line to its first content, and 14px from the navy title band to the page (David, 2026-12-29). The first item in a `.box-body` adds no top margin or padding of its own.
+- **Dropdown rows** (`Collapsible`, David, 2026-12-30): every fold is the same 48px row, open or closed: title and count on the left, arrow on the card's right edge, a line above it unless it is first in the card. Open, the first item starts right under the heading (no extra margin, padding or line) and 14px follows the last one. Don't restyle a fold per card.
 
 ### Inputs / Fields
 - **Style:** Globally themed (all `input`/`select`/`textarea`): white field, hairline border, 10px radius, ~42px height.

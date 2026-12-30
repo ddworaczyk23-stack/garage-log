@@ -430,8 +430,10 @@ html.near-end body {
    drops its top margin (browsers give every <p> one) or its row padding. */
 .card.box > .box-body > :first-child { margin-top: 0; }
 .card.box > .box-body > .box-row:first-child { padding-top: 0; }
-/* A fold's title is centered in a 44px tap area; pull that slack up. */
+/* A fold is a 48px row with its own space around the title, so at either end of
+   a card it takes back the card's padding. */
 .card.box > .box-body > .fold:first-child { margin-top: -8px; }
+.card.box > .box-body > .fold:last-child { margin-bottom: -12px; }
 
 .card-grid {
   display: grid;
@@ -2481,8 +2483,13 @@ iframe.preview-media {
 }
 
 /* --- collapsible fold (Collapsible.tsx) --- */
+/* One row everywhere, open or closed: title and count on the left, arrow on the
+   card's right edge, a line between it and whatever is above (DESIGN.md, Cards). */
 .fold {
   margin: 0;
+}
+.card .fold:not(:first-child) {
+  border-top: 1px solid var(--border);
 }
 .fold-head {
   display: flex;
@@ -2493,7 +2500,7 @@ iframe.preview-media {
   background: none;
   border: 0;
   padding: 6px 0;
-  min-height: 44px;
+  min-height: 48px;
   cursor: pointer;
   text-align: left;
   color: inherit;
@@ -2527,6 +2534,7 @@ iframe.preview-media {
   place-items: center;
   width: 30px;
   height: 30px;
+  margin-right: -10px; /* the drawn arrow, not its box, meets the card's edge */
   border-radius: 8px;
   transition:
     transform 0.25s var(--ease-snap),
@@ -2564,11 +2572,33 @@ iframe.preview-media {
 .fold-inner {
   overflow: hidden;
   min-height: 0;
-  padding-top: 0;
-  transition: padding-top 0.38s var(--ease-snap);
+  padding-bottom: 0;
+  transition: padding-bottom 0.38s var(--ease-snap);
 }
 .fold.is-open .fold-inner {
-  padding-top: 13px;
+  padding-bottom: 14px;
+}
+/* The heading row already leaves the gap: what comes first adds none of its own,
+   and the last row leaves the gap below to the fold. */
+.fold-inner > :first-child,
+.fold-inner > .odo-card > .odo-head {
+  margin-top: 0;
+}
+.fold-inner > ul:first-child > li:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+.fold-inner > :last-child {
+  margin-bottom: 0;
+}
+.fold-inner > .odo-card,
+.fold-inner > ul:last-child > li:last-child,
+.fold-inner > .vd-mileage-inline:last-child li:last-child {
+  padding-bottom: 0;
+}
+/* A card holding one fold and nothing else. */
+.card:not(.box) > .fold:only-child {
+  margin: -12px 0;
 }
 
 /* --- bullet track (BulletTrack.tsx) --- */
@@ -2788,9 +2818,9 @@ iframe.preview-media {
   border-top: 0.5px solid var(--border);
 }
 
-/* cover: odometer + specifications folds (a rule between them, none on top) */
-.vd-cover .fold + .fold {
-  border-top: 1px solid var(--border);
+/* A card of nothing but folds: the rows bring their own height. */
+.card.vd-cover {
+  padding: 4px 20px;
 }
 .vd-spec-table {
   margin: 0;
@@ -2873,9 +2903,8 @@ iframe.preview-media {
 /* Next jobs: the box-body padding is the only gap under the head. */
 .vd-next .vd-ledger { margin-top: 0; }
 .vd-next .vd-row:first-child { padding-top: 0; }
-/* The schedule card is wide on desktop: keep each fold's chevron beside its
-   title instead of stranded at the far edge. */
-.vd-schedule .fold-head { justify-content: flex-start; }
+/* The last fold's row is the gap above the calendar line. */
+.fold + .cal-export { margin-top: 0; border-top-width: 1px; }
 .vd-row {
   position: relative;
   display: grid;
@@ -3169,9 +3198,6 @@ iframe.preview-media {
   }
 }
 
-.vd-history .fold + .fold {
-  border-top: 1px solid var(--border);
-}
 .vd-receipts {
   border-top: 1px solid var(--border);
   margin-top: 18px;
@@ -3186,8 +3212,9 @@ iframe.preview-media {
 .vd-mileage-inline {
   border-top: 1px solid var(--border);
   margin-top: 18px;
-  padding-top: 16px;
+  padding-top: 14px;
 }
+.list + .vd-mileage-inline { margin-top: 0; } /* the last row brings its own */
 .vd-subtitle {
   margin: 0;
   font-size: 0.9rem;
