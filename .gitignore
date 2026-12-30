@@ -14,3 +14,6 @@ public/catalog/
 # dexie-cloud.json holds the (non-secret) dbUrl but is machine/CLI state.
 dexie-cloud.json
 dexie-cloud.key
+
+# Pictures from failed end-to-end tests.
+tests-e2e/results/

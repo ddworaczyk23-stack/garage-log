@@ -65,8 +65,12 @@ jobs:
         with:
           path: dist
 
+  # Gate: taps through the app like a person. A red one stops the deploy.
+  e2e:
+    uses: ./.github/workflows/e2e.yml
+
   deploy:
-    needs: build
+    needs: [build, e2e]
     runs-on: ubuntu-latest
     permissions:
       pages: write

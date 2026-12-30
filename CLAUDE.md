@@ -25,6 +25,7 @@ npm run dev       # dev server, http://localhost:5173
 npm run build     # production bundle -> dist/
 npm run preview   # serve the built dist/ locally
 npm test          # vitest run (pure engine + DB-layer CRUD via fake-indexeddb)
+npm run test:e2e  # taps through the built app in a phone-size browser (tests-e2e/)
 npm run typecheck # tsc --noEmit — same check build does, without emitting
 npm run build:app # store build (no SW, no sync) -> dist/, then cap sync to android/ + ios/
 ```
@@ -41,6 +42,12 @@ Use the preview MCP tools: `preview_start` with config name **`garage-log`**
 - State persists in IndexedDB (DB name `garage-log`) across reloads. For a fresh
   first-run: Debug tab's "Delete database & re-seed", or console
   `indexedDB.deleteDatabase('garage-log')` then reload.
+
+**End-to-end tests** (`tests-e2e/`, Playwright): run `npm run test:e2e` once
+before calling done any change to adding a car, logging, photos, backup, opening
+or sync. First time on a computer: `npx playwright install chromium`. GitHub runs
+them on every pull request and before every deploy; a red X stops the deploy.
+They use a pretend, unreachable sync server and no real accounts.
 
 ## Architecture — full file-by-file notes in `docs/architecture.md`
 

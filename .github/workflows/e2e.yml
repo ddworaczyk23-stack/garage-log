@@ -1,0 +1,39 @@
+name: End to end
+
+# Taps through the built app on a phone-size screen (tests-e2e/). Runs on every
+# pull request, and deploy.yml runs it before it publishes. It holds no keys.
+# A failed run keeps pictures of the screen for 7 days.
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # No --with-deps: the runner has Chrome, so its system packages are there,
+      # and fetching them again once took minutes.
+      - run: npx playwright install --only-shell chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() }}
+        with:
+          name: phone-pictures
+          path: tests-e2e/results
+          if-no-files-found: ignore
+          retention-days: 7
