@@ -24,6 +24,8 @@ const sheet = (page: Page) => page.locator('dialog.sheet:not(.is-leaving)')
 async function openLogForm(page: Page) {
   await page.getByRole('button', { name: 'Log', exact: true }).click()
   await page.locator('#vd-log-sheet').getByRole('button', { name: 'Service' }).click()
+  // Before it starts to rise it also reads 0, so wait for the rise first.
+  await expect(sheet(page)).toHaveClass(/is-in/)
   await expect.poll(() => sheet(page).evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42)).toBe(0)
 }
 
@@ -61,22 +63,7 @@ test('the log form can be pulled shut from anywhere, but not by accident', async
   // With something typed in, it asks first.
   await openLogForm(page)
   await sheet(page).getByLabel('Cost').filter({ visible: true }).fill('12')
-  const state = () =>
-    page.evaluate(
-      ([x, y]) =>
-        JSON.stringify({
-          sheets: [...document.querySelectorAll<HTMLElement>('dialog.sheet')].map((d) => {
-            const b = d.querySelector('.sheet-body')!
-            return [d.className, d.style.transform, d.offsetHeight, b.scrollTop, b.scrollHeight, b.clientHeight]
-          }),
-          under: document.elementFromPoint(x, y)?.outerHTML.slice(0, 160),
-          url: location.hash,
-        }),
-      [spot.x, spot.y],
-    )
-  console.log('STATE before', JSON.stringify(spot), await state())
   await drag(page, spot.x, spot.y, 380)
-  console.log('STATE after', await state())
   await expect(page.getByText('Discard what you entered?')).toBeVisible()
 })
 
