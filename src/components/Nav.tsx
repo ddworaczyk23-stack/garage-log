@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
+import { scrollPageTop } from '../motion/pageMotion'
 import { inCheck } from '../motion/route'
 
 interface NavProps {
@@ -120,6 +121,12 @@ export function Nav({ route }: NavProps) {
         class={`nav-item${active ? ' is-active' : ''}`}
         href={it.href}
         aria-current={active ? 'page' : undefined}
+        onClick={(e) => {
+          // Already on this very page: back to its top, like any phone app.
+          if (it.href !== `#${route}`) return
+          e.preventDefault()
+          scrollPageTop()
+        }}
       >
         <span class="nav-icon" aria-hidden="true">
           {it.icon}

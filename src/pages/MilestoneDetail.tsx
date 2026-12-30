@@ -23,6 +23,7 @@ import {
 } from '../domain/milestones'
 import { vehicleLabel } from '../domain/vehicle'
 import { MILESTONE_STATE_PILL, milestoneStateLabel } from '../components/MilestoneCard'
+import { RingCheck } from '../components/motion/RingCheck'
 import { EventForm } from '../components/EventForm'
 import { ShieldIcon } from '../components/icons'
 import { EmptyState, PageHeader, Sheet, SkeletonPage } from '../components/ui'
@@ -192,10 +193,10 @@ export function MilestoneDetail({ vehicleId, miles }: { vehicleId: string; miles
                         aria-pressed={ok}
                         onClick={() => setMilestoneItemOk(vehicleId, miles, item.id, !ok, okWhen)}
                       >
-                        {ok ? '✓ ' : ''}Checked, OK
+                        <RingCheck on={ok} /> Checked, OK
                       </button>
                       {serviced.has(item.id) ? (
-                        <span class="ms-chip is-on">✓ Serviced</span>
+                        <span class="ms-chip is-on"><RingCheck on arriving /> Serviced</span>
                       ) : (
                         <button type="button" class="ms-chip" onClick={() => setLogging(item)}>
                           Log service

@@ -95,6 +95,7 @@ function VehiclesCard() {
             label="Delete"
             confirmLabel="Yes, delete everything"
             busyLabel="Deleting…"
+            removes=".settings-cars-row"
             onConfirm={() => deleteVehicle(v.id)}
           />
         </div>

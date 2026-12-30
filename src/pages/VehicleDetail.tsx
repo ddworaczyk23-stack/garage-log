@@ -26,6 +26,7 @@ import { CappedList, Loading, Skel, InfoTip, PageHeader, Sheet, Toast } from '..
 import { PencilIcon } from '../components/icons'
 import { Reveal } from '../components/motion/Reveal'
 import { Collapsible } from '../components/motion/Collapsible'
+import { Rolling } from '../components/motion/Rolling'
 import { Instrument } from '../components/motion/Instrument'
 import { useIntroGate, useReducedMotion } from '../motion/hooks'
 import { useLeave } from '../motion/leave'
@@ -466,7 +467,7 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
       <div class="vd-rail">
 
       <div class="vd-miles">
-        <span class="vd-miles-num">{mileage ? `${formatMiles(mileage.miles)}` : 'No mileage yet'}</span>
+        <span class="vd-miles-num">{mileage ? <Rolling text={formatMiles(mileage.miles)} /> : 'No mileage yet'}</span>
         {mileage?.isProjected && <span class="vd-miles-note">estimated</span>}
         <button type="button" class="btn-link" onClick={() => openForm('odometer')}>
           {mileage ? 'Update' : 'Add reading'}
@@ -714,7 +715,7 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
       {activeForm && (
         <Sheet
           eyebrow={vehicleLabel(vehicle)}
-          title={activeForm === 'odometer' ? 'Update odometer' : `Log ${activeForm}`}
+          title={<span key={activeForm} class="swap-text">{activeForm === 'odometer' ? 'Update odometer' : `Log ${activeForm}`}</span>}
           onClose={closeForm}
         >
           <div class="sheet-seg" role="group" aria-label="What to log">

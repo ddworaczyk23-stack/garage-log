@@ -1,6 +1,7 @@
 import { Component, type ComponentChildren } from 'preact'
 import { useEffect, useId, useRef, useState } from 'preact/hooks'
-import { useLeave } from '../motion/leave'
+import { RingCheck } from './motion/RingCheck'
+import { foldAway, useLeave } from '../motion/leave'
 import { createSheetDrag, glideHeight } from '../motion/sheetMotion'
 
 // Small shared presentational primitives introduced in Milestone 9 so loading,
@@ -113,7 +114,8 @@ function ToastBubble({ children }: { children: ComponentChildren }) {
   useLeave(ref, 'is-leaving')
   return (
     <div class="toast" aria-hidden="true" ref={ref}>
-      {children}
+      <RingCheck on arriving />
+      <span>{children}</span>
     </div>
   )
 }
@@ -145,7 +147,8 @@ export function useBackCloses(onBack: () => boolean | void) {
 /**
  * Bottom sheet for logging. A modal <dialog>, so it sits above the tab bar,
  * traps focus and closes on Escape for free. Also closes on a tap on the
- * scrim, the ✕, or a downward swipe on the header. Centered card on desktop.
+ * scrim, the ✕, or a downward swipe (anywhere, once the form is at its top).
+ * Centered card on desktop.
  *
  * Once something inside has been typed or picked, every one of those asks
  * first ("Keep editing" / "Discard"). Saving unmounts the sheet from the
@@ -165,6 +168,9 @@ export function Sheet({
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const closing = useRef(false)
+  const closeTurn = useRef(0)
+  /** Closing because of Back: its history entry is used up, so it must go. */
+  const goneBack = useRef(false)
   // A save unmounts at once from the parent; a copy slides away in its place.
   useLeave(ref, 'is-leaving', closing)
   const edited = useRef(false)
@@ -186,6 +192,7 @@ export function Sheet({
 
   useBackCloses(() => {
     requestClose()
+    goneBack.current = closing.current
     return edited.current && !closing.current
   })
 
@@ -205,10 +212,10 @@ export function Sheet({
       onClose()
       return
     }
-    let done = false
+    const turn = ++closeTurn.current
     const finish = () => {
-      if (done) return
-      done = true
+      if (turn !== closeTurn.current) return // closed already, or caught again
+      closeTurn.current++
       onClose()
     }
     // Only the panel's own slide/fade, not the scrim's (::backdrop reports here too).
@@ -223,7 +230,22 @@ export function Sheet({
   }
   const closeRef = useRef(requestClose)
   closeRef.current = requestClose
-  const [drag] = useState(() => createSheetDrag(() => ref.current, () => closeRef.current()))
+  const [drag] = useState(() =>
+    createSheetDrag({
+      sheet: () => ref.current,
+      close: () => closeRef.current(),
+      onGrab: () => {
+        // Caught on its way out: it stays, wherever the finger puts it.
+        if (goneBack.current) return false
+        closing.current = false
+        closeTurn.current++
+        return true
+      },
+      leaving: () => closing.current,
+    }),
+  )
+  const bodyRef = useRef<HTMLDivElement>(null)
+  useEffect(() => (bodyRef.current ? drag.content(bodyRef.current) : undefined), [])
 
   useEffect(() => {
     const dialog = ref.current
@@ -264,7 +286,7 @@ export function Sheet({
       }}
     >
       <div class="sheet-panel">
-        <div class="sheet-drag" {...drag}>
+        <div class="sheet-drag" {...drag.header}>
           <span class="sheet-grab" aria-hidden="true" />
           <header class="sheet-head">
             <div>
@@ -282,6 +304,7 @@ export function Sheet({
         </div>
         <div
           class="sheet-body"
+          ref={bodyRef}
           inert={asking}
           onInput={() => {
             edited.current = true
@@ -453,12 +476,16 @@ export function ConfirmButton({
   confirmLabel = 'Confirm',
   busyLabel = 'Working…',
   onConfirm,
+  removes,
   class: className = 'btn-link btn-link-danger',
 }: {
   label: string
   confirmLabel?: string
   busyLabel?: string
   onConfirm: () => void | Promise<void>
+  /** Selector of the row around this button that the action deletes. It folds
+   *  away first, so the rows below glide up instead of jumping. */
+  removes?: string
   class?: string
 }) {
   const [armed, setArmed] = useState(false)
@@ -487,14 +514,17 @@ export function ConfirmButton({
           type="button"
           class={className}
           disabled={busy}
-          onClick={async () => {
+          onClick={async (e) => {
+            const row = removes ? e.currentTarget.closest<HTMLElement>(removes) : null
             setBusy(true)
             setError('')
+            const unfold = row ? await foldAway(row) : undefined
             try {
               await onConfirm()
               setArmed(false)
             } catch (err) {
               console.error('[ConfirmButton]', err)
+              unfold?.()
               setError('Something went wrong. Please try again.')
             } finally {
               setBusy(false)

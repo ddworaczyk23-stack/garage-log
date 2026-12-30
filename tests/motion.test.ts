@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pageMove } from '../src/motion/route'
 import { goesBack } from '../src/motion/swipeBack'
-import { closesOnRelease, releaseMs, stretch } from '../src/motion/sheetMotion'
+import { closesOnRelease, pullsSheet, releaseMs, stretch } from '../src/motion/sheetMotion'
 
 describe('which way a page moves', () => {
   it('comes in from the right going deeper and leaves the same way going back', () => {
@@ -60,6 +60,15 @@ describe('letting go of a sheet', () => {
     expect(releaseMs(400, 3)).toBeLessThan(releaseMs(400, 0.6))
     expect(releaseMs(10, 5)).toBe(140)
     expect(releaseMs(600, 0)).toBe(340)
+  })
+})
+
+describe('a touch inside a sheet', () => {
+  it('pulls the sheet only down, and only from the top', () => {
+    expect(pullsSheet(2, 10, 0)).toBe(true)
+    expect(pullsSheet(2, -10, 0)).toBe(false)
+    expect(pullsSheet(12, 10, 0)).toBe(false)
+    expect(pullsSheet(2, 10, 40)).toBe(false)
   })
 })
 
