@@ -27,18 +27,18 @@ export function EventListItem({ vehicleId, event, linkToService = true }: Props)
     <li class="box-row event-row">
       <span class="box-row-main">
         {linkToService ? (
-          <a class="box-row-title list-row-link" href={serviceHref(vehicleId, event.category)}>
-            {event.title} <ChevronRightIcon />
+          <a class="box-row-title list-row-link row-link" href={serviceHref(vehicleId, event.category)}>
+            <span class="row-link-text">{event.title}</span><ChevronRightIcon class="row-link-arrow" />
           </a>
         ) : (
           <span class="box-row-title">{event.title}</span>
         )}
         <span class="muted small">
           {formatShortDate(event.date)} · {formatMiles(event.odometerMiles)}
-          {event.documentIds.length > 0 && (
-            <> · <span class="clip-count"><DocumentIcon class="clip-icon" /> <span class="sr-only">Files:</span> {event.documentIds.length}</span></>
-          )}
         </span>
+        {event.documentIds.length > 0 && (
+          <span class="muted small"><DocumentIcon class="clip-icon" /> {event.documentIds.length} {event.documentIds.length === 1 ? 'file' : 'files'}</span>
+        )}
         {event.notes && <span class="muted small">{event.notes}</span>}
         {event.additionalCategories && event.additionalCategories.length > 0 && (
           <span class="also-tag-row">

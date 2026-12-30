@@ -739,6 +739,11 @@ a.list-row:active {
   display: inline-block;
   vertical-align: -0.28em;
 }
+.vd-svc .chevron-icon {
+  width: 16px;
+  height: 16px;
+  vertical-align: -0.14em;
+}
 
 .row-actions {
   display: flex;
@@ -1828,7 +1833,6 @@ iframe.preview-media {
   height: 1.1em;
   vertical-align: -0.2em;
 }
-.clip-count { white-space: nowrap; }
 .doc-meta {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -3919,17 +3923,23 @@ a.list-row:hover {
 .box-row-value small { display: block; color: var(--text-muted); font: 14px var(--font-sans); }
 .box-row .chevron-icon { color: var(--text-muted); }
 .box-row-main { display: grid; min-width: 0; gap: 2px; }
+/* A history entry: name and amount on top, then the details with Edit and
+   Delete at the bottom right. The details never run under the buttons. */
 .event-row,
-.odometer-row { grid-template-columns: minmax(0, 1fr) auto auto; }
+.odometer-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; }
+.event-row > .box-row-main,
+.odometer-row > .box-row-main { grid-area: 1 / 1 / 3 / 2; }
+.event-row > .row-actions,
+.odometer-row > .row-actions { grid-area: 2 / 2; align-self: end; justify-self: end; }
+.row-link { display: flex; align-items: center; gap: 3px; }
+.row-link-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.box-row-title.row-link .row-link-text { color: inherit; }
+.row-link-arrow { flex: none; width: 14px; height: 14px; color: var(--text-muted); }
+/* While it asks "Delete?", Edit steps aside so the name keeps its room. */
+.row-actions:has(> .confirm-inline) > .btn-link { display: none; }
+/* The rows' own padding spaces the list. */
+.list:has(> .box-row) { gap: 0; }
 .mileage-event-row { grid-template-columns: minmax(0, 1fr) auto; }
-/* On a phone, Edit and Delete get their own line, bottom right, so the entry's
-   name keeps the full width. */
-@media (max-width: 639px) {
-  .event-row,
-  .odometer-row { grid-template-columns: minmax(0, 1fr) auto; }
-  .event-row > .row-actions,
-  .odometer-row > .row-actions { grid-column: 1 / -1; justify-self: end; }
-}
 .cost-row { grid-template-columns: minmax(0, 1fr) auto; }
 .cost-row .cost-bar { grid-column: 1 / -1; width: 100%; margin: 0; }
 .settings-cars-row { grid-template-columns: minmax(0, 1fr) auto; }

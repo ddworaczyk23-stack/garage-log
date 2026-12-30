@@ -18,7 +18,7 @@ export function OdometerListItem({ vehicleId, reading }: Props) {
       <span class="box-row-main">
         <span class="box-row-title">Mileage reading</span>
         <span class="muted small">
-          {formatShortDate(reading.date)} · {reading.source === 'quick-log' ? 'manual reading' : 'from service log'}
+          {formatShortDate(reading.date)} · {reading.source === 'quick-log' ? 'manual' : 'from service log'}
         </span>
       </span>
       <span class="box-row-value">{formatMiles(reading.miles)}</span>
