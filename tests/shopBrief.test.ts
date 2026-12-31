@@ -47,10 +47,7 @@ const triageFacts: BriefFacts = {
   symptom: 'Grinding noise from the front while braking, worse on the first stops of the day.',
   request: 'Please measure pad thickness and inspect rotor scoring before quoting only pads.',
   likelyCause: 'Pads fully worn through',
-  costLow: 300,
-  costHigh: 700,
-  diyLow: 100,
-  diyHigh: 300,
+  prices: pricesFor(['brake-pads', 'brake-rotors']),
   escalationTriggers: ['The pedal pulses when braking', 'The truck pulls to one side'],
   fineToDecline: ['Engine or injection “flush” services'],
 }
@@ -62,8 +59,7 @@ describe('composeBrief (triage-shaped facts)', () => {
     expect(b.metaLine).toBe('84,231 mi · prepared Jul 15, 2026')
     expect(b.symptom).toContain('Grinding noise')
     expect(b.request).toContain('pad thickness')
-    expect(b.fairRange).toBe('$300–$700 at an independent shop')
-    expect(b.diyNote).toBe('Doing it yourself: roughly $100–$300 in parts.')
+    expect(b.prices.map((p) => p.label)).toEqual(['Brake pads', 'Brake rotors'])
     expect(b.escalationTriggers).toHaveLength(2)
     expect(b.footerNote).toContain('written explanation')
   })
@@ -93,8 +89,7 @@ describe('composeBrief (triage-shaped facts)', () => {
     expect(b.metaLine).toContain('mileage not on file')
     expect(b.symptom).toBe('No symptom, scheduled maintenance.')
     expect(b.request).toContain('confirm this service is actually needed')
-    expect(b.fairRange).toBeNull()
-    expect(b.diyNote).toBeNull()
+    expect(b.prices).toEqual([])
     expect(b.footerNote).toBe('Please provide a written estimate before starting work.')
     // The generic decline line is always present so the section never renders empty.
     expect(b.fineToDecline.length).toBeGreaterThan(0)
@@ -106,12 +101,10 @@ describe('briefToText', () => {
     const b = composeBrief(vehicle, 84231, {
       title: 'Brake pads worn to the metal', band: 'fix-now', prices: pricesFor(['brake-pads', 'brake-rotors']),
     }, { known: false }, '2026-07-15')
-    expect(b.fairRange).toBeNull()
     expect(b.footerNote).toContain('written explanation')
     const text = briefToText(b)
     expect(text).toContain('- Brake pads: $335–$394')
     expect(text).toContain('Source: RepairPal, September 2026')
-    expect(text).not.toContain('Fair range')
   })
 
   it('mirrors every rendered field into shareable plain text', () => {
@@ -120,7 +113,7 @@ describe('briefToText', () => {
     expect(text).toContain('SHOP BRIEF: 2020 Ford F-150 STX')
     expect(text).toContain('84,231 mi · prepared Jul 15, 2026')
     expect(text).toContain('Symptom: Grinding noise')
-    expect(text).toContain('Fair range: $300–$700 at an independent shop')
+    expect(text).toContain('- Brake rotors: $574–$698')
     expect(text).toContain('Fine to decline today:')
     expect(text).toContain('- Engine or injection “flush” services')
     expect(text).toContain('history for this item is unknown')
@@ -144,7 +137,6 @@ describe('briefFromReminder (schedule-driven, real engine output)', () => {
   it('a brake inspection is not priced like a brake job', () => {
     const [r] = computeVehicleReminders([makeRule({ category: 'brake-inspection', label: 'Brake inspection' })], [], inputsAt('2026-07-01', 46200))
     const b = briefFromReminder(vehicle, 46200, r, '2026-07-01')
-    expect(b.fairRange).toBeNull()
     expect(b.pricesTitle).toBe('If it needs parts')
     expect(b.prices.map((p) => p.label)).toEqual(['Brake pads', 'Brake rotors'])
     expect(briefToText(b)).toContain('If it needs parts:')
@@ -164,12 +156,17 @@ describe('briefFromReminder (schedule-driven, real engine output)', () => {
     expect(b.request).toContain('confirm this service is actually needed')
   })
 
-  it('a scheduled oil change carries a real fair-price anchor, not "amount not checked"', () => {
+  it('a scheduled service with a sourced price shows it', () => {
+    const [r] = computeVehicleReminders([makeRule({ category: 'tire-rotation', label: 'Tire rotation' })], [], inputsAt('2026-07-01', 46200))
+    const b = briefFromReminder(vehicle, 46200, r, '2026-07-01')
+    expect(b.prices).toMatchObject([{ label: 'Tire rotation', low: 49, high: 72 }])
+  })
+
+  it('an oil change shows no price: the sources disagree', () => {
     const [r] = computeVehicleReminders([makeRule()], [], inputsAt('2026-07-01', 46200))
     const b = briefFromReminder(vehicle, 46200, r, '2026-07-01')
-    expect(b.fairRange).toBe('$35–$130 at an independent shop')
-    expect(b.fairLow).toBe(35)
-    expect(b.fairHigh).toBe(130)
-    expect(b.diyNote).toContain('$20–$55')
+    expect(b.prices).toEqual([])
+    expect(briefToText(b)).not.toContain('$')
+    expect(b.footerNote).toBe('Please provide a written estimate before starting work.')
   })
 })

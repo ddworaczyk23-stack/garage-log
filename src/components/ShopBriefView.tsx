@@ -25,7 +25,6 @@ export function ShopBriefView({ brief, headingRef, quote = 'last' }: { brief: Sh
         <h3 ref={headingRef} tabIndex={headingRef ? -1 : undefined}>{brief.vehicleLine}</h3>
         <div class="chk-brief-meta">{brief.metaLine}</div>
       </div>
-      {brief.fairRange && <div class="chk-brief-sec chk-brief-fair"><div class="chk-brief-lbl">Fair range for this job</div><p class="chk-brief-amt">{brief.fairRange}</p>{brief.diyNote && <p class="chk-brief-foot">{brief.diyNote}</p>}<p class="chk-brief-foot">{brief.footerNote}</p></div>}
       {brief.prices.length > 0 && <div class="chk-brief-sec chk-brief-fair"><div class="chk-brief-lbl">{brief.pricesTitle ? `${brief.pricesTitle}, average prices` : 'Average prices'}</div><dl class="chk-brief-prices">{brief.prices.map((p) => <div key={p.page}><dt>{p.label}</dt><dd>{formatMoneyRange(p.low, p.high)}</dd></div>)}</dl><p class="chk-brief-foot">{PRICE_NOTE}</p><p class="chk-brief-foot">{brief.footerNote}</p></div>}
       <div class="chk-brief-sec"><div class="chk-brief-lbl">Item</div><p>{brief.title}</p></div>
       <div class="chk-brief-sec"><div class="chk-brief-lbl">Symptom, as the shop needs it</div><p>{brief.symptom}</p></div>
@@ -36,7 +35,7 @@ export function ShopBriefView({ brief, headingRef, quote = 'last' }: { brief: Sh
       </div>}
       {brief.escalationTriggers.length > 0 && <div class="chk-brief-sec"><div class="chk-brief-lbl">Gets urgent if</div><p>{brief.escalationTriggers.join(' · ')}</p></div>}
       {brief.historyNotes.length > 0 && <div class="chk-brief-sec chk-brief-note">{brief.historyNotes.map((note) => <p key={note}>{note}</p>)}</div>}
-      {!brief.fairRange && brief.prices.length === 0 && <div class="chk-brief-sec chk-brief-note"><p>{brief.footerNote}</p></div>}
+      {brief.prices.length === 0 && <div class="chk-brief-sec chk-brief-note"><p>{brief.footerNote}</p></div>}
       <div class="chk-brief-share sb-chrome"><button type="button" class="btn btn-primary" onClick={onShare}>Share brief</button>{shared && <p class="notice notice-ok" role="status">{shared}</p>}{shareError && <p class="notice notice-error" role="alert">{shareError}</p>}</div>
     </div>
     {quote === 'last' && <QuoteCheck brief={brief} />}
@@ -51,10 +50,10 @@ export function QuoteCheck({ brief }: { brief: ShopBrief }) {
   // Which repair the quote is for. The first is the likeliest; -1 = something else.
   const [job, setJob] = useState(brief.pricesTitle ? -1 : 0)
   const price = brief.prices[job]
-  const low = brief.prices.length > 0 ? (price?.low ?? null) : brief.fairLow
-  const high = brief.prices.length > 0 ? (price?.high ?? null) : brief.fairHigh
+  const low = price?.low ?? null
+  const high = price?.high ?? null
   const quoted = parseNumberInput(quoteRaw)
-  const result = quoted != null && quoted > 0 ? checkQuote({ fairLow: low, fairHigh: high, quotedTotal: quoted, checksDone, rangeName: price ? 'the average range' : undefined }) : null
+  const result = quoted != null && quoted > 0 ? checkQuote({ fairLow: low, fairHigh: high, quotedTotal: quoted, checksDone }) : null
   const midpoint = low != null && high != null ? Math.round((low + high) / 2) : undefined
   return <section class="qc sb-chrome"><h3 class="qc-title">Got a quote? Check it.</h3><p class="chk-sub">Nothing here is saved or shared.</p>
     {brief.prices.length > 0 && <label class="qc-field"><span class="qc-field-lbl">What is it for?</span><select class="qc-select" value={String(job)} onChange={(e) => setJob(Number((e.target as HTMLSelectElement).value))}>{brief.pricesTitle && <option value="-1">{brief.title}</option>}{brief.prices.map((p, i) => <option key={p.page} value={String(i)}>{p.label}</option>)}{!brief.pricesTitle && <option value="-1">Something else</option>}</select></label>}
