@@ -98,8 +98,14 @@ function RuleRow({ rule }: { rule: ReminderRule }) {
             atMiles: parseNumberInput(atMiles),
             atDate: atDate || null,
           }
+    // A date or mileage typed here replaces a rough "about 2 months ago" answer.
+    const replacesGuess =
+      rule.lastDoneGuessFrom != null &&
+      override?.kind === 'already-replaced' &&
+      (override.atDate !== null || override.atMiles !== null)
     try {
       await db.reminderRules.update(rule.id, {
+        ...(replacesGuess && { lastDoneDate: null, lastDoneMiles: null, lastDoneGuessFrom: undefined }),
         override,
         notes: note.trim() || null,
         customIntervalMiles: parseNumberInput(customMiles),

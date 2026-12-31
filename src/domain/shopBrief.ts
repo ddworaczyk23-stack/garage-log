@@ -1,3 +1,4 @@
+import { roughDate } from './catchUp'
 import { PRICE_NOTE, pricesFor, type RepairPrice } from './repairPrices'
 import type { ComputedReminder } from './reminderEngine'
 import type { MaintenanceCategory, Vehicle } from '../types'
@@ -47,6 +48,8 @@ export interface BriefHistory {
   known: boolean
   lastDoneDate?: string | null
   lastDoneMiles?: number | null
+  /** Set when that date is only the owner's rough answer (ReminderRule). */
+  guessFrom?: string
 }
 
 export interface ShopBrief {
@@ -198,6 +201,8 @@ export function composeBrief(
     historyNotes.push(
       'Service history for this item is unknown. Please verify condition before replacing parts, and report what you find.',
     )
+  } else if (history.guessFrom != null && history.lastDoneDate) {
+    historyNotes.push(`Last done ${roughDate(history.lastDoneDate, history.guessFrom)} (owner's estimate, no record).`)
   } else if (history.lastDoneDate || history.lastDoneMiles != null) {
     historyNotes.push(
       `Last done ${history.lastDoneDate ? formatShortDate(history.lastDoneDate) : ''}${
@@ -284,7 +289,7 @@ export function briefFromReminder(
       prices: curated?.prices,
       pricesTitle: curated?.pricesTitle,
     },
-    { known, lastDoneDate: r.lastDone.date, lastDoneMiles: r.lastDone.miles },
+    { known, lastDoneDate: r.lastDone.date, lastDoneMiles: r.lastDone.miles, guessFrom: r.rule.lastDoneGuessFrom },
     preparedDate,
   )
 }

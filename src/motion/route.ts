@@ -10,7 +10,7 @@ export const inCheck = (route: string): boolean => route === '/check' || route.s
 
 /** How many steps a page sits below a tab. */
 export function routeDepth(route: string): number {
-  if (/^\/(service|milestone|import)\//.test(route)) return 2
+  if (/^\/(service|milestone|import|catch-up)\//.test(route)) return 2
   if (route.startsWith('/brief/')) return 3
   if (route === '/template' || route === '/reminders-debug') return 3
   if (route === '/debug') return 2

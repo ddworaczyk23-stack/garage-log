@@ -69,11 +69,17 @@ export default defineConfig(({ mode }) => ({
         importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,png,svg,woff2,mp3}'],
         // Only link previews in Messages and Mail use this; phones never need it.
-        globIgnores: ['link-preview.png'],
+        // The picture reader (screenReader.ts) is about 5 MB, so it waits until used.
+        globIgnores: ['link-preview.png', '**/tesseract-core-*.js', '**/worker.min-*.js'],
         // Per-make model/trim files (scripts/build-vehicle-catalog.mjs): cached
         // on first use so a make's pickers work offline after that, refreshed
         // in the background on the next deploy's data.
         runtimeCaching: [
+          {
+            urlPattern: /\/assets\/(tesseract-core-|worker\.min-|eng\.traineddata-)/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'picture-reader', expiration: { maxEntries: 8 } },
+          },
           {
             urlPattern: /\/catalog\/[^/]+\.json$/,
             handler: 'StaleWhileRevalidate',

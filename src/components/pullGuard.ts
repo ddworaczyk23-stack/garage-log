@@ -2,7 +2,7 @@
 // would throw away something the user entered. This decides when it may start.
 
 /** Pages that are one long unsaved form, much of it filled in by taps. */
-const FORM_ROUTES = ['/add-vehicle', '/import/', '/check/']
+const FORM_ROUTES = ['/add-vehicle', '/import/', '/catch-up/', '/check/']
 
 /** An open popup, an editor that is only on screen while in use, or a check that
  *  is under way (with one car it runs on /check itself). */

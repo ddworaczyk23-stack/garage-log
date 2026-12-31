@@ -234,7 +234,11 @@ async function syncRuleFromHistory(vehicleId: string, category: MaintenanceCateg
     if (!latest || e.date > latest.date) latest = e
   }
 
+  // Still only the user's rough answer, and nothing real replaces it: keep it.
+  if (rule.lastDoneGuessFrom != null && !(latest && latest.date >= rule.lastDoneGuessFrom)) return
+
   await db.reminderRules.update(rule.id, {
+    lastDoneGuessFrom: undefined,
     lastDoneDate: latest?.date ?? null,
     lastDoneMiles: latest?.odometerMiles ?? null,
   })
@@ -242,7 +246,7 @@ async function syncRuleFromHistory(vehicleId: string, category: MaintenanceCateg
 
 async function applyRulePatch(
   rule: ReminderRule,
-  patch: Pick<ReminderRule, 'lastDoneDate' | 'lastDoneMiles'>,
+  patch: Pick<ReminderRule, 'lastDoneDate' | 'lastDoneMiles' | 'lastDoneGuessFrom'>,
   ruleOverride?: RuleOverrideInput,
 ): Promise<void> {
   await db.reminderRules.update(rule.id, patch)

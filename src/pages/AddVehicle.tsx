@@ -312,7 +312,7 @@ export function AddVehicle() {
           // sessionStorage unavailable (private browsing) — banner just won't show
         }
         // Takes the review step's place in the history, so Back never lands on it.
-        window.location.replace(`#/vehicle/${vehicle.id}`)
+        window.location.replace(`#/catch-up/${vehicle.id}`)
       } else {
         setDuplicate({ id: vehicle.id, label: `${vehicle.year} ${vehicle.make} ${vehicle.model}` })
       }
