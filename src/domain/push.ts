@@ -205,7 +205,7 @@ export function buildUploadAlerts({ items, vehicles, readings, lastBackupAt, pre
     .slice(0, MAX_UPLOAD_ALERTS)
 }
 
-/** One plain line for Settings about the alert list's last upload. Null when nothing has happened yet. */
+/** The alert list's last upload, for Settings: how long ago, or what went wrong. Null when nothing has happened yet. */
 export function syncLine(
   state: { lastSyncAt?: string; lastError?: string; lastErrorAt?: string },
   now: Date,
@@ -225,7 +225,8 @@ export function syncLine(
     return { text: `Alerts did not sync${when}: ${state.lastError}${ok}`, isError: true }
   }
   if (state.lastSyncAt && !Number.isNaN(Date.parse(state.lastSyncAt))) {
-    return { text: `Alerts last synced ${ago(state.lastSyncAt)}.`, isError: false }
+    const text = ago(state.lastSyncAt)
+    return { text: text[0].toUpperCase() + text.slice(1), isError: false }
   }
   return null
 }

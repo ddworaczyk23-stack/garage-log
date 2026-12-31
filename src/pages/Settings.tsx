@@ -28,17 +28,7 @@ export function Settings() {
 
       {cloudConfigured && <SyncCard />}
 
-      {pushConfigured() && <NotificationsCard />}
-
-      <AndroidInstallCard />
-
-      <ThemeCard />
-
-      <OpeningCard />
-
-      <VehiclesCard />
-
-      <ul class="list">
+      <ul class="list settings-backup">
         <li>
           <a class="list-row" href="#/backup">
             <span class="list-row-main">
@@ -51,6 +41,16 @@ export function Settings() {
           </a>
         </li>
       </ul>
+
+      {pushConfigured() && <NotificationsCard />}
+
+      <AndroidInstallCard />
+
+      <ThemeCard />
+
+      <OpeningCard />
+
+      <VehiclesCard />
 
       <OpeningTimes />
 
@@ -109,41 +109,61 @@ function SyncCard() {
   const { state, lastSynced } = useSyncState()
   useCheckSyncOnOpen(!!user?.isLoggedIn)
   if (user === undefined) return null // still resolving initial auth state
+  const status = syncStatus(state)
 
   return (
     <div class="card box settings-sync">
       <div class="box-head"><h3>Sync</h3></div>
       <div class="box-body">
-      <p class="muted small">
-        {user.isLoggedIn
-          ? `Synced as ${user.email ?? user.name ?? user.userId}`
-          : 'Not signed in'}
-      </p>
-      {user.isLoggedIn && <p class="muted small">{syncStatus(state)}</p>}
-      {user.isLoggedIn && lastSynced && <p class="muted small">Last checked {relativeTime(lastSynced)}</p>}
-      {user.isLoggedIn ? (
-        <ConfirmButton
-          label="Sign out"
-          confirmLabel="Sign out? Your cars leave this device until you sign in again."
-          onConfirm={logout}
-          class="btn-link"
-        />
-      ) : (
-        <button type="button" class="btn-link" onClick={openSignIn}>Sign in to sync</button>
-      )}
+        {user.isLoggedIn ? (
+          <dl class="sd-facts">
+            <div>
+              <dt>Account</dt>
+              <dd>{user.email ?? user.name ?? user.userId}</dd>
+            </div>
+            <div>
+              <dt>Status</dt>
+              <dd>
+                {status.text}
+                {status.detail && <small>{status.detail}</small>}
+              </dd>
+            </div>
+            {lastSynced && (
+              <div>
+                <dt>Last checked</dt>
+                <dd>{relativeTime(lastSynced)}</dd>
+              </div>
+            )}
+          </dl>
+        ) : (
+          <p class="muted small">Not signed in. Your cars are saved on this device only.</p>
+        )}
+        <div class="settings-actions">
+          {user.isLoggedIn ? (
+            <ConfirmButton
+              label="Sign out"
+              confirmLabel="Yes, sign out"
+              note="Your cars leave this device until you sign in again."
+              onConfirm={logout}
+              class="btn btn-secondary"
+            />
+          ) : (
+            <button type="button" class="btn btn-secondary" onClick={openSignIn}>Sign in to sync</button>
+          )}
+        </div>
       </div>
     </div>
   )
 }
 
-function syncStatus(state: ReturnType<typeof useSyncState>['state']): string {
-  if (!state) return 'Checking sync status…'
-  if (state.phase === 'offline') return 'Offline. Will sync when you’re back online.'
-  if (state.phase === 'error') return `Sync problem: ${shortError(state.error?.message)}`
-  if (state.phase === 'in-sync') return 'Up to date'
-  if (state.phase === 'pushing') return 'Saving changes…'
-  if (state.phase === 'pulling') return 'Getting changes…'
-  return 'Preparing sync…'
+function syncStatus(state: ReturnType<typeof useSyncState>['state']): { text: string; detail?: string } {
+  if (!state) return { text: 'Checking…' }
+  if (state.phase === 'offline') return { text: 'Offline', detail: 'Will sync when you’re back online.' }
+  if (state.phase === 'error') return { text: 'Sync problem', detail: shortError(state.error?.message) }
+  if (state.phase === 'in-sync') return { text: 'Up to date' }
+  if (state.phase === 'pushing') return { text: 'Saving changes…' }
+  if (state.phase === 'pulling') return { text: 'Getting changes…' }
+  return { text: 'Getting ready…' }
 }
 
 function shortError(message: string | undefined): string {
@@ -154,7 +174,7 @@ function shortError(message: string | undefined): string {
 
 function relativeTime(when: Date): string {
   const seconds = Math.max(0, Math.round((Date.now() - when.getTime()) / 1000))
-  if (seconds < 60) return 'just now'
+  if (seconds < 60) return 'Just now'
   const minutes = Math.floor(seconds / 60)
   if (minutes < 60) return `${minutes} min ago`
   const hours = Math.floor(minutes / 60)

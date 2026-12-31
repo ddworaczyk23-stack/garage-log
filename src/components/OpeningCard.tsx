@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { inIosBrowser } from '../db/push'
 import { capybaraOpening, setCapybaraOpening } from '../motion/opening'
+import { SwitchRow } from './ui'
 import type * as PitStopCode from '../motion/pitStop'
 
 const LABEL = 'Capybara pit stop'
@@ -19,28 +20,20 @@ export function OpeningCard() {
     <div class="card box settings-opening">
       <div class="box-head"><h3>Opening</h3></div>
       <div class="box-body">
-        <div class="switch-row">
-          <span>{LABEL}</span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={on}
-            aria-label={LABEL}
-            class="schedule-switch"
-            onClick={() => {
-              setCapybaraOpening(!on)
-              setOn(!on)
-            }}
-          >
-            <i />
+        <SwitchRow
+          label={LABEL}
+          hint={on ? `Plays when you open Coast ${inIosBrowser() ? 'from your Home Screen' : 'on a phone'}. Tap to skip it.` : 'Off. Coast opens with the short version.'}
+          on={on}
+          onChange={(next) => {
+            setCapybaraOpening(next)
+            setOn(next)
+          }}
+        />
+        <div class="settings-actions">
+          <button type="button" class="btn btn-secondary" disabled={!code} onClick={() => setPlaying({ audio: code!.askedForSound() })}>
+            Play it with sound
           </button>
         </div>
-        <p class="muted small">
-          {on ? `Plays when you open Coast ${inIosBrowser() ? 'from your Home Screen' : 'on a phone'}. Tap to skip it.` : 'Off. Coast opens with the short version.'}
-        </p>
-        <button type="button" class="btn-link" disabled={!code} onClick={() => setPlaying({ audio: code!.askedForSound() })}>
-          Play it with sound
-        </button>
       </div>
       {playing && code && <Player code={code} audio={playing.audio} onClose={() => setPlaying(null)} />}
     </div>

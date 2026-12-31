@@ -296,9 +296,42 @@ html.near-end body {
 .settings-cars-row:first-of-type {
   border-top: 0;
 }
-.settings-sync .muted {
-  margin: 2px 0 4px;
-  overflow-wrap: anywhere;
+.settings-backup.settings-backup {
+  margin-bottom: 16px;
+}
+.settings-backup .list-row {
+  padding-inline: 20px;
+}
+/* The card's own padding is the only space under its last line. */
+.settings-theme .box-body > :last-child,
+.settings-notifications .box-body > :last-child {
+  margin-bottom: 0;
+}
+.settings-cars .settings-cars-row:last-child {
+  padding-bottom: 0;
+}
+/* The buttons at the end of a Settings card share its full width. */
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.settings-actions > .btn {
+  flex: 1;
+  text-align: center;
+}
+.settings-actions .confirm-note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.settings-actions .confirm-inline {
+  flex: 1 0 100%;
+}
+/* While "Turn off" asks, its question has the row to itself. */
+.settings-actions:has(.confirm-inline) > .settings-test {
+  display: none;
 }
 .settings-build {
   margin: 18px 0 0;
@@ -3964,9 +3997,12 @@ a.list-row:hover {
 .form-delete { margin-top: 4px; }
 .btn.btn-delete { background: var(--danger-tint); color: var(--danger); }
 .btn.btn-delete:hover { background: color-mix(in srgb, var(--danger) 18%, transparent); }
-.form-delete .confirm-inline { display: flex; gap: 10px; }
-.form-delete .confirm-inline > * { flex: 1; width: auto; max-width: none; padding: 12px 18px; border-radius: var(--radius-control); font-size: 0.95rem; }
-.form-delete .confirm-inline .btn-delete { background: var(--sig-red); color: #fff; }
+.form-delete .confirm-inline,
+.settings-actions .confirm-inline { display: flex; gap: 10px; }
+.form-delete .confirm-inline > *,
+.settings-actions .confirm-inline > * { flex: 1; width: auto; max-width: none; padding: 12px 18px; border-radius: var(--radius-control); font-size: 0.95rem; }
+.form-delete .confirm-inline .btn-delete,
+.settings-actions .confirm-inline .btn-delete { background: var(--sig-red); color: #fff; }
 /* The rows' own padding spaces the list. */
 .list:has(> .box-row) { gap: 0; }
 .mileage-event-row { grid-template-columns: minmax(0, 1fr) auto; }
@@ -5991,7 +6027,7 @@ dialog.sheet.is-in::backdrop {
   }
 }
 
-/* Notification switches in Settings: label left, the app's on/off switch right. */
+/* A setting: its name and what it does on the left, the on/off switch on the right. */
 .switch-row {
   display: flex;
   align-items: center;
@@ -5999,7 +6035,11 @@ dialog.sheet.is-in::backdrop {
   gap: 0.75rem;
   min-height: 44px;
 }
-.switch-row + .btn { margin-top: 12px; }
+.switch-row-main { display: grid; gap: 2px; min-width: 0; }
+.switch-row-title { font-size: 0.9375rem; font-weight: 600; }
+.switch-rows { margin-top: 10px; }
+.switch-rows .switch-row { padding: 10px 0; border-top: 1px solid var(--border); }
+.switch-rows .switch-row:last-child { padding-bottom: 0; }
 .switch-row .schedule-switch:disabled { opacity: 0.6; cursor: default; }
 
 /* The capybara pit stop (motion/pitStop.ts), over the loading screen or below. */
