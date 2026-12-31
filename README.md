@@ -20,7 +20,7 @@ Vite · TypeScript · Preact · Dexie.js (IndexedDB) · vite-plugin-pwa · plain
 
 ## Prerequisites
 
-- **Node.js 18+** and npm. Check with `node -v`. If it prints a version you're set;
+- **Node.js 22.12+** and npm. Check with `node -v`. If it prints a version you're set;
   if not, install the LTS from <https://nodejs.org> (or `winget install OpenJS.NodeJS.LTS`).
 
 ## Setup & run

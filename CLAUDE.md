@@ -16,7 +16,7 @@ Vehicles:
 
 ## Run / build
 
-Requires **Node 18+** (this machine: Node 24.18.0 / npm 11.16.0 at
+Requires **Node 22.12+** (this machine: Node 24.18.0 / npm 11.16.0 at
 `C:\Program Files\nodejs\`). Open a fresh terminal so Node is on PATH.
 
 ```
@@ -29,6 +29,10 @@ npm run test:e2e  # taps through the built app in a phone-size browser (tests-e2
 npm run typecheck # tsc --noEmit — same check build does, without emitting
 npm run build:app # store build (no SW, no sync) -> dist/, then cap sync to android/ + ios/
 ```
+
+`overrides` in `package.json` lifts two packages that the build tools pull in.
+Drop an entry once the tool asks for that version itself. `build.target` in
+`vite.config.ts` is the list of phones Coast supports: keep it written out.
 
 ## Verifying changes
 

@@ -25,6 +25,9 @@ export default defineConfig(({ mode }) => ({
       'import.meta.env.VITE_VAPID_PUBLIC_KEY': 'undefined',
     }),
   },
+  // The phones Coast supports. Vite's own default moves to newer phones with each
+  // big update, which would quietly drop older ones, so it is written out here.
+  build: { target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'] },
   plugins: [
     preact(),
     {
