@@ -108,3 +108,29 @@ test('Documents names the file that could not be saved, even after others were',
   await expect(page.getByRole('alert')).toContainText('second.png')
   await expect(page.locator('.app-main')).toContainText('first')
 })
+
+test('a service page shows its schedule once and names each visit by date', async ({ page }) => {
+  await page.goto('/')
+  await addCar(page, CAMRY)
+  await page.getByRole('button', { name: 'Log last oil change' }).click()
+  await logForm(page).getByLabel('Date').fill(daysAgo(10))
+  await logForm(page).getByLabel('Odometer').fill('47500')
+  await save(page)
+
+  await page.reload()
+  await openCar(page, 'Camry')
+  await page.goto((await page.locator('a[href^="#/service/"][href$=":oil-change"]').first().getAttribute('href'))!)
+  const facts = page.locator('.sd-facts')
+  await expect(facts).toContainText('Next due')
+  await expect(facts).not.toContainText('Last done')
+  const visit = page.locator('.sd .event-row')
+  await expect(visit).toHaveCount(1)
+  await expect(visit).toContainText('47,500 mi')
+  await expect(visit).not.toContainText('—')
+
+  // Edit opens the interval in place, and the new one shows straight away.
+  await page.getByRole('button', { name: 'Edit schedule' }).click()
+  await page.getByLabel('Custom interval (mi)').fill('4321')
+  await page.locator('.vd-rule-editor button[type=submit]').click()
+  await expect(facts).toContainText('4,321 mi')
+})

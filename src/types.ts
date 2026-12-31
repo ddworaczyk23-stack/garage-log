@@ -210,7 +210,7 @@ export const OVERRIDE_LABELS: Record<OverrideKind, string> = {
   'dealer-performed': 'Dealer performed',
   diy: 'DIY',
   'inspect-next-oil-change': 'Inspect at next oil change',
-  'replace-at-next-interval': 'Replace at next interval',
+  'replace-at-next-interval': 'Do it when next due',
   'not-needed': 'Not needed for this vehicle',
 }
 

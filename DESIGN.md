@@ -207,6 +207,8 @@ Matter-of-fact and sturdy: solid fills, 10px control radius, no ornamentation. C
 - **Under a header:** 12px from a card's header line to its first content, and 14px from the navy title band to the page (David, 2026-12-29). The first item in a `.box-body` adds no top margin or padding of its own.
 - **Dropdown rows** (`Collapsible`, David, 2026-12-30): every fold is the same 48px row, open or closed: title and count on the left, arrow on the card's right edge, a line above it unless it is first in the card. Open, the first item starts right under the heading (no extra margin, padding or line) and 14px follows the last one. Don't restyle a fold per card.
 
+- **Facts in a card** (`.sd-facts`, David, 2026-12-31: headers "need better visual separation from the connected numbers or text"): one fact per line with a hairline between, gray label on the left, bold value on the right, any extra detail small and gray under the value. Never a label stacked on its value in the same weight. Leave out what the sign above already says.
+
 ### Inputs / Fields
 - **Style:** Globally themed (all `input`/`select`/`textarea`): white field (`--bg-card`, also in the import, note and quote boxes; never Concrete Well), hairline border, 10px radius, ~42px height.
 - **Focus:** Global `:focus-visible` ring in Guide-Sign Blue.

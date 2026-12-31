@@ -4,8 +4,9 @@ import { useQuery } from '../db/useQuery'
 import { getProjectedMileage, getVehicleReminders } from '../db/summary'
 import { serviceVerdict } from '../domain/verdict'
 import { formatInterval, formatMiles, formatMoney, formatShortDate } from '../domain/format'
+import type { ComputedReminder } from '../domain/reminderEngine'
 import { reminderProgress } from '../domain/progress'
-import { buildServiceHistory, parseServiceId } from '../domain/serviceHistory'
+import { buildServiceHistory, parseServiceId, type ServiceHistory } from '../domain/serviceHistory'
 import { vehicleLabel } from '../domain/vehicle'
 import { BulletTrack } from '../components/motion/BulletTrack'
 import { EventForm } from '../components/EventForm'
@@ -42,6 +43,73 @@ async function loadService(id: string) {
   }
 }
 
+interface Fact {
+  label: string
+  value: string
+  detail?: string
+}
+
+// What the sign above the card doesn't already say: it gives the time left and
+// the last visit, so those are not repeated here.
+function scheduleFacts(
+  r: ComputedReminder,
+  mileage: Awaited<ReturnType<typeof getProjectedMileage>>,
+): Fact[] {
+  const facts: Fact[] = [
+    { label: 'Repeats', value: formatInterval(r.interval.miles, r.interval.months, r.interval.conditionBased) },
+  ]
+  const known = r.lastDone.date != null || r.lastDone.miles != null
+  if (known && r.lastDone.date == null) {
+    facts.push({ label: 'Last done', value: formatMiles(r.lastDone.miles) })
+  }
+  if (known) {
+    const due = [
+      r.dueAtMiles != null ? formatMiles(r.dueAtMiles) : null,
+      r.dueAtDate ? formatShortDate(r.dueAtDate) : null,
+    ].filter(Boolean)
+    if (due.length) facts.push({ label: 'Next due', value: due.join(' or ') })
+    if (r.projectedDueDate && r.projectedDueDate !== r.dueAtDate && r.status !== 'overdue') {
+      facts.push({ label: 'Likely date', value: `~${formatShortDate(r.projectedDueDate)}` })
+    }
+  }
+  if (mileage) {
+    facts.push(
+      mileage.isProjected
+        ? {
+            label: 'Odometer now',
+            value: `~${formatMiles(mileage.miles)}`,
+            detail: `${formatMiles(mileage.lastActual.miles)} on ${formatShortDate(mileage.lastActual.asOfDate)}`,
+          }
+        : { label: 'Odometer', value: formatMiles(mileage.miles), detail: `Read ${formatShortDate(mileage.asOfDate)}` },
+    )
+  }
+  const override = r.rule.override
+  // "Not needed" is already the sign's own message.
+  if (override && override.kind !== 'not-needed') {
+    facts.push({ label: 'Marked as', value: OVERRIDE_LABELS[override.kind], detail: override.note ?? undefined })
+  } else if (override?.note) {
+    facts.push({ label: 'Note', value: override.note })
+  }
+  return facts
+}
+
+/** "Done about every 12,450 mi. $240 in total, about $40 each time." */
+function historySummary(h: ServiceHistory): string {
+  const gap =
+    h.avgMilesBetween != null
+      ? formatMiles(h.avgMilesBetween)
+      : h.avgDaysBetween != null
+        ? formatGapDays(h.avgDaysBetween)
+        : null
+  const each = h.count > 1 && h.avgCost != null && h.avgCost !== h.totalCost ? `, about ${formatMoney(Math.round(h.avgCost))} each time` : ''
+  return [
+    gap && `Done about every ${gap}.`,
+    h.totalCost > 0 && `${formatMoney(h.totalCost)} in total${each}.`,
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
 function formatGapDays(days: number): string {
   if (days < 60) return `${days} days`
   return `${Math.round(days / 30.44)} months`
@@ -71,6 +139,8 @@ export function ServiceDetail({ id }: { id: string }) {
   const isKnown = r != null && (r.lastDone.date != null || r.lastDone.miles != null)
   const prog = r && isKnown ? reminderProgress(r) : null
   const actionable = r && (r.status === 'overdue' || r.status === 'due-next')
+  const facts = r ? scheduleFacts(r, mileage) : []
+  const summary = historySummary(history)
   const kind = history.events[0]?.kind ?? 'maintenance'
 
   return (
@@ -89,82 +159,43 @@ export function ServiceDetail({ id }: { id: string }) {
       )}
 
       {r && (
-        <section class="card sd-overview">
-          {prog && <BulletTrack pct={prog.pct} zone={prog.zone} reduced={reduced} />}
-          {r.odometerStale && (
-            <p class="muted small sd-stale">
-              <span class="warning-mark" aria-hidden="true">
-                <WarningIcon />
-              </span>
-              Odometer reading may be out of date. Update it for a sharper estimate.
-            </p>
-          )}
-
-          {editingInterval ? (
-            <RuleOverrideEditor rule={r.rule} onDone={() => setEditingInterval(false)} />
-          ) : (
-            <dl class="sd-facts">
-              <div>
-                <dt>Interval</dt>
-                <dd>
-                  {formatInterval(r.interval.miles, r.interval.months, r.interval.conditionBased)}
-                  <button type="button" class="btn-link sd-inline-edit" aria-label="Edit interval" onClick={() => setEditingInterval(true)}>
-                    Edit
-                  </button>
-                </dd>
-              </div>
-              <div>
-                <dt>Last done</dt>
-                <dd>
-                  {r.lastDone.date
-                    ? `${formatShortDate(r.lastDone.date)} · ${formatMiles(r.lastDone.miles)}`
-                    : 'Not logged yet'}
-                </dd>
-              </div>
-              {isKnown ? (
-                <>
-                  <div>
-                    <dt>Next due</dt>
-                    <dd>
-                      {[
-                        r.dueAtMiles != null ? `at ${formatMiles(r.dueAtMiles)}` : null,
-                        r.dueAtDate ? `by ${formatShortDate(r.dueAtDate)}` : null,
-                      ]
-                        .filter(Boolean)
-                        .join(' or ') || '—'}
-                    </dd>
-                  </div>
-                  {r.projectedDueDate && r.status !== 'overdue' && (
-                    <div>
-                      <dt>Estimated</dt>
-                      <dd>~{formatShortDate(r.projectedDueDate)}</dd>
+        <section class="card box">
+          <div class="box-head">
+            <h3>Schedule</h3>
+            {!editingInterval && (
+              <button type="button" class="btn-link" aria-label="Edit schedule" onClick={() => setEditingInterval(true)}>
+                Edit
+              </button>
+            )}
+          </div>
+          <div class="box-body">
+            {editingInterval ? (
+              <RuleOverrideEditor rule={r.rule} showTitle={false} onDone={() => setEditingInterval(false)} />
+            ) : (
+              <>
+                {prog && <BulletTrack pct={prog.pct} zone={prog.zone} reduced={reduced} />}
+                <dl class="sd-facts">
+                  {facts.map((f) => (
+                    <div key={f.label}>
+                      <dt>{f.label}</dt>
+                      <dd>
+                        {f.value}
+                        {f.detail && <small>{f.detail}</small>}
+                      </dd>
                     </div>
-                  )}
-                </>
-              ) : (
-                <div class="sd-facts-wide">
-                  <dd class="muted small">Log the last time this was done and Coast can tell you when it’s next due.</dd>
-                </div>
-              )}
-              {r.rule.override && (
-                <div class="sd-facts-wide">
-                  <dt>Override</dt>
-                  <dd>
-                    {OVERRIDE_LABELS[r.rule.override.kind]}
-                    {r.rule.override.note ? ` · ${r.rule.override.note}` : ''}
-                  </dd>
-                </div>
-              )}
-            </dl>
-          )}
-
-          {mileage && (
-            <p class="muted small sd-odo">
-              {mileage.isProjected
-                ? `Odometer ~${formatMiles(mileage.miles)} (estimated) · last reading ${formatMiles(mileage.lastActual.miles)} on ${formatShortDate(mileage.lastActual.asOfDate)}`
-                : `Odometer ${formatMiles(mileage.miles)} as of ${formatShortDate(mileage.asOfDate)}`}
-            </p>
-          )}
+                  ))}
+                </dl>
+                {r.odometerStale && (
+                  <p class="muted small sd-stale">
+                    <span class="warning-mark" aria-hidden="true">
+                      <WarningIcon />
+                    </span>
+                    Odometer reading may be out of date. Update it for a sharper estimate.
+                  </p>
+                )}
+              </>
+            )}
+          </div>
         </section>
       )}
 
@@ -194,27 +225,13 @@ export function ServiceDetail({ id }: { id: string }) {
       <section class="card box">
         <div class="box-head"><h3>History</h3><span class="box-key">{history.count} {history.count === 1 ? 'time' : 'times'} logged</span></div>
         <div class="box-body">
-        {/* One data line instead of a tile grid (PRODUCT.md anti-reference). */}
-        {(history.totalCost > 0 || history.count > 1) && (
-          <p class="sd-stats-line">
-            {[
-              history.totalCost > 0 ? `${formatMoney(history.totalCost)} total` : null,
-              history.count > 1 && history.avgCost != null ? `avg ${formatMoney(history.avgCost)}` : null,
-              history.avgMilesBetween != null ? `every ~${formatMiles(history.avgMilesBetween)}` : null,
-              history.avgMilesBetween == null && history.avgDaysBetween != null
-                ? `every ${formatGapDays(history.avgDaysBetween)}`
-                : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-        )}
+        {summary && <p class="sd-summary">{summary}</p>}
         {history.count === 0 ? (
           <p class="muted small">Nothing logged for this service yet.</p>
         ) : (
           <ul class="list">
             {history.events.map((e) => (
-              <EventListItem key={e.id} vehicleId={vehicle.id} event={e} linkToService={false} />
+              <EventListItem key={e.id} vehicleId={vehicle.id} event={e} onServicePage={category} />
             ))}
           </ul>
         )}

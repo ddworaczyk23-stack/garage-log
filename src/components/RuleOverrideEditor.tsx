@@ -13,7 +13,16 @@ const OVERRIDE_KINDS = Object.keys(OVERRIDE_LABELS) as OverrideKind[]
 // factory or consensus reference data. Writes via the same applyRuleOverride
 // path EventForm's "next-due override" section uses, so the two stay in sync;
 // the reminders liveQuery re-renders the row automatically on save.
-export function RuleOverrideEditor({ rule, onDone }: { rule: ReminderRule; onDone: () => void }) {
+export function RuleOverrideEditor({
+  rule,
+  showTitle = true,
+  onDone,
+}: {
+  rule: ReminderRule
+  /** Off where the page around it already names the item. */
+  showTitle?: boolean
+  onDone: () => void
+}) {
   const [customMiles, setCustomMiles] = useState(rule.customIntervalMiles?.toString() ?? '')
   const [customMonths, setCustomMonths] = useState(rule.customIntervalMonths?.toString() ?? '')
   const [overrideKind, setOverrideKind] = useState<OverrideKind | ''>(rule.override?.kind ?? '')
@@ -80,7 +89,7 @@ export function RuleOverrideEditor({ rule, onDone }: { rule: ReminderRule; onDon
 
   return (
     <form class="admin-form vd-rule-editor" onSubmit={save}>
-      <h4 class="card-title">{rule.label}</h4>
+      {showTitle && <h4 class="card-title">{rule.label}</h4>}
       <dl class="admin-meta">
         {factoryText && (
           <div>
