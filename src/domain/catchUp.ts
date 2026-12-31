@@ -4,6 +4,7 @@
 
 import { localDateISO } from './format'
 import type { ParsedServiceRow } from './importHistory'
+import { isNotApplicable, resolveLastDone } from './reminderStatus'
 import type { MaintenanceCategory, ReminderRule } from '../types'
 
 /** The jobs most people can answer for, and that come due most often. */
@@ -18,12 +19,10 @@ const ASK_ABOUT: { category: MaintenanceCategory; label: string }[] = [
 export function catchUpQuestions(rules: ReminderRule[]) {
   return ASK_ABOUT.filter(({ category }) => {
     const rule = rules.find((r) => r.category === category)
-    return (
-      rule !== undefined &&
-      rule.override?.kind !== 'not-needed' &&
-      rule.lastDoneDate === null &&
-      rule.lastDoneMiles === null
-    )
+    if (rule === undefined || isNotApplicable(rule)) return false
+    // Also covers an answer given on the schedule step, which is kept as an override.
+    const last = resolveLastDone(rule)
+    return last.date === null && last.miles === null
   })
 }
 

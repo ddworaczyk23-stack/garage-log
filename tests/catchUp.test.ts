@@ -105,6 +105,13 @@ describe('saving', () => {
     expect(catchUpQuestions(await db.reminderRules.toArray()).map((q) => q.category)).not.toContain('oil-change')
   })
 
+  it('skips a job already answered on the schedule step', async () => {
+    const answered = (await db.reminderRules.toArray()).map((rule) => rule.category === 'oil-change'
+      ? { ...rule, override: { kind: 'already-replaced' as const, note: null, atDate: null, atMiles: 45000 } }
+      : rule)
+    expect(catchUpQuestions(answered).map((q) => q.category)).toEqual(['tire-rotation', 'brake-inspection'])
+  })
+
   it('never states an exact overdue amount from a guess', async () => {
     await saveCatchUp(id, [{ category: 'oil-change', baseline: roughBaseline('older', new Date(), MILEAGE) }], [])
     const r = (await getVehicleReminders(id)).find((x) => x.rule.category === 'oil-change')!
