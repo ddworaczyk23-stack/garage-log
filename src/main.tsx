@@ -2,12 +2,10 @@ import { render } from 'preact'
 import { App } from './app'
 import { watchInstallPrompt } from './components/installPrompt'
 import { guardPageEnd } from './components/pageEnd'
-import { db } from './db/db'
 import { seedIfEmpty } from './db/seed'
 import { startFeedSync } from './db/calendarFeed'
 import { startPushSync } from './db/push'
 import { startSignIn } from './db/signIn'
-import { markStep } from './motion/openingTimes'
 import { leaveSplashWhenReady, removeSplash } from './motion/splash'
 import './styles/fonts'
 import './styles/app.css'
@@ -20,9 +18,6 @@ watchInstallPrompt()
 const DATABASE_WAIT_MS = 1500
 
 async function boot() {
-  markStep('code')
-  db.on('ready', () => markStep('database'))
-
   // Best-effort request to make IndexedDB persistent so the browser is less
   // likely to evict maintenance history under storage pressure. Ignored on
   // browsers that don't support it (e.g. some iOS versions). Not waited for:
@@ -33,7 +28,6 @@ async function boot() {
 
   let failed = false
   const opening = seedIfEmpty().then(() => {
-    markStep('cars')
     startSignIn()
   }).catch((err) => {
     failed = true

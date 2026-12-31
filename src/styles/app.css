@@ -338,33 +338,6 @@ html.near-end body {
   text-align: center;
 }
 
-.settings-openings {
-  margin-top: 18px;
-}
-
-.settings-openings summary {
-  width: fit-content;
-  margin: 0 auto 10px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: var(--accent-tint);
-  color: var(--accent);
-  font-weight: 600;
-  list-style: none;
-  cursor: pointer;
-}
-.settings-openings summary::-webkit-details-marker { display: none; }
-
-.settings-openings ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.settings-openings li + li {
-  margin-top: 10px;
-}
-
 .app-main {
   flex: 1;
   width: 100%;
