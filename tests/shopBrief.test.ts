@@ -141,6 +141,15 @@ describe('briefFromReminder (schedule-driven, real engine output)', () => {
     expect(b.historyNotes[0]).toContain('Last done Jan 1, 2026')
   })
 
+  it('a brake inspection is not priced like a brake job', () => {
+    const [r] = computeVehicleReminders([makeRule({ category: 'brake-inspection', label: 'Brake inspection' })], [], inputsAt('2026-07-01', 46200))
+    const b = briefFromReminder(vehicle, 46200, r, '2026-07-01')
+    expect(b.fairRange).toBeNull()
+    expect(b.pricesTitle).toBe('If it needs parts')
+    expect(b.prices.map((p) => p.label)).toEqual(['Brake pads', 'Brake rotors'])
+    expect(briefToText(b)).toContain('If it needs parts:')
+  })
+
   it('a never-serviced rule flags unknown history', () => {
     const rule = makeRule({ lastDoneDate: null, lastDoneMiles: null, category: 'brake-fluid', label: 'Brake fluid' })
     const [r] = computeVehicleReminders([rule], [], inputsAt('2026-07-01', 46200))

@@ -41,6 +41,8 @@ export function ScheduleRow({ reminder: r, animate, reduced, estimated = false }
   const prog = reminderProgress(r)
   const band = itemBand(r)
   const hasHistory = r.lastDone.date != null || r.lastDone.miles != null
+  // Once either limit has passed, a date still to come only confuses.
+  const eta = r.status !== 'overdue' ? r.projectedDueDate : null
   // Set-up car, but nothing logged for THIS item: its status is a factory
   // projection, so it reads "Unknown" with no date or progress, never urgency.
   const unknown = !estimated && !hasHistory && r.status !== 'not-applicable'
@@ -75,16 +77,16 @@ export function ScheduleRow({ reminder: r, animate, reduced, estimated = false }
           <span class="interval">
             {formatInterval(r.interval.miles, r.interval.months, r.interval.conditionBased)}
           </span>
-          <button type="button" class="vd-interval-edit" onClick={() => setEditing(true)}>
+          <button type="button" class="vd-interval-edit" aria-label={`Edit ${r.rule.label} interval`} onClick={() => setEditing(true)}>
             Edit
           </button>
-          {(hasHistory || (r.projectedDueDate && !unknown)) && (
+          {(hasHistory || (eta && !unknown)) && (
             <span class="vd-row-reason">
               {hasHistory && r.reason}
-              {r.projectedDueDate && !unknown && (
+              {eta && !unknown && (
                 <>
                   {hasHistory && <span class="sep"> · </span>}
-                  <span class="vd-eta">est. {formatShortDate(r.projectedDueDate)}</span>
+                  <span class="vd-eta">est. {formatShortDate(eta)}</span>
                 </>
               )}
             </span>

@@ -767,6 +767,7 @@ function VehiclePage({ id, onReady }: Props & { onReady?: () => void }) {
         <button
           type="button"
           class={`vd-sticky${swappedIn ? ' is-staying' : ''}`}
+          data-sheet-home
           aria-expanded={logSheetOpen}
           aria-controls={logSheetOpen ? 'vd-log-sheet' : undefined}
           onClick={() => setLogSheetOpen((open) => !open)}

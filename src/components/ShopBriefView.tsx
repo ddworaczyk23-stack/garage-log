@@ -6,7 +6,7 @@ import { formatMoneyRange, parseNumberInput } from '../domain/format'
 import { PRICE_NOTE } from '../domain/repairPrices'
 import { BAND_LABELS } from '../domain/verdict'
 
-export function ShopBriefView({ brief, headingRef }: { brief: ShopBrief; headingRef?: { current: HTMLHeadingElement | null } }) {
+export function ShopBriefView({ brief, headingRef, quote = 'last' }: { brief: ShopBrief; headingRef?: { current: HTMLHeadingElement | null }; /** Where the quote checker goes. */ quote?: 'first' | 'last' | 'none' }) {
   const [shared, setShared] = useState<string | null>(null)
   const [shareError, setShareError] = useState<string | null>(null)
   const request = brief.request.replace(/^please[,:]?\s*/i, '')
@@ -18,6 +18,7 @@ export function ShopBriefView({ brief, headingRef }: { brief: ShopBrief; heading
     if (result?.kind === 'error') setShareError(result.message)
   }
   return <>
+    {quote === 'first' && <QuoteCheck brief={brief} />}
     <div class="chk-brief sb-brief">
       <div class="chk-brief-head">
         <div class="chk-brief-tag">Shop brief · {BAND_LABELS[brief.band]}</div>
@@ -25,7 +26,7 @@ export function ShopBriefView({ brief, headingRef }: { brief: ShopBrief; heading
         <div class="chk-brief-meta">{brief.metaLine}</div>
       </div>
       {brief.fairRange && <div class="chk-brief-sec chk-brief-fair"><div class="chk-brief-lbl">Fair range for this job</div><p class="chk-brief-amt">{brief.fairRange}</p>{brief.diyNote && <p class="chk-brief-foot">{brief.diyNote}</p>}<p class="chk-brief-foot">{brief.footerNote}</p></div>}
-      {brief.prices.length > 0 && <div class="chk-brief-sec chk-brief-fair"><div class="chk-brief-lbl">Average prices</div><dl class="chk-brief-prices">{brief.prices.map((p) => <div key={p.page}><dt>{p.label}</dt><dd>{formatMoneyRange(p.low, p.high)}</dd></div>)}</dl><p class="chk-brief-foot">{PRICE_NOTE}</p><p class="chk-brief-foot">{brief.footerNote}</p></div>}
+      {brief.prices.length > 0 && <div class="chk-brief-sec chk-brief-fair"><div class="chk-brief-lbl">{brief.pricesTitle ? `${brief.pricesTitle}, average prices` : 'Average prices'}</div><dl class="chk-brief-prices">{brief.prices.map((p) => <div key={p.page}><dt>{p.label}</dt><dd>{formatMoneyRange(p.low, p.high)}</dd></div>)}</dl><p class="chk-brief-foot">{PRICE_NOTE}</p><p class="chk-brief-foot">{brief.footerNote}</p></div>}
       <div class="chk-brief-sec"><div class="chk-brief-lbl">Item</div><p>{brief.title}</p></div>
       <div class="chk-brief-sec"><div class="chk-brief-lbl">Symptom, as the shop needs it</div><p>{brief.symptom}</p></div>
       <div class="chk-brief-sec"><div class="chk-brief-lbl">Ask the shop to</div><p>{capitalizedRequest}</p></div>
@@ -38,7 +39,7 @@ export function ShopBriefView({ brief, headingRef }: { brief: ShopBrief; heading
       {!brief.fairRange && brief.prices.length === 0 && <div class="chk-brief-sec chk-brief-note"><p>{brief.footerNote}</p></div>}
       <div class="chk-brief-share sb-chrome"><button type="button" class="btn btn-primary" onClick={onShare}>Share brief</button>{shared && <p class="notice notice-ok" role="status">{shared}</p>}{shareError && <p class="notice notice-error" role="alert">{shareError}</p>}</div>
     </div>
-    <QuoteCheck brief={brief} />
+    {quote === 'last' && <QuoteCheck brief={brief} />}
   </>
 }
 
@@ -48,7 +49,7 @@ export function QuoteCheck({ brief }: { brief: ShopBrief }) {
   const [quoteRaw, setQuoteRaw] = useState('')
   const [checksDone, setChecksDone] = useState<boolean | null>(null)
   // Which repair the quote is for. The first is the likeliest; -1 = something else.
-  const [job, setJob] = useState(0)
+  const [job, setJob] = useState(brief.pricesTitle ? -1 : 0)
   const price = brief.prices[job]
   const low = brief.prices.length > 0 ? (price?.low ?? null) : brief.fairLow
   const high = brief.prices.length > 0 ? (price?.high ?? null) : brief.fairHigh
@@ -56,7 +57,7 @@ export function QuoteCheck({ brief }: { brief: ShopBrief }) {
   const result = quoted != null && quoted > 0 ? checkQuote({ fairLow: low, fairHigh: high, quotedTotal: quoted, checksDone, rangeName: price ? 'the average range' : undefined }) : null
   const midpoint = low != null && high != null ? Math.round((low + high) / 2) : undefined
   return <section class="qc sb-chrome"><h3 class="qc-title">Got a quote? Check it.</h3><p class="chk-sub">Nothing here is saved or shared.</p>
-    {brief.prices.length > 0 && <label class="qc-field"><span class="qc-field-lbl">What is it for?</span><select class="qc-select" value={String(job)} onChange={(e) => setJob(Number((e.target as HTMLSelectElement).value))}>{brief.prices.map((p, i) => <option key={p.page} value={String(i)}>{p.label}</option>)}<option value="-1">Something else</option></select></label>}
+    {brief.prices.length > 0 && <label class="qc-field"><span class="qc-field-lbl">What is it for?</span><select class="qc-select" value={String(job)} onChange={(e) => setJob(Number((e.target as HTMLSelectElement).value))}>{brief.pricesTitle && <option value="-1">{brief.title}</option>}{brief.prices.map((p, i) => <option key={p.page} value={String(i)}>{p.label}</option>)}{!brief.pricesTitle && <option value="-1">Something else</option>}</select></label>}
     <label class="qc-field"><span class="qc-field-lbl">What did they quote?</span><span class="qc-input-wrap"><span class="qc-dollar" aria-hidden="true">$</span><input type="text" inputMode="decimal" class="qc-input" placeholder={midpoint ? String(midpoint) : 'Amount'} value={quoteRaw} onInput={(e) => setQuoteRaw((e.target as HTMLInputElement).value)} aria-label="Quoted total in dollars" /></span></label>
     {asksForChecks(brief.request) && <div class="qc-checks"><div class="qc-check">
       <span class="qc-check-label" id="qc-checks-q">Did the shop do everything under “Ask the shop to” before quoting?</span>

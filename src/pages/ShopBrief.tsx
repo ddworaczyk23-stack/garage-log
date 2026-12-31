@@ -31,16 +31,19 @@ async function loadBrief(id: string): Promise<LoadedBrief | null> {
   return reminder ? { vehicle, brief: briefFromReminder(vehicle, mileage?.miles ?? null, reminder) } : null
 }
 
-export function ShopBriefPage({ id }: { id: string }) {
+/** `#/brief/<id>?quote` opens on the quote checker (Check's "I got a quote"). */
+export function ShopBriefPage({ id: route }: { id: string }) {
+  const quoting = route.endsWith('?quote')
+  const id = quoting ? route.slice(0, -'?quote'.length) : route
   const data = useQuery(() => loadBrief(id), [id])
   if (data === undefined) return <SkeletonPage rows={3} />
   if (data === null) return <section class="page"><EmptyState title="Brief not found" hint="The item it was written for may have been removed." action={<a class="btn" href="#/">Back home</a>} /></section>
   const { vehicle, brief } = data
   return <section class="page sb">
-    <PageHeader title="Show this at the counter." prefix={<a class="back-link" href={`#/vehicle/${vehicle.id}`}>‹ {vehicle.nickname ?? vehicle.name}</a>}>
-      <p class="page-header-prose">Or read it out over the phone.</p>
+    <PageHeader title={quoting ? 'Check the quote.' : 'Show this at the counter.'} prefix={<a class="back-link" href={`#/vehicle/${vehicle.id}`}>‹ {vehicle.nickname ?? vehicle.name}</a>}>
+      <p class="page-header-prose">{quoting ? 'The shop brief is under it.' : 'Or read it out over the phone.'}</p>
     </PageHeader>
-    <ShopBriefView brief={brief} />
+    <ShopBriefView brief={brief} quote={quoting ? 'first' : 'last'} />
     {/* A webview can't print: the store app shares the brief instead. */}
     {import.meta.env.MODE !== 'capacitor' && <div class="chk-actions sb-chrome"><button type="button" class="btn btn-secondary" onClick={() => window.print()}>Print it</button></div>}
   </section>

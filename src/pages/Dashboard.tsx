@@ -124,14 +124,14 @@ export function Dashboard() {
         <QuickActions vehicles={summary.vehicles.map((s) => s.vehicle)} />
       </PageHeader>
 
-      {lastBackup && hasHistory && <BackupNudge at={lastBackup.at} />}
-
       {/* Stacks on mobile; a 2-up board on desktop (see .gb-today-grid, R2). */}
       <div class="gb-today-grid">
         {summary.vehicles.map((s) => (
           <TodayCard key={s.vehicle.id} summary={s} year={summary.year} />
         ))}
       </div>
+
+      {lastBackup && hasHistory && <BackupNudge at={lastBackup.at} />}
 
       <HomeOffers hasHistory={hasHistory} />
 
@@ -315,7 +315,7 @@ function TodayCard({ summary: s, year }: { summary: VehicleSummary; year: number
         <div class={`cv-panel hm-sign ${BAND_CLASS[verdict.band]}`}>
           <div class="cv-inner">
             <h4 class="hm-sign-head">{sign.headline}</h4>
-            <span class="hm-sign-tag">{VERDICT_BAND_LABELS[verdict.band]}</span>
+            {verdict.band !== 'not-set-up' && <span class="hm-sign-tag">{VERDICT_BAND_LABELS[verdict.band]}</span>}
           </div>
         </div>
         {verdict.rulerPin != null && <MiniRuler pin={verdict.rulerPin} band={verdict.band} />}

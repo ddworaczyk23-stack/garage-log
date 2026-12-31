@@ -72,6 +72,9 @@
     forward to today at the effective mi/yr (custom > history > 12k default)
     and is what reminders, the odometer gauge and the dashboard use. Form
     defaults and cost-per-mile stay on the real reading.
+  - `getMileagePoints()` feeds `mileageClash()` (`domain/mileage.ts`), the "is that
+    right?" question both log forms ask before saving a mileage that looks like a
+    typo (`components/mileageQuestion.tsx`). Old services with old dates pass.
 - **`src/db/documents.ts`** — the SINGLE attachment write path. `prepareDocument`
   re-encodes large raster images to downscaled JPEG via canvas, best-effort (any
   failure, or <10% smaller, stores the original). `attachEventDocument` /
@@ -108,6 +111,8 @@
   F-150/Rogue keys. Trait chips shared via `components/TraitPickers.tsx`.
 - **`src/domain/`** — PURE logic, all unit-tested:
   - `reminderEngine.ts` — `computeReminder(rule, inputs)` + `computeVehicleReminders`.
+    `rankReminders` puts overdue safety items ("fix now") above every other
+    overdue item, however late.
   - `reminderStatus.ts` — `resolveInterval(rule)`, `resolveLastDone()`.
   - `vehicleRanking.ts` — lexicographic `compareVehicleUrgency` + `vehicleBadges`.
   - `milestones.ts` — 30k/60k/90k/100k/120k/150k (+every 30k) checklists,

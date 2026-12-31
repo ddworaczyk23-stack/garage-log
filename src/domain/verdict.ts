@@ -1,4 +1,4 @@
-import { urgencyValue, DEFAULT_ANNUAL_MILEAGE, type ComputedReminder } from './reminderEngine'
+import { SAFETY_CATEGORIES, urgencyValue, DEFAULT_ANNUAL_MILEAGE, type ComputedReminder } from './reminderEngine'
 import type { MaintenanceEvent, MaintenanceStatus } from '../types'
 import { formatMiles, formatShortDate } from './format'
 
@@ -84,18 +84,7 @@ export function unknownReminders(reminders: ComputedReminder[]): ComputedReminde
   return reminders.filter((r) => r.status !== 'not-applicable' && !hasHistory(r))
 }
 
-/**
- * Safety items: overdue means red "fix now". Everything else is routine
- * maintenance, where overdue is amber "book soon" (PRODUCT.md principle 4:
- * err urgent on safety, calm on money). User decision, 2026-10-13.
- */
-export const SAFETY_CATEGORIES: ReadonlySet<string> = new Set([
-  'brake-inspection',
-  'brake-fluid',
-  'tire-replacement',
-  'tire-inspection',
-  'timing-belt',
-])
+export { SAFETY_CATEGORIES }
 
 /** The signal band for one reminder: like bandFromStatus, but an overdue
  *  ROUTINE item is "book soon", not "fix now". Use this for anything shown. */
@@ -259,7 +248,7 @@ function headline(band: SignalBand, count: number): string {
 function sentence(band: SignalBand, top: ComputedReminder | null, next: ComputedReminder | null): string {
   if (band === 'fix-now' && top) {
     const extra = next && itemBand(next) === 'fix-now' ? ' Another item is past due too.' : ''
-    return `${top.rule.label} is ${overdueText(top)}. Sorting it soon keeps it a routine job.${extra}`
+    return `${top.rule.label} is ${overdueText(top)}. Book it this week, before any long drive.${extra}`
   }
   if (band === 'book-soon' && top) {
     const when = windowText(top)

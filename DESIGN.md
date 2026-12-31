@@ -164,7 +164,7 @@ The five named voices above (Display/Title/Body/Prose/Label) are the *semantic* 
 A half-pixel step (14.5px) is fine in the Small band, for tuning dense rows.
 
 ### Named Rules
-**The 14px Floor.** Nothing is smaller than 14px (David, 2026-12-29). `tests/textSize.test.ts` fails on anything under it in `app.css`. When a label does not fit, tighten its letter spacing, use Overpass instead of the wider mono, or let it wrap. Never shrink it.
+**The 14px Floor.** Nothing is smaller than 14px (David, 2026-12-29). `tests/textSize.test.ts` fails on anything under it in `app.css`. When a label does not fit, tighten its letter spacing, use Overpass instead of the wider mono, or let it wrap. Never shrink it. Sizes are written in rem (`0.875rem`), so the app follows the browser's text size; never set text in px.
 
 **The Two Fonts Rule.** Words in Overpass, numbers in Overpass Mono. Small mixed lines such as "Every 5,000 mi or 6 mo" use Overpass. No third face, ever. Verdicts never render in the mono. Overpass's middle dot has zero width, so a `Coast Dot` @font-face supplies U+00B7 from a system font (app.css top).
 
@@ -208,12 +208,12 @@ Matter-of-fact and sturdy: solid fills, 10px control radius, no ornamentation. C
 - **Dropdown rows** (`Collapsible`, David, 2026-12-30): every fold is the same 48px row, open or closed: title and count on the left, arrow on the card's right edge, a line above it unless it is first in the card. Open, the first item starts right under the heading (no extra margin, padding or line) and 14px follows the last one. Don't restyle a fold per card.
 
 ### Inputs / Fields
-- **Style:** Globally themed (all `input`/`select`/`textarea`): white field, hairline border, 10px radius, ~42px height.
+- **Style:** Globally themed (all `input`/`select`/`textarea`): white field (`--bg-card`, also in the import, note and quote boxes; never Concrete Well), hairline border, 10px radius, ~42px height.
 - **Focus:** Global `:focus-visible` ring in Guide-Sign Blue.
 - **Error:** `role="alert"` notice text in Signal Red tint (`.notice-error`); inputs avoid native bubbles.
 
 ### Navigation
-- **Mobile:** Frosted bottom tab bar (translucent Elevated Paper, `backdrop-filter: blur(20px) saturate(160%)`, 60px + safe-area), 4 tabs of monochrome stroke icons (labels are 14px where shown), active tab in Guide-Sign Blue, with the raised circular **Check** button at center.
+- **Mobile:** Frosted bottom tab bar (translucent Elevated Paper, `backdrop-filter: blur(20px) saturate(160%)`, 66px + safe-area), 4 tabs of a monochrome stroke icon over its name (14px, capped at 15px because the bar cannot grow), active tab in Guide-Sign Blue, with the raised circular **Check** button at center, named on the same line. Its capsule slides with no bounce.
 - **Desktop (≥1024px):** Left sidebar with the same items; Check as a prominent block.
 
 ### The Verdict Panel (signature)
@@ -235,7 +235,7 @@ The road sign itself: a saturated signal-color slab (band color as full backgrou
 Motion shows where things come from and where they go. It never decorates, and it never makes anyone wait: taps work throughout. Styles live in `src/styles/motion.css`, behavior in `src/motion/`.
 
 - **Pages** (`motion/pageMotion.ts`). Deeper slides in from the right, back slides out to the right and returns to the same place in the list. Tabs, switching cars and wide screens melt (old fades off new, 200ms). Never fade a whole page up from blank: it reads as a flash. New multi-step flows call `movePage('push' | 'pop', 0)` right before changing step.
-- **Check is its own screen** (`motion/checkOpening.ts`; David, 2026-12-30: "almost its own page and should be treated as such"). On phones and tablets it has no tab bar, a Guide-Sign Blue header instead of navy, and an X that stays in reach and returns to the page it was opened from, however deep the check went. On phones the round button is its door: a blue ring travels out from it with Check inside (400ms), each car on the list answers with a small ring as it passes, and leaving shrinks the same circle back into the button (320ms) as the tab bar slides up. Moving `clip-path` here is the one exception for a page. Inside Check, steps slide as usual. Computers keep the rail and melt.
+- **Check is its own screen** (`motion/checkOpening.ts`; David, 2026-12-30: "almost its own page and should be treated as such"). On phones and tablets it has no tab bar, a Guide-Sign Blue header instead of navy, and an X that stays in reach and returns to the page it was opened from, however deep the check went. On phones the round button is its door: a blue ring travels out from it with Check inside (400ms), each car on the list answers with a small ring as it passes, and leaving shrinks the same circle back into the button (320ms) as the tab bar slides up. The first row, "I got a quote", goes to the quote checker without a diagnosis first. A "Fix now" answer saves itself to the car with an Undo; other answers still wait for the button. Moving `clip-path` here is the one exception for a page. Inside Check, steps slide as usual. Computers keep the rail and melt.
 - **Every tap answers at once** (top of `motion.css`). The browser's gray tap flash is off, so anything tappable must show its own press: solid buttons and cards shrink, rows inside a card darken to the card's edges (5%, fading over 350ms, and staying dark on the page that slides away, so a quick tap never blinks), everything else dims to 55%. A new control gets the dim for free. Holding a finger on a control never selects its text.
 - **Sheets follow the finger.** They can be pulled down from the header, or from anywhere in the form once it is scrolled to its top. They can be caught mid-flight, also on their way out, close on a long drag or a short flick, and resist an upward pull. Their top edge glides when the content changes size. The photo viewer on a phone works the same way.
 - **A deleted row folds away** (`foldAway` in `motion/leave.ts`, `removes` on `ConfirmButton`, `useDeleteRow` when Delete is inside the row's edit form), so the rows below glide up instead of jumping.

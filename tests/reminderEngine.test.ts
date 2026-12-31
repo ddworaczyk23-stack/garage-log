@@ -344,6 +344,17 @@ describe('rankReminders', () => {
     const ranked = rankReminders([completed, na, overdue])
     expect(ranked.map((r) => r.rule.id)).toEqual(['r1', 'r2', 'r3'])
   })
+
+  it('puts an overdue brake inspection above an oil change that is later still', () => {
+    const inputs = inputsAt('2026-01-01', 60000)
+    const oil = computeReminder(makeRule({ id: 'oil', customIntervalMonths: null, lastDoneMiles: 30000 }), inputs)
+    const brakes = computeReminder(
+      makeRule({ id: 'brakes', category: 'brake-inspection', customIntervalMonths: null, lastDoneMiles: 54000 }),
+      inputs,
+    )
+    expect([oil.status, brakes.status]).toEqual(['overdue', 'overdue'])
+    expect(rankReminders([oil, brakes]).map((r) => r.rule.id)).toEqual(['brakes', 'oil'])
+  })
 })
 
 describe('computeVehicleReminders — event personalization + inspect-next-oil-change', () => {

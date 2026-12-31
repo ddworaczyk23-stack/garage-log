@@ -226,7 +226,7 @@ a.list-row:active,
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 17px;
+    font-size: 1.0625rem;
     font-weight: 700;
   }
   .check-bar-title svg {

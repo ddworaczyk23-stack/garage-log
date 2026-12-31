@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks'
 import { recordOdometerReading, updateOdometerReading } from '../db/events'
 import { localDateISO, parseNumberInput } from '../domain/format'
 import { ConfirmButton } from './ui'
+import { useMileageQuestion } from './mileageQuestion'
 import type { OdometerReading } from '../types'
 
 interface Props {
@@ -25,6 +26,8 @@ export function OdometerForm({ vehicleId, existing, onDone, onCancel, onDelete }
   const [miles, setMiles] = useState(existing?.miles?.toString() ?? '')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const mileage = useMileageQuestion(vehicleId, existing && { id: existing.id, date: existing.date, miles: existing.miles })
+  const mileageAsked = mileage.pending(date, parseNumberInput(miles))
 
   async function submit(e: Event) {
     e.preventDefault()
@@ -36,6 +39,10 @@ export function OdometerForm({ vehicleId, existing, onDone, onCancel, onDelete }
     }
     setError('')
     setSaving(true)
+    if (await mileage.ask(date, parsedMiles).catch(() => false)) {
+      setSaving(false)
+      return
+    }
     try {
       if (existing) {
         await updateOdometerReading(existing.id, { date, miles: parsedMiles })
@@ -70,6 +77,7 @@ export function OdometerForm({ vehicleId, existing, onDone, onCancel, onDelete }
         </label>
       </div>
       {error && <p class="notice notice-error" role="alert">{error}</p>}
+      {mileageAsked && <p class="notice notice-warning" role="alert">{mileage.text}</p>}
       {onDelete && (
         <div class="form-delete">
           <ConfirmButton class="btn btn-wide btn-delete" label="Delete this reading" confirmLabel="Yes, delete it" onConfirm={onDelete} />
@@ -77,7 +85,7 @@ export function OdometerForm({ vehicleId, existing, onDone, onCancel, onDelete }
       )}
       <div class="form-actions">
         <button class="btn" type="submit" disabled={saving}>
-          {saving ? 'Saving…' : existing ? 'Save changes' : 'Log reading'}
+          {saving ? 'Saving…' : mileageAsked ? 'Yes, save it' : existing ? 'Save changes' : 'Log reading'}
         </button>
         <button class="btn-link" type="button" onClick={onCancel}>
           Cancel

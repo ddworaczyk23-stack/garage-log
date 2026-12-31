@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'preact/hooks'
+import { PageHeader } from './ui'
 import { formatInterval, formatMiles, formatShortDate, localDateISO, parseNumberInput } from '../domain/format'
 import {
   blankScheduleEdit,
@@ -97,7 +98,7 @@ export function ScheduleReview({ identity, traits, templateKey, unsure, edits, c
   }
 
   return (
-    <section class="schedule-review">
+    <section class="page schedule-review">
       <a
         class="back-link"
         href="#/add-vehicle"
@@ -109,12 +110,9 @@ export function ScheduleReview({ identity, traits, templateKey, unsure, edits, c
         ‹ Car details
       </a>
 
-      <header class="schedule-review-head">
-        <div class="schedule-progress" aria-hidden="true"><i class="is-on" /><i class="is-on" /></div>
-        <p class="eyebrow">Step 2 of 2 · Schedule</p>
-        <h1>Here’s the plan for your {identity.year} {identity.make} {identity.model}</h1>
-        <p>Built for {traitText(traits, unsure.includes('transmission-fluid'))}. Tap a row to change it. Switch off what you don’t need.</p>
-      </header>
+      <PageHeader eyebrow="Step 2 of 2" title={`Here’s the plan for your ${identity.year} ${identity.make} ${identity.model}`}>
+        <p class="page-header-prose">Built for {traitText(traits, unsure.includes('transmission-fluid'))}. Tap a row to change it. Switch off what you don’t need.</p>
+      </PageHeader>
 
       <label class="schedule-current admin-field">
         <span class="muted small">Current miles (optional)</span>

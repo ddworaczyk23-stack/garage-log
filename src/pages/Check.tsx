@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { db } from '../db/db'
 import { useQuery } from '../db/useQuery'
 import { getCurrentMileageEstimate } from '../db/events'
-import { getOpenConcerns, openConcern } from '../db/concerns'
+import { deleteConcern, getOpenConcerns, keepConcern } from '../db/concerns'
 import { getVehicleReminders } from '../db/summary'
 import {
   PLAYBOOKS,
@@ -20,9 +20,10 @@ import {
 import { composeBrief } from '../domain/shopBrief'
 import { formatMoneyRange } from '../domain/format'
 import { PRICE_NOTE, pricesFor } from '../domain/repairPrices'
-import { CONCERN_PIN, knownReminders, type SignalBand } from '../domain/verdict'
+import { CONCERN_PIN, concernTitle, itemBand, knownReminders, type SignalBand } from '../domain/verdict'
+import type { ComputedReminder } from '../domain/reminderEngine'
 import { vehicleLabel } from '../domain/vehicle'
-import { SkeletonPage, EmptyState, PageHeader } from '../components/ui'
+import { SkeletonPage, EmptyState, PageHeader, focusPageTitle } from '../components/ui'
 import type { Vehicle, Concern, MaintenanceCategory } from '../types'
 import { VehicleRow } from '../components/VehicleRow'
 import { ChevronRightIcon } from '../components/icons'
@@ -30,7 +31,7 @@ import { Collapsible } from '../components/motion/Collapsible'
 import { useReducedMotion } from '../motion/hooks'
 import { movePage } from '../motion/pageMotion'
 import { ConcernList } from '../components/ConcernList'
-import { ShopBriefView } from '../components/ShopBriefView'
+import { QuoteCheck, ShopBriefView } from '../components/ShopBriefView'
 
 // ---------------------------------------------------------------------------
 // Coast "Start a check" triage flow (Stage 2 — see design/COAST-PLAN.md).
@@ -108,6 +109,8 @@ interface FlowData {
   mileage: number | null
   historyKnown: boolean
   concerns: Concern[]
+  /** Fix now and book soon items: what a quote is most likely for. */
+  due: ComputedReminder[]
   /** Stage 5B: overdue/due-soon categories from the engine, for contextualizeOutcome. */
   context: TriageContext
 }
@@ -136,6 +139,7 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
         mileage: mileage?.miles ?? null,
         historyKnown: eventCount > 0,
         concerns,
+        due: knownReminders(reminders).filter((r) => ['fix-now', 'book-soon'].includes(itemBand(r) ?? '')),
         context: { overdueCategories, dueSoonCategories },
       }
     },
@@ -148,15 +152,55 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
   const [answers, setAnswers] = useState<Answers>({})
   const [trail, setTrail] = useState<string[]>([])
   const [showBrief, setShowBrief] = useState(false)
+  // Came in with a shop's quote: first "what is it for?", then the verdict
+  // opens on the quote checker.
+  // The step is marked in the history, so Back from a brief lands on it again.
+  const [quoting, setQuoting] = useState(() => history.state?.quote === true && history.state.chk === 1)
   // Null until "Add to my list" succeeds, then the new concern's id (which
   // also unlocks the link to the standalone shareable brief page).
   const [addedId, setAddedId] = useState<string | null>(null)
+  // A "Fix now" answer saves itself. `auto` is what this run saved, so changing
+  // an answer replaces it.
+  const auto = useRef<{ outcomeId: string; id: string } | null>(null)
   const briefHeadingRef = useRef<HTMLHeadingElement>(null)
 
   // Hooks stay above the early returns so they run in the same order on
   // every render (the flow state doesn't depend on the loaded data).
   const playbook = playbookId ? getPlaybook(playbookId) : undefined
-  const historyDepth = playbook ? trail.length + 1 : 0
+  const base = quoting ? 1 : 0
+  const historyDepth = playbook ? base + trail.length + 1 : base
+  const resolved = playbook ? resolveStep(playbook, answers) : null
+  const verdict = resolved && resolved.kind !== 'question' ? resolved.outcome : null
+  const stepKey = `${quoting}:${playbookId}:${trail.length}`
+
+  // A new step is a new page to a screen reader: start it at its heading.
+  const lastStep = useRef(stepKey)
+  useEffect(() => {
+    if (lastStep.current === stepKey) return
+    lastStep.current = stepKey
+    focusPageTitle()
+  }, [stepKey])
+
+  useEffect(() => {
+    if (!playbook || !verdict) return
+    let stale = false
+    void (async () => {
+      const saved = auto.current
+      if (saved?.outcomeId === verdict.id) return setAddedId(saved.id)
+      // They went back and answered differently: the first answer was wrong.
+      if (saved) {
+        auto.current = null
+        await deleteConcern(saved.id)
+      }
+      if (verdict.band !== 'fix-now' || stale) return
+      const { id, created } = await keepConcern(vehicleId, playbook, verdict, answers)
+      if (created) auto.current = { outcomeId: verdict.id, id }
+      if (!stale) setAddedId(id)
+    })().catch((err) => console.error('[Check] save', err))
+    return () => {
+      stale = true
+    }
+  }, [playbook?.id, verdict?.id, vehicleId])
 
   useEffect(() => {
     function onPopState(event: PopStateEvent) {
@@ -165,8 +209,14 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
       const targetDepth = typeof event.state?.chk === 'number' ? event.state.chk : 0
       // Depth 0 is the symptom list (the entry before the first push).
       if (targetDepth === 0) {
-        if (playbookId) movePage('pop', 0)
+        if (playbookId || quoting) movePage('pop', 0)
         reset()
+        return
+      }
+      // Back to "What is the quote for?"
+      if (quoting && targetDepth === 1) {
+        if (playbookId) movePage('pop', 0)
+        reset(true)
         return
       }
       if (targetDepth < historyDepth && trail.length > 0) {
@@ -179,11 +229,12 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
           return next
         })
         setShowBrief(false)
+        setAddedId(null)
       }
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
-  }, [historyDepth, trail, playbookId])
+  }, [historyDepth, trail, playbookId, quoting])
 
   useEffect(() => {
     if (!showBrief) return
@@ -207,7 +258,9 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
   }
   const vehicle = data.vehicle
 
-  function reset() {
+  function reset(keepQuote = false) {
+    setQuoting(keepQuote)
+    auto.current = null
     setPlaybookId(null)
     setAnswers({})
     setTrail([])
@@ -222,14 +275,20 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
     setTrail([])
     setShowBrief(false)
     setAddedId(null)
-    history.pushState({ ...history.state, chk: 1 }, '')
+    history.pushState({ ...history.state, chk: base + 1 }, '')
+  }
+
+  function startQuote() {
+    movePage('push', 0)
+    setQuoting(true)
+    history.pushState({ ...history.state, chk: 1, quote: true }, '')
   }
 
   function answer(qid: string, value: string) {
     movePage('push', 0)
     setAnswers((a) => ({ ...a, [qid]: value }))
     setTrail((t) => [...t, qid])
-    history.pushState({ ...history.state, chk: trail.length + 2 }, '')
+    history.pushState({ ...history.state, chk: base + trail.length + 2 }, '')
   }
 
 
@@ -250,6 +309,46 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
   }
 
 
+  const symptoms = PLAYBOOKS.map((pb) => (
+    <button key={pb.id} type="button" class="chk-choice" onClick={() => choosePlaybook(pb)}>
+      <span>
+        <b>{pb.label}</b>
+        <small>{pb.blurb}</small>
+      </span>
+      <Chevron />
+    </button>
+  ))
+
+  // ---- phase: what is the quote for? ----
+  if (!playbook && quoting) {
+    return (
+      <section class="page chk">
+        <PageHeader eyebrow={`Checking ${vehicleLabel(vehicle)}`} title="What is the quote for?" prefix={<FlowTop onBack={back} />} />
+        {(data.concerns.length > 0 || data.due.length > 0) && (
+          <>
+            <h3 class="chk-sect">On {vehicleLabel(vehicle)}’s list</h3>
+            <div class="chk-choices">
+              {data.concerns.map((c) => (
+                <a key={c.id} class="chk-choice" href={`#/brief/${c.id}?quote`}>
+                  <span><b>{concernTitle(c)}</b></span>
+                  <Chevron />
+                </a>
+              ))}
+              {data.due.map((r) => (
+                <a key={r.rule.id} class="chk-choice" href={`#/brief/${r.rule.id}?quote`}>
+                  <span><b>{r.rule.label}</b></span>
+                  <Chevron />
+                </a>
+              ))}
+            </div>
+          </>
+        )}
+        <h3 class="chk-sect">Or start with what the car is doing</h3>
+        <div class="chk-choices">{symptoms}</div>
+      </section>
+    )
+  }
+
   // ---- phase: choose a playbook ----
   if (!playbook) {
     return (
@@ -261,21 +360,20 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
           <ConcernList vehicle={vehicle} concerns={data.concerns} />
         )}
         <div class="chk-choices">
-          {PLAYBOOKS.map((pb) => (
-            <button key={pb.id} type="button" class="chk-choice" onClick={() => choosePlaybook(pb)}>
-              <span>
-                <b>{pb.label}</b>
-                <small>{pb.blurb}</small>
-              </span>
-              <Chevron />
-            </button>
-          ))}
+          <button type="button" class="chk-choice" onClick={startQuote}>
+            <span>
+              <b>I got a quote</b>
+              <small>See if a shop’s price is fair before you say yes</small>
+            </span>
+            <Chevron />
+          </button>
+          {symptoms}
         </div>
       </section>
     )
   }
 
-  const step = resolveStep(playbook, answers)
+  const step = resolved!
 
   // ---- phase: a question ----
   if (step.kind === 'question') {
@@ -314,9 +412,17 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
   const { lead, rest } = splitLead(outcome.explanation)
   const why = [outcome.contextNote, rest].filter(Boolean).join(' ')
 
+  const brief = composeBrief(vehicle, data.mileage, outcomeToBriefFacts(outcome), { known: data.historyKnown })
+
   async function addToList() {
-    const id = await openConcern(vehicle.id, playbook!, outcome, answers)
+    const { id } = await keepConcern(vehicle.id, playbook!, outcome, answers)
     setAddedId(id)
+  }
+
+  async function undoSave(id: string) {
+    await deleteConcern(id)
+    auto.current = null
+    setAddedId(null)
   }
 
   return (
@@ -344,7 +450,18 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
         </div>
       </div>
 
+      {addedId && outcome.band === 'fix-now' && (
+        <div class="notice notice-success chk-saved" role="status">
+          Saved to {vehicleLabel(vehicle)}.
+          {auto.current?.id === addedId && (
+            <button type="button" class="btn-link" onClick={() => void undoSave(addedId)}>Undo</button>
+          )}
+        </div>
+      )}
+
       {why && <p class="chk-why">{why}</p>}
+
+      {quoting && <QuoteCheck brief={brief} />}
 
       <DriveCard outcome={outcome} />
 
@@ -379,13 +496,7 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
       <div class="chk-brief-trigger">
         {showBrief ? (
           <>
-            <ShopBriefCard
-              vehicle={vehicle}
-              mileage={data.mileage}
-              historyKnown={data.historyKnown}
-              outcome={outcome}
-              headingRef={briefHeadingRef}
-            />
+            <ShopBriefView brief={brief} headingRef={briefHeadingRef} quote={quoting ? 'none' : 'last'} />
             <button type="button" class="btn-link chk-brief-hide" onClick={() => setShowBrief(false)}>Hide brief</button>
           </>
         ) : (
@@ -517,27 +628,6 @@ function OutcomeDetails({ outcome }: { outcome: PlaybookOutcome }) {
       )}
     </>
   )
-}
-
-function ShopBriefCard({
-  vehicle,
-  mileage,
-  historyKnown,
-  outcome,
-  headingRef,
-}: {
-  vehicle: Vehicle
-  mileage: number | null
-  historyKnown: boolean
-  outcome: PlaybookOutcome
-  headingRef: { current: HTMLHeadingElement | null }
-}) {
-  // Uses the shared Stage 3 composer (domain/shopBrief.ts) so there's one shop
-  // brief in the app; the triage outcome adapts in via outcomeToBriefFacts.
-  const brief = composeBrief(vehicle, mileage, outcomeToBriefFacts(outcome), {
-    known: historyKnown,
-  })
-  return <ShopBriefView brief={brief} headingRef={headingRef} />
 }
 
 function CostRow({ what, amt }: { what: string; amt: string }) {

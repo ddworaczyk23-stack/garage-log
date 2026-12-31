@@ -108,7 +108,7 @@ export function ServiceDetail({ id }: { id: string }) {
                 <dt>Interval</dt>
                 <dd>
                   {formatInterval(r.interval.miles, r.interval.months, r.interval.conditionBased)}
-                  <button type="button" class="btn-link sd-inline-edit" onClick={() => setEditingInterval(true)}>
+                  <button type="button" class="btn-link sd-inline-edit" aria-label="Edit interval" onClick={() => setEditingInterval(true)}>
                     Edit
                   </button>
                 </dd>
@@ -134,7 +134,7 @@ export function ServiceDetail({ id }: { id: string }) {
                         .join(' or ') || '—'}
                     </dd>
                   </div>
-                  {r.projectedDueDate && (
+                  {r.projectedDueDate && r.status !== 'overdue' && (
                     <div>
                       <dt>Estimated</dt>
                       <dd>~{formatShortDate(r.projectedDueDate)}</dd>
