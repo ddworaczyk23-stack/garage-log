@@ -171,3 +171,35 @@ export function milesThisYear(points: MileagePoint[], year: number): number | nu
   const driven = latest.miles - baselineMiles
   return driven >= 0 ? driven : null
 }
+
+/** A reading may sit this far below an earlier one (a rough number from memory). */
+const LOOKS_OFF_SLACK = 1000
+/** More than anyone drives: a rise is odd only past this rate plus the allowance. */
+const LOOKS_OFF_ANNUAL = 40000
+const LOOKS_OFF_ALLOWANCE = 5000
+
+/**
+ * The logged reading that makes `entry` look like a typo, or null when it fits.
+ * An odometer only goes up, so an entry well under an earlier reading, well
+ * over a later one, or further past an earlier one than a car is driven in
+ * that time gets one question before it is saved. An old service with its own
+ * old date fits and is never asked about. Pure.
+ */
+export function mileageClash(
+  entry: MileagePoint,
+  others: MileagePoint[],
+): { kind: 'low' | 'high'; than: MileagePoint } | null {
+  let before: MileagePoint | null = null
+  let after: MileagePoint | null = null
+  for (const p of others) {
+    if (p.date <= entry.date && (!before || p.date > before.date || (p.date === before.date && p.miles > before.miles))) before = p
+    if (p.date > entry.date && (!after || p.date < after.date || (p.date === after.date && p.miles < after.miles))) after = p
+  }
+  if (before && entry.miles < before.miles - LOOKS_OFF_SLACK) return { kind: 'low', than: before }
+  if (after && entry.miles > after.miles + LOOKS_OFF_SLACK) return { kind: 'high', than: after }
+  if (before) {
+    const years = Math.max(0, parseDay(entry.date) - parseDay(before.date)) / 86_400_000 / DAYS_PER_YEAR
+    if (entry.miles > before.miles + LOOKS_OFF_ALLOWANCE + LOOKS_OFF_ANNUAL * years) return { kind: 'high', than: before }
+  }
+  return null
+}

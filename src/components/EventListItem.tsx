@@ -53,7 +53,7 @@ export function EventListItem({ vehicleId, event, linkToService = true }: Props)
       </span>
       <span class="box-row-value">{event.cost ? formatMoney(event.cost) : '—'}</span>
       <span class="row-actions">
-        <button type="button" class="btn-link" onClick={() => setEditing(true)}>
+        <button type="button" class="btn-link" aria-label={`Edit ${event.title}, ${formatShortDate(event.date)}`} onClick={() => setEditing(true)}>
           Edit
         </button>
       </span>

@@ -8,6 +8,11 @@ import { createSheetDrag, glideHeight } from '../motion/sheetMotion'
 // empty, and destructive-action UI look and behave the same everywhere. No data
 // logic lives here.
 
+/** Put a screen reader (and Tab) at the top of what just changed on this page. */
+export function focusPageTitle() {
+  document.querySelector<HTMLElement>('.app-main .page-title')?.focus({ preventScroll: true })
+}
+
 /** Shared editorial page masthead used by every primary destination. */
 export function PageHeader({
   eyebrow,
@@ -25,12 +30,18 @@ export function PageHeader({
   children?: ComponentChildren
   class?: string
 }) {
+  // The browser's title names the page, so history and tabs can be told apart.
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    const name = heading.current?.innerText.trim().replace(/\.$/, '')
+    document.title = name && location.hash.length > 2 ? `${name} · Coast` : 'Coast'
+  })
   return (
     <header class={`page-header${className ? ` ${className}` : ''}`}>
       {prefix}
       {eyebrow && <span class="eyebrow">{eyebrow}</span>}
       <div class="page-header-row">
-        <h2 class="page-title">{title}</h2>
+        <h2 class="page-title" ref={heading} tabIndex={-1}>{title}</h2>
         {meta && <div class="page-header-meta">{meta}</div>}
       </div>
       {children}
@@ -249,6 +260,7 @@ export function Sheet({
 
   useEffect(() => {
     const dialog = ref.current
+    const opener = document.activeElement
     dialog?.showModal()
     // Slide in a frame later, once the dialog has been laid out at the bottom.
     let frame = requestAnimationFrame(() => {
@@ -261,6 +273,13 @@ export function Sheet({
       stopGlide?.()
       cancelAnimationFrame(frame)
       root.classList.remove('sheet-open')
+      // Back to the button that opened it. The + Log menu is gone by now, so
+      // its own button stands in.
+      requestAnimationFrame(() => {
+        if (document.activeElement && document.activeElement !== document.body) return
+        const back = opener instanceof HTMLElement && opener !== document.body && opener.isConnected ? opener : document.querySelector<HTMLElement>('[data-sheet-home]')
+        back?.focus({ preventScroll: true })
+      })
     }
   }, [])
 

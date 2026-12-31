@@ -203,7 +203,7 @@ export function App() {
         <h1 class="app-title">Coast</h1>
         {check && (
           <div class="check-bar">
-            <span class="check-bar-title">{CheckIcon} Check</span>
+            <h1 class="check-bar-title">{CheckIcon} Check</h1>
             <button type="button" class="check-close" aria-label="Close Check" onClick={closeCheck}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
                 <path d="M6 6l12 12M18 6 6 18" />

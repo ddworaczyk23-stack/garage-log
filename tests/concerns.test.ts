@@ -6,6 +6,7 @@ import {
   reopenConcern,
   deleteConcern,
   getOpenConcerns,
+  keepConcern,
   getAllOpenConcerns,
 } from '../src/db/concerns'
 import { getPlaybook } from '../src/domain/playbooks'
@@ -44,6 +45,17 @@ describe('openConcern', () => {
     const b = await openConcern(VEHICLE_ID, pb, squeal, { sound: 'squeal', often: 'most' })
     expect(a).not.toBe(b)
     expect(await db.concerns.count()).toBe(2)
+  })
+})
+
+describe('keepConcern', () => {
+  it('lists the same open answer once, and again after it was resolved', async () => {
+    const first = await keepConcern(VEHICLE_ID, pb, grind, { sound: 'grind' })
+    expect(first.created).toBe(true)
+    expect(await keepConcern(VEHICLE_ID, pb, grind, { sound: 'grind' })).toEqual({ id: first.id, created: false })
+    expect((await keepConcern(OTHER_ID, pb, grind, { sound: 'grind' })).created).toBe(true)
+    await resolveConcern(first.id)
+    expect((await keepConcern(VEHICLE_ID, pb, grind, { sound: 'grind' })).created).toBe(true)
   })
 })
 

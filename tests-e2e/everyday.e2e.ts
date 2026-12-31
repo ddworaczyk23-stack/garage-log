@@ -57,3 +57,32 @@ test('an old oil change shows up as due on Home, and logging a new one clears it
   await expect(page.locator('.app-main')).toContainText('Camry')
   await expect(page.locator('.app-main')).not.toContainText(/book soon/i)
 })
+
+test('a mileage that looks like a typo is asked about once, then saved', async ({ page }) => {
+  await page.goto('/')
+  await addCar(page, CAMRY)
+  const log = page.getByRole('button', { name: 'Log', exact: true })
+  await log.click()
+  await page.locator('#vd-log-sheet').getByRole('button', { name: 'Service' }).click()
+  const form = logForm(page)
+  await form.getByLabel('Odometer').fill('480')
+  await form.locator('button[type=submit]').click()
+  await expect(form.getByRole('alert')).toContainText('480 mi is much lower than the 48,000 mi')
+
+  // Fixing it clears the question; the wrong number can still be kept on purpose.
+  await form.getByLabel('Odometer').fill('48010')
+  await expect(form.getByRole('alert')).toBeHidden()
+  await form.getByLabel('Odometer').fill('480')
+  await form.getByRole('button', { name: 'Yes, save it' }).click()
+  await expect(page.getByRole('status').filter({ hasText: /logged/ })).toBeAttached()
+  await expect(log).toBeFocused()
+})
+
+test('an empty Documents page takes a first file', async ({ page }) => {
+  await page.goto('/')
+  await addCar(page, CAMRY)
+  await tab(page, 'Docs').click()
+  const [card] = await photos(page, 'insurance.png')
+  await page.locator('input[type=file]').setInputFiles(card)
+  await expect(page.locator('.app-main')).toContainText('insurance')
+})

@@ -10,7 +10,7 @@ export function SignInOffer() {
   if (!offer) return null
   return (
     <section class="card box" aria-labelledby="signin-offer-title">
-      <div class="box-head"><h3 id="signin-offer-title">Keep your cars safe</h3></div>
+      <div class="box-head"><h3 id="signin-offer-title">Keep your records safe</h3></div>
       <div class="box-body">
         <p class="muted small">Right now they are only on this device. Sign in to see them on your other devices too. It’s optional.</p>
         <div class="fr-actions">

@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks'
 import { ConfirmButton } from './ui'
+import { useMileageQuestion } from './mileageQuestion'
 import { db } from '../db/db'
 import { useQuery } from '../db/useQuery'
 import { recordCompletedEvent, updateEvent, type RuleOverrideInput } from '../db/events'
@@ -121,6 +122,8 @@ export function EventForm({
   const [removedDocIds, setRemovedDocIds] = useState<string[]>([])
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const mileage = useMileageQuestion(vehicleId, existing && { id: existing.id, date: existing.date, miles: existing.odometerMiles })
+  const mileageAsked = mileage.pending(date, parseNumberInput(odometerMiles))
 
   const remainingDocs = existingDocs.filter((d) => !removedDocIds.includes(d.id))
   const priorCosts = useQuery(
@@ -177,6 +180,10 @@ export function EventForm({
     }
     setError('')
     setSaving(true)
+    if (await mileage.ask(date, parsedOdometerMiles).catch(() => false)) {
+      setSaving(false)
+      return
+    }
 
     const base = {
       vehicleId,
@@ -566,6 +573,7 @@ export function EventForm({
       </div>
 
       {error && <p class="notice notice-error" role="alert">{error}</p>}
+      {mileageAsked && <p class="notice notice-warning" role="alert">{mileage.text}</p>}
       {onDelete && (
         <div class="form-delete">
           <ConfirmButton class="btn btn-wide btn-delete" label={kind === 'repair' ? 'Delete this repair' : 'Delete this service'} confirmLabel="Yes, delete it" onConfirm={onDelete} />
@@ -573,7 +581,7 @@ export function EventForm({
       )}
       <div class="form-actions">
         <button class="btn" type="submit" disabled={saving}>
-          {saving ? 'Saving…' : existing
+          {saving ? 'Saving…' : mileageAsked ? 'Yes, save it' : existing
               ? 'Save changes'
               : kind === 'repair'
                 ? 'Log repair'

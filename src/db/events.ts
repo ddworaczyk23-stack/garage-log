@@ -2,6 +2,7 @@ import { db } from './db'
 import { attachEventDocument } from './documents'
 import { getOpenConcerns, reopenConcern, resolveConcern } from './concerns'
 import { applyEventToRule, matchesRule } from '../domain/reminderEngine'
+import type { MileagePoint } from '../domain/mileage'
 import {
   effectiveCategories,
   type MaintenanceCategory,
@@ -318,4 +319,17 @@ export async function getCurrentMileageEstimate(
       ? c
       : latest,
   )
+}
+
+/** Every logged reading for a vehicle (odometer and services), except the one
+ * being edited. For the "is this a typo?" question (domain/mileage.ts). */
+export async function getMileagePoints(vehicleId: string, exceptId?: string): Promise<MileagePoint[]> {
+  const [readings, events] = await Promise.all([
+    db.odometerReadings.where('vehicleId').equals(vehicleId).toArray(),
+    db.events.where('vehicleId').equals(vehicleId).toArray(),
+  ])
+  return [
+    ...readings.filter((r) => r.id !== exceptId).map((r) => ({ date: r.date, miles: r.miles })),
+    ...events.filter((e) => e.id !== exceptId).map((e) => ({ date: e.date, miles: e.odometerMiles })),
+  ]
 }

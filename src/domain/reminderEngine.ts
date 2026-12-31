@@ -361,11 +361,29 @@ export function urgencyValue(r: ComputedReminder): number {
   return candidates.length ? Math.min(...candidates) : Infinity
 }
 
-/** Sort computed reminders by urgency: overdue first, then due-next, etc. */
+/**
+ * Safety items: overdue means red "fix now". Everything else is routine
+ * maintenance, where overdue is amber "book soon" (PRODUCT.md principle 4:
+ * err urgent on safety, calm on money). User decision, 2026-10-13.
+ */
+export const SAFETY_CATEGORIES: ReadonlySet<string> = new Set([
+  'brake-inspection',
+  'brake-fluid',
+  'tire-replacement',
+  'tire-inspection',
+  'timing-belt',
+])
+
+const overdueSafety = (r: ComputedReminder) => r.status === 'overdue' && SAFETY_CATEGORIES.has(r.rule.category)
+
+/** Sort computed reminders by urgency: overdue safety items ("fix now") first,
+ * however late a routine item is, then the rest of overdue, due-next, etc. */
 export function rankReminders(reminders: ComputedReminder[]): ComputedReminder[] {
   return [...reminders].sort((a, b) => {
     const tierDiff = TIER_ORDER.indexOf(a.status) - TIER_ORDER.indexOf(b.status)
     if (tierDiff !== 0) return tierDiff
+    const safetyDiff = Number(overdueSafety(b)) - Number(overdueSafety(a))
+    if (safetyDiff !== 0) return safetyDiff
     return urgencyValue(a) - urgencyValue(b)
   })
 }

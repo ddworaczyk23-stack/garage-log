@@ -25,7 +25,7 @@ export function OdometerListItem({ vehicleId, reading }: Props) {
       </span>
       <span class="box-row-value">{formatMiles(reading.miles)}</span>
       <span class="row-actions">
-        <button type="button" class="btn-link" onClick={() => setEditing(true)}>
+        <button type="button" class="btn-link" aria-label={`Edit reading, ${formatShortDate(reading.date)}`} onClick={() => setEditing(true)}>
           Edit
         </button>
       </span>

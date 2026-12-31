@@ -1,4 +1,4 @@
-import { PRICE_NOTE, type RepairPrice } from './repairPrices'
+import { PRICE_NOTE, pricesFor, type RepairPrice } from './repairPrices'
 import type { ComputedReminder } from './reminderEngine'
 import type { MaintenanceCategory, Vehicle } from '../types'
 import type { SignalBand } from './verdict'
@@ -35,6 +35,8 @@ export interface BriefFacts {
   costHigh?: number | null
   /** Sourced average prices, one per possible repair (triage briefs). */
   prices?: RepairPrice[]
+  /** Set when `prices` are for work the job could lead to, not the job itself. */
+  pricesTitle?: string
   /** Optional DIY parts range, shown as leverage/context. */
   diyLow?: number | null
   diyHigh?: number | null
@@ -70,6 +72,8 @@ export interface ShopBrief {
   fairHigh: number | null
   /** Sourced average prices, one per possible repair. Empty when none. */
   prices: RepairPrice[]
+  /** Heading over `prices` when they are not for the job itself. */
+  pricesTitle?: string
   /** "Doing it yourself: roughly $100–$300 in parts.", null when absent. */
   diyNote: string | null
   reasonableIfSuggested: string[]
@@ -90,7 +94,7 @@ export interface ShopBrief {
 const CATEGORY_BRIEFS: Partial<
   Record<
     MaintenanceCategory,
-    Pick<BriefFacts, 'request' | 'reasonableIfSuggested' | 'fineToDecline' | 'costLow' | 'costHigh' | 'diyLow' | 'diyHigh'>
+    Pick<BriefFacts, 'request' | 'reasonableIfSuggested' | 'fineToDecline' | 'costLow' | 'costHigh' | 'prices' | 'pricesTitle' | 'diyLow' | 'diyHigh'>
   >
 > = {
   'oil-change': {
@@ -129,10 +133,10 @@ const CATEGORY_BRIEFS: Partial<
       'Inspect pads and rotors on both axles. Please report pad thickness in millimeters and rotor condition before replacing anything.',
     reasonableIfSuggested: ['Brake fluid flush if it’s over 3 years old'],
     fineToDecline: ['Caliper replacement without evidence of sticking or uneven wear'],
-    costLow: 300,
-    costHigh: 700,
-    diyLow: 120,
-    diyHigh: 250,
+    // No price for the inspection itself: no source names one. What it can turn
+    // into has one, listed apart.
+    prices: pricesFor(['brake-pads', 'brake-rotors']),
+    pricesTitle: 'If it needs parts',
   },
   'brake-fluid': {
     request: 'Flush and replace brake fluid to spec. Please confirm fluid type on the invoice.',
@@ -315,6 +319,7 @@ export function composeBrief(
     fairLow: facts.costLow ?? null,
     fairHigh: facts.costHigh ?? null,
     prices,
+    pricesTitle: facts.pricesTitle,
     diyNote: diy ? `Doing it yourself: roughly ${diy} in parts.` : null,
     reasonableIfSuggested: facts.reasonableIfSuggested ?? [],
     fineToDecline: [...(facts.fineToDecline ?? []), GENERIC_DECLINE],
@@ -337,7 +342,7 @@ export function briefToText(b: ShopBrief): string {
   ]
   if (b.fairRange) lines.push(`Fair range: ${b.fairRange}`)
   if (b.prices.length) {
-    lines.push('', 'Average prices:', ...b.prices.map((p) => `- ${p.label}: ${formatMoneyRange(p.low, p.high)}`), PRICE_NOTE, '')
+    lines.push('', `${b.pricesTitle ?? 'Average prices'}:`, ...b.prices.map((p) => `- ${p.label}: ${formatMoneyRange(p.low, p.high)}`), PRICE_NOTE, '')
   }
   if (b.diyNote) lines.push(b.diyNote)
   for (const n of b.historyNotes) lines.push(n)
@@ -384,6 +389,8 @@ export function briefFromReminder(
       request: curated?.request,
       reasonableIfSuggested: curated?.reasonableIfSuggested,
       fineToDecline: curated?.fineToDecline,
+      prices: curated?.prices,
+      pricesTitle: curated?.pricesTitle,
       costLow: curated?.costLow,
       costHigh: curated?.costHigh,
       diyLow: curated?.diyLow,

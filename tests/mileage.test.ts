@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  mileageClash,
   milesThisYear,
   estimateAnnualMileage,
   resolveAnnualMileage,
@@ -147,5 +148,32 @@ describe('milesThisYear', () => {
 
   it('is null with fewer than two points', () => {
     expect(milesThisYear([{ date: '2026-01-05', miles: 1000 }], 2026)).toBeNull()
+  })
+})
+
+describe('mileageClash', () => {
+  const car = [
+    { date: '2025-01-01', miles: 45000 },
+    { date: '2026-01-01', miles: 57000 },
+    { date: '2026-12-01', miles: 61000 },
+  ]
+  it('asks about a dropped or extra digit', () => {
+    expect(mileageClash({ date: '2026-12-31', miles: 610 }, car)).toMatchObject({ kind: 'low', than: { miles: 61000 } })
+    expect(mileageClash({ date: '2026-12-31', miles: 610000 }, car)).toMatchObject({ kind: 'high', than: { miles: 61000 } })
+  })
+  it('lets normal driving, a long trip and a rough number through', () => {
+    expect(mileageClash({ date: '2026-12-31', miles: 61800 }, car)).toBeNull()
+    expect(mileageClash({ date: '2026-12-31', miles: 65500 }, car)).toBeNull()
+    expect(mileageClash({ date: '2026-12-31', miles: 60500 }, car)).toBeNull()
+  })
+  it('never asks about an old service with its own old date', () => {
+    expect(mileageClash({ date: '2024-02-01', miles: 30000 }, car)).toBeNull()
+    expect(mileageClash({ date: '2025-06-01', miles: 50000 }, car)).toBeNull()
+  })
+  it('asks when an old date carries a mileage the car reached later', () => {
+    expect(mileageClash({ date: '2025-06-01', miles: 61000 }, car)).toMatchObject({ kind: 'high', than: { miles: 57000 } })
+  })
+  it('has nothing to compare on a new car', () => {
+    expect(mileageClash({ date: '2026-12-31', miles: 610 }, [])).toBeNull()
   })
 })

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { useQuery } from '../db/useQuery'
 import { db } from '../db/db'
-import { buildDocumentIndex } from '../db/documents'
+import { attachVehicleDocument, buildDocumentIndex } from '../db/documents'
 import {
   filterDocuments,
   formatBytes,
@@ -15,6 +15,7 @@ import { EmptyState, Loading, PageHeader } from '../components/ui'
 import { DocumentIcon } from '../components/icons'
 import { Reveal } from '../components/motion/Reveal'
 import { vehicleLabel } from '../domain/vehicle'
+import type { Vehicle } from '../types'
 
 interface Props {
   /** Optional deep-link filter (e.g. from a vehicle page). */
@@ -136,9 +137,10 @@ export function Documents({ initialVehicleId }: Props) {
           title={total === 0 ? 'No documents yet' : 'No documents match these filters'}
           hint={
             total === 0
-              ? 'Receipts and photos you attach show up here.'
+              ? 'Receipts and photos you attach show up here. Insurance and registration fit here too.'
               : 'Try clearing the search or a filter above.'
           }
+          action={total === 0 && vehicles ? <AddFirstFile vehicles={vehicles} /> : undefined}
         />
       ) : (
         <Reveal>
@@ -152,6 +154,49 @@ export function Documents({ initialVehicleId }: Props) {
 
       {openEntry && <DocumentPreviewModal entry={openEntry} onClose={() => setOpenId(null)} />}
     </section>
+  )
+}
+
+/** The empty page's way in: a file straight into a car's glovebox. */
+function AddFirstFile({ vehicles }: { vehicles: Vehicle[] }) {
+  const [vehicleId, setVehicleId] = useState(vehicles[0]?.id ?? '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  if (vehicles.length === 0) return <a class="btn" href="#/add-vehicle">Add a car first</a>
+
+  async function onFiles(e: Event) {
+    const input = e.target as HTMLInputElement
+    const files = Array.from(input.files ?? [])
+    input.value = ''
+    if (!files.length) return
+    setBusy(true)
+    setError('')
+    const failed: string[] = []
+    for (const file of files) {
+      try {
+        await attachVehicleDocument(vehicleId, file)
+      } catch (err) {
+        console.error('[Documents]', err)
+        failed.push(file.name)
+      }
+    }
+    setBusy(false)
+    if (failed.length) setError(`Couldn't save: ${failed.join(', ')}. Please try again.`)
+  }
+
+  return (
+    <div class="doc-first">
+      {vehicles.length > 1 && (
+        <select aria-label="Which car is it for?" value={vehicleId} onChange={(e) => setVehicleId((e.target as HTMLSelectElement).value)}>
+          {vehicles.map((v) => <option key={v.id} value={v.id}>For {vehicleLabel(v)}</option>)}
+        </select>
+      )}
+      <label class="file-picker">
+        <input class="sr-only" type="file" aria-label="Add a file" multiple accept="image/*,application/pdf" disabled={busy} onChange={onFiles} />
+        <span class="btn file-picker-button">{busy ? 'Saving…' : 'Add a file'}</span>
+      </label>
+      {error && <p class="notice notice-error" role="alert">{error}</p>}
+    </div>
   )
 }
 

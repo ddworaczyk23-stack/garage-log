@@ -37,6 +37,21 @@ export async function openConcern(
   return concern.id
 }
 
+/** Put a verdict on the vehicle's list once: the same open answer is reused,
+ * not listed twice. `created` is false when it was already there. */
+export async function keepConcern(
+  vehicleId: string,
+  playbook: Playbook,
+  outcome: PlaybookOutcome,
+  answers: Answers,
+): Promise<{ id: string; created: boolean }> {
+  return db.transaction('rw', db.concerns, async () => {
+    const same = (await getOpenConcerns(vehicleId)).find((c) => c.playbookId === playbook.id && c.outcomeId === outcome.id)
+    if (same) return { id: same.id, created: false }
+    return { id: await openConcern(vehicleId, playbook, outcome, answers), created: true }
+  })
+}
+
 /** Mark a concern handled. Optionally record the event that resolved it. */
 export async function resolveConcern(id: string, resolvedEventId?: string): Promise<void> {
   await db.concerns.update(id, {
