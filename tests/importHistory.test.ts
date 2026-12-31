@@ -257,6 +257,11 @@ describe('parseHistoryText: other layouts', () => {
     ).toEqual([oil])
   })
 
+  it('keeps a plainly worded service at the end of a visit', () => {
+    const [row] = parseHistoryText('Date: June 23, 2026\nOdometer: 95170\nServices Performed\nOil change')
+    expect(row).toMatchObject({ date: '2026-06-23', miles: 95170, category: 'oil-change' })
+  })
+
   it('reads a stacked list with no labels', () => {
     expect(
       parseHistoryText('Valvoline\n06/23/2026\n95,170 mi\nOil and filter changed\nTires rotated'),

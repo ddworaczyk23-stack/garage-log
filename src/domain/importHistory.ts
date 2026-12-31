@@ -347,8 +347,6 @@ export function parseHistoryText(text: string): ParsedServiceRow[] {
       nameFirst = true
     }
   }
-  // A screenshot can end on the next visit's shop name.
-  if (labelled && ended) uncategorizeShopName()
   return rows
 }
 
