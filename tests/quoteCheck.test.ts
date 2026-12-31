@@ -25,6 +25,12 @@ describe('checkQuote — rating thresholds', () => {
     expect(checkQuote(input({ quotedTotal: 911 })).rating).toBe('worth-a-second-look')
   })
 
+  it('says "below", not "within", for a quote under the range', () => {
+    const r = checkQuote(input({ quotedTotal: 120, rangeName: 'the average range' }))
+    expect(r.rating).toBe('reasonable')
+    expect(r.reasons[0]).toBe('The quote is below the average range for this job ($300–$700).')
+  })
+
   it('uses fairLow as the anchor top when fairHigh is missing', () => {
     const r = checkQuote(input({ fairLow: 300, fairHigh: null, quotedTotal: 250 }))
     expect(r.rating).toBe('reasonable')

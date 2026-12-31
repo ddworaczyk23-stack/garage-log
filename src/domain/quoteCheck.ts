@@ -18,6 +18,8 @@ export interface QuoteInput {
   fairLow: number | null
   fairHigh: number | null
   quotedTotal: number
+  /** What the range is called in the reasons. Default "the fair range". */
+  rangeName?: string
   /** Did the shop do what the brief asks before quoting? null = not answered
    *  yet (does NOT count against the shop). */
   checksDone: boolean | null
@@ -69,7 +71,7 @@ function fairRangeText(low: number | null, high: number | null): string | null {
  * and rated on the checks alone.
  */
 export function checkQuote(input: QuoteInput): QuoteResult {
-  const { fairLow, fairHigh, quotedTotal, checksDone } = input
+  const { fairLow, fairHigh, quotedTotal, checksDone, rangeName = 'the fair range' } = input
   const hasAnchor = fairLow != null || fairHigh != null
   const hasQuote = Number.isFinite(quotedTotal) && quotedTotal > 0
   const skipped = checksDone === false
@@ -83,15 +85,17 @@ export function checkQuote(input: QuoteInput): QuoteResult {
     const top = fairHigh ?? fairLow! // anchor guaranteed by hasAnchor
     if (quotedTotal <= top) {
       numberRating = 'reasonable'
-      reasons.push(`The quote is within the fair range for this job (${rangeText}).`)
+      reasons.push(
+        `The quote is ${fairLow != null && quotedTotal < fairLow ? 'below' : 'within'} ${rangeName} for this job (${rangeText}).`,
+      )
     } else if (quotedTotal <= top * A_BIT_HIGH_CEILING) {
       numberRating = 'a-bit-high'
       reasons.push(
-        `The quote is above the fair range (${rangeText}), but not wildly. Worth asking what else they found.`,
+        `The quote is above ${rangeName} (${rangeText}), but not wildly. Worth asking what else they found.`,
       )
     } else {
       numberRating = 'worth-a-second-look'
-      reasons.push(`The quote is well above the fair range (${rangeText}), more than 30% over the top end.`)
+      reasons.push(`The quote is well above ${rangeName} (${rangeText}), more than 30% over the top end.`)
     }
   } else if (!hasAnchor) {
     reasons.push(

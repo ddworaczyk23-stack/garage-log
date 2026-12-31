@@ -4171,7 +4171,11 @@ a.list-row:hover {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.chk-cost-amt.is-strong { color: var(--text); font-weight: 700; }
+.chk-cost-note { margin: 8px 2px 0; font-size: 14px; color: var(--text-muted); }
+.chk-brief-prices { margin: 4px 0 0; }
+.chk-brief-prices > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 4px 0; }
+.chk-brief-prices dt { font-size: 15px; }
+.chk-brief-prices dd { margin: 0; font-family: var(--font-mono); font-weight: 700; font-size: 15px; white-space: nowrap; }
 .chk-escalate {
   padding: 14px 16px;
   background: color-mix(in srgb, var(--sig-red) 10%, var(--bg-card));

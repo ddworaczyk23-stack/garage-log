@@ -1,3 +1,4 @@
+import { PRICE_NOTE, type RepairPrice } from './repairPrices'
 import type { ComputedReminder } from './reminderEngine'
 import type { MaintenanceCategory, Vehicle } from '../types'
 import type { SignalBand } from './verdict'
@@ -32,6 +33,8 @@ export interface BriefFacts {
   /** Fair range at an independent shop (the anchor price). */
   costLow?: number | null
   costHigh?: number | null
+  /** Sourced average prices, one per possible repair (triage briefs). */
+  prices?: RepairPrice[]
   /** Optional DIY parts range, shown as leverage/context. */
   diyLow?: number | null
   diyHigh?: number | null
@@ -65,6 +68,8 @@ export interface ShopBrief {
    *  quote checker reads. Both null when the brief has no cost facts. */
   fairLow: number | null
   fairHigh: number | null
+  /** Sourced average prices, one per possible repair. Empty when none. */
+  prices: RepairPrice[]
   /** "Doing it yourself: roughly $100–$300 in parts.", null when absent. */
   diyNote: string | null
   reasonableIfSuggested: string[]
@@ -254,6 +259,7 @@ const GENERIC_DECLINE = 'Anything not on this brief. Happy to hear about it, but
 
 const FOOTER_WITH_RANGE =
   'Quotes above this range deserve a written explanation of what else was found.'
+const FOOTER_WITH_PRICES = 'Quotes well above these deserve a written explanation of what else was found.'
 const FOOTER_NO_RANGE = 'Please provide a written estimate before starting work.'
 
 function range(low: number | null | undefined, high: number | null | undefined): string | null {
@@ -282,6 +288,7 @@ export function composeBrief(
   preparedDate: string = localDateISO(new Date()),
 ): ShopBrief {
   const fair = range(facts.costLow, facts.costHigh)
+  const prices = facts.prices ?? []
   const diy = range(facts.diyLow, facts.diyHigh)
 
   const historyNotes: string[] = []
@@ -307,12 +314,13 @@ export function composeBrief(
     fairRange: fair ? `${fair} at an independent shop` : null,
     fairLow: facts.costLow ?? null,
     fairHigh: facts.costHigh ?? null,
+    prices,
     diyNote: diy ? `Doing it yourself: roughly ${diy} in parts.` : null,
     reasonableIfSuggested: facts.reasonableIfSuggested ?? [],
     fineToDecline: [...(facts.fineToDecline ?? []), GENERIC_DECLINE],
     historyNotes,
     escalationTriggers: facts.escalationTriggers ?? [],
-    footerNote: fair ? FOOTER_WITH_RANGE : FOOTER_NO_RANGE,
+    footerNote: fair ? FOOTER_WITH_RANGE : prices.length > 0 ? FOOTER_WITH_PRICES : FOOTER_NO_RANGE,
   }
 }
 
@@ -328,6 +336,9 @@ export function briefToText(b: ShopBrief): string {
     `Please: ${b.request}`,
   ]
   if (b.fairRange) lines.push(`Fair range: ${b.fairRange}`)
+  if (b.prices.length) {
+    lines.push('', 'Average prices:', ...b.prices.map((p) => `- ${p.label}: ${formatMoneyRange(p.low, p.high)}`), PRICE_NOTE, '')
+  }
   if (b.diyNote) lines.push(b.diyNote)
   for (const n of b.historyNotes) lines.push(n)
   if (b.reasonableIfSuggested.length) lines.push('', 'Fair if suggested:', ...b.reasonableIfSuggested.map((s) => `- ${s}`))

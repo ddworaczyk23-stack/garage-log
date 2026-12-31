@@ -1,3 +1,4 @@
+import { pricesFor } from '../src/domain/repairPrices'
 import { describe, it, expect } from 'vitest'
 import type { ReminderRule, Vehicle } from '../src/types'
 import { computeVehicleReminders, type ReminderInputs } from '../src/domain/reminderEngine'
@@ -101,6 +102,18 @@ describe('composeBrief (triage-shaped facts)', () => {
 })
 
 describe('briefToText', () => {
+  it('lists sourced prices per repair, with the source', () => {
+    const b = composeBrief(vehicle, 84231, {
+      title: 'Brake pads worn to the metal', band: 'fix-now', prices: pricesFor(['brake-pads', 'brake-rotors']),
+    }, { known: false }, '2026-07-15')
+    expect(b.fairRange).toBeNull()
+    expect(b.footerNote).toContain('written explanation')
+    const text = briefToText(b)
+    expect(text).toContain('- Brake pads: $335–$394')
+    expect(text).toContain('Source: RepairPal, September 2026')
+    expect(text).not.toContain('Fair range')
+  })
+
   it('mirrors every rendered field into shareable plain text', () => {
     const b = composeBrief(vehicle, 84231, triageFacts, { known: false }, '2026-07-15')
     const text = briefToText(b)
