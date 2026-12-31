@@ -3,6 +3,7 @@ import { liveQuery } from 'dexie'
 import { db } from './db'
 import { collectCalendarItems } from './calendarExport'
 import { buildCalendar } from '../domain/calendar'
+import { localDateISO } from '../domain/format'
 
 // Live calendar feed: the app uploads its .ics to a tiny Worker
 // (worker/calendar-feed) and Apple/Google Calendar SUBSCRIBE to it, so due
@@ -25,6 +26,7 @@ export interface FeedState {
   writeKey: string
   lastHash?: string
   lastPush?: string // ISO timestamp of the last successful upload
+  since?: string // day the feed was turned on; missing on feeds older than this field
 }
 
 function baseUrl(): string | null {
@@ -70,7 +72,7 @@ async function pushNow(force: boolean): Promise<void> {
   const state = await getFeedState()
   if (!base || !state) return
   const asOf = new Date()
-  const items = await collectCalendarItems(undefined, asOf)
+  const items = await collectCalendarItems(undefined, asOf, state.since ?? '')
   // Hash the items, not the .ics: its DTSTAMP changes on every build.
   const h = await hash(JSON.stringify(items))
   if (!force && h === state.lastHash) return
@@ -97,7 +99,7 @@ export function enableFeed(): Promise<FeedState> {
   return serial(async () => {
     if (!baseUrl()) throw new Error('Calendar feed is not configured')
     if (!(await getFeedState())) {
-      await db.appMeta.put({ key: CALENDAR_FEED_KEY, value: { feedId: randomId(), writeKey: randomId() } })
+      await db.appMeta.put({ key: CALENDAR_FEED_KEY, value: { feedId: randomId(), writeKey: randomId(), since: localDateISO(new Date()) } })
     }
     await pushNow(true)
     return (await getFeedState())!

@@ -2,6 +2,7 @@ import { timedFetch, withTimeout } from '../services/timedFetch'
 import { db } from './db'
 import { liveQuery } from 'dexie'
 import { collectCalendarItems } from './calendarExport'
+import { localDateISO } from '../domain/format'
 import {
   buildUploadAlerts,
   DEFAULT_ALERT_PREFS,
@@ -35,6 +36,8 @@ export interface PushState {
   prefs?: AlertPrefs
   /** Hash of the last uploaded alert list, to skip identical uploads. */
   lastHash?: string
+  /** Day service alerts were switched on; missing on records older than this field. */
+  since?: string
 }
 
 /** appMeta key of the last upload's outcome. Kept apart from PUSH_KEY on purpose:
@@ -183,7 +186,7 @@ export async function enablePush(): Promise<PushState> {
     'Your phone took too long to sign up for notifications. Check your signal and try again.',
   )
 
-  const state = (await getPushState()) ?? { id: randomToken(), key: randomToken() }
+  const state = (await getPushState()) ?? { id: randomToken(), key: randomToken(), since: localDateISO(new Date()) }
   const res = await call('POST', '', state, sub.toJSON())
   if (!res.ok) {
     await sub.unsubscribe().catch(() => {})
@@ -253,7 +256,7 @@ async function pushAlertsNow(force: boolean): Promise<void> {
     const asOf = new Date()
     const backup = (await db.appMeta.get('lastBackupAt'))?.value
     const alerts = buildUploadAlerts({
-      items: await collectCalendarItems(undefined, asOf),
+      items: await collectCalendarItems(undefined, asOf, state.since ?? ''),
       vehicles: await db.vehicles.toArray(),
       // Mileage logged with a service counts as a reading too (as in the reminder engine).
       readings: [...(await db.odometerReadings.toArray()), ...(await db.events.toArray())],
@@ -287,7 +290,8 @@ export function pushAlerts(force = false): Promise<void> {
 export async function setAlertPref(kind: keyof AlertPrefs, on: boolean): Promise<void> {
   const state = await getPushState()
   if (!state) return
-  await db.appMeta.put({ key: PUSH_KEY, value: { ...state, prefs: { ...alertPrefs(state), [kind]: on } } })
+  const restart = on && (kind === 'due' || kind === 'safety') ? { since: localDateISO(new Date()) } : {}
+  await db.appMeta.put({ key: PUSH_KEY, value: { ...state, ...restart, prefs: { ...alertPrefs(state), [kind]: on } } })
   await pushAlerts(true)
 }
 

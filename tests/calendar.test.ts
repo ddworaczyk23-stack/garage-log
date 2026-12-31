@@ -4,9 +4,10 @@ import {
   localAlerts,
   MAX_LOCAL_ALERTS,
   calendarText,
-  milestoneCalendarItem,
-  reminderCalendarItems,
+  milestoneEntry,
   reminderDueDate,
+  reminderEntries,
+  visitCalendarItems,
 } from '../src/domain/calendar'
 import type { ComputedReminder } from '../src/domain/reminderEngine'
 import type { MilestoneView } from '../src/domain/milestones'
@@ -33,56 +34,108 @@ function rem(over: Partial<ComputedReminder> & { id?: string; label?: string } =
 
 describe('reminderDueDate', () => {
   it('takes the earlier of the date-based and projected due dates', () => {
-    expect(reminderDueDate(rem({ dueAtDate: '2027-01-01', projectedDueDate: '2026-12-01' }), '2026-10-13')).toBe('2026-12-01')
-    expect(reminderDueDate(rem({ dueAtDate: '2026-11-01', projectedDueDate: '2026-12-01' }), '2026-10-13')).toBe('2026-11-01')
+    expect(reminderDueDate(rem({ dueAtDate: '2027-01-01', projectedDueDate: '2026-12-01' }), asOf)).toBe('2026-12-01')
+    expect(reminderDueDate(rem({ dueAtDate: '2026-11-01', projectedDueDate: '2026-12-01' }), asOf)).toBe('2026-11-01')
   })
-  it('skips past-due, not-applicable and undated items', () => {
-    expect(reminderDueDate(rem({ dueAtDate: '2026-10-01' }), '2026-10-13')).toBeNull()
-    expect(reminderDueDate(rem({ status: 'not-applicable', dueAtDate: '2027-01-01' }), '2026-10-13')).toBeNull()
-    expect(reminderDueDate(rem(), '2026-10-13')).toBeNull()
+  it('skips not-applicable and undated items', () => {
+    expect(reminderDueDate(rem({ status: 'not-applicable', dueAtDate: '2027-01-01' }), asOf)).toBeNull()
+    expect(reminderDueDate(rem(), asOf)).toBeNull()
+  })
+  it('works out the day the miles ran out', () => {
+    expect(reminderDueDate(rem({ milesRemaining: -100 }), asOf, 36500)).toBe('2026-10-12')
+    expect(reminderDueDate(rem({ milesRemaining: 0 }), asOf, 36500)).toBe('2026-10-13')
   })
 })
 
-describe('reminderCalendarItems', () => {
-  const logged = { lastDone: { date: '2026-06-01', miles: 40000 } }
-  it('one event per day, skipping never-logged and out-of-horizon items', () => {
-    const items = reminderCalendarItems(
-      'F-150',
-      [
-        rem({ ...logged, projectedDueDate: '2026-12-01' }),
-        rem({ ...logged, id: 'veh-1:tire-rotation', label: 'Tire rotation', projectedDueDate: '2026-12-01' }),
-        rem({ id: 'veh-1:brake-inspection', label: 'Brakes', projectedDueDate: '2026-11-01' }), // never logged
-        rem({ ...logged, id: 'veh-1:coolant', label: 'Coolant', dueAtDate: '2028-01-01' }), // beyond 12 months
-      ],
-      asOf,
-      'https://example.test/app/',
-    )
+const logged = { lastDone: { date: '2026-06-01', miles: 40000 } }
+const events = (reminders: ComputedReminder[], over: { changedOn?: string; at?: Date; url?: string } = {}) =>
+  visitCalendarItems(
+    { id: 'veh-1', name: 'F-150', changedOn: over.changedOn },
+    reminderEntries(reminders, over.at ?? asOf),
+    over.at ?? asOf,
+    over.url,
+  )
+const rotation = (date: string) => rem({ ...logged, id: 'veh-1:tire-rotation', label: 'Tire rotation', projectedDueDate: date, dueAtMiles: 103530 })
+const inspection = (date: string) => rem({ ...logged, id: 'veh-1:multi-point-inspection', label: 'Multi-point inspection', projectedDueDate: date })
+const oil = (date: string) => rem({ ...logged, projectedDueDate: date })
+
+describe('visitCalendarItems', () => {
+  it('puts three services due within 4 days in one event on the first due date', () => {
+    const items = events([oil('2027-02-03'), rotation('2027-01-31'), inspection('2027-02-01')], { url: 'https://x/' })
     expect(items).toHaveLength(1)
     expect(items[0]).toMatchObject({
-      uid: 'veh-1:2026-12-01@garage-log',
-      date: '2026-12-01',
-      title: 'F-150: Engine oil & filter + 1 more (est.)',
-      url: 'https://example.test/app/#/vehicle/veh-1',
+      uid: 'veh-1:2027-01-31@garage-log',
+      date: '2027-01-31',
+      title: 'F-150: Tire rotation + 2 more (est.)',
+      url: 'https://x/#/vehicle/veh-1',
     })
-    expect(items[0].description).toContain('Tire rotation')
+    expect(items[0].description.split('\n')).toEqual([
+      'Tire rotation (by Jan 31, due at 103,530 mi)',
+      'Multi-point inspection (by Feb 1, due at 45,000 mi)',
+      'Engine oil & filter (by Feb 3, due at 45,000 mi)',
+      'Dates estimated from your average mileage.',
+    ])
+  })
+
+  it('measures 7 days from the first service, so events never chain', () => {
+    const items = events([rotation('2027-01-01'), inspection('2027-01-08'), oil('2027-01-09')])
+    expect(items.map((it) => [it.date, it.services?.length ?? 1])).toEqual([['2027-01-01', 2], ['2027-01-09', 1]])
+  })
+
+  it('skips never-logged, past and out-of-horizon items', () => {
+    expect(
+      events([
+        rem({ id: 'veh-1:brake-inspection', projectedDueDate: '2026-11-01' }), // never logged
+        rem({ ...logged, dueAtDate: '2026-10-01' }),
+        rem({ ...logged, id: 'veh-1:coolant', dueAtDate: '2028-01-01' }),
+      ]),
+    ).toEqual([])
   })
 
   it('a single item links straight to its service page', () => {
-    const [item] = reminderCalendarItems('F-150', [rem({ ...logged, dueAtDate: '2027-01-05' })], asOf, 'https://x/')
+    const [item] = events([rem({ ...logged, dueAtDate: '2027-01-05' })], { url: 'https://x/' })
     expect(item).toMatchObject({ title: 'F-150: Engine oil & filter', url: 'https://x/#/service/veh-1:oil-change' })
+    expect(item.description).toBe('Engine oil & filter (due at 45,000 mi)')
+  })
+
+  it('an ignored event stays on its day instead of coming back as a new one', () => {
+    const services = [rotation('2027-01-31'), inspection('2027-02-01'), oil('2027-02-03')]
+    const at = new Date('2027-02-01T12:00:00')
+    expect(events(services, { at, changedOn: '2026-12-01' })).toEqual(events(services))
+    // Gone once everything in it is past.
+    expect(events(services, { at: new Date('2027-02-04T12:00:00'), changedOn: '2026-12-01' })).toEqual([])
+  })
+
+  it('what is left gets a new event when something was logged since', () => {
+    const at = new Date('2027-02-01T12:00:00')
+    const items = events([rotation('2027-01-31'), inspection('2027-02-02'), oil('2027-02-03')], { at, changedOn: '2027-02-01' })
+    expect(items.map((it) => [it.date, it.services?.length])).toEqual([['2027-02-02', 2]])
+  })
+
+  it('takes in a checkup due around the same time', () => {
+    const items = visitCalendarItems(
+      { id: 'veh-1', name: 'F-150' },
+      [
+        ...reminderEntries([oil('2027-01-31')], asOf),
+        { uid: 'c', date: '2027-02-05', label: '60k checkup', detail: '15 items', estimated: true, hash: '#/milestone/veh-1/60000' },
+      ],
+      asOf,
+    )
+    expect(items).toHaveLength(1)
+    expect(items[0].description).toContain('60k checkup (by Feb 5, 15 items)')
   })
 })
 
-describe('milestoneCalendarItem', () => {
+describe('milestoneEntry', () => {
   const next: MilestoneView = { miles: 60000, name: '60k checkup', state: 'upcoming', milesAway: 6000, checkedCount: 0, totalCount: 15 }
   it('projects the next upcoming milestone', () => {
-    const it = milestoneCalendarItem('Rogue', 'veh-2', next, 12000, asOf)
+    const it = milestoneEntry('veh-2', next, 12000, asOf)
     expect(it?.uid).toBe('veh-2:milestone-60000@garage-log')
     expect(it?.date.startsWith('2027-04')).toBe(true) // ~half a year out
   })
   it('skips due or unprojectable milestones', () => {
-    expect(milestoneCalendarItem('R', 'v', { ...next, state: 'due' }, 12000, asOf)).toBeNull()
-    expect(milestoneCalendarItem('R', 'v', null, 12000, asOf)).toBeNull()
+    expect(milestoneEntry('v', { ...next, state: 'due' }, 12000, asOf)).toBeNull()
+    expect(milestoneEntry('v', null, 12000, asOf)).toBeNull()
   })
 })
 
