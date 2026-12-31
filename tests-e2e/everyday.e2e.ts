@@ -86,3 +86,24 @@ test('an empty Documents page takes a first file', async ({ page }) => {
   await page.locator('input[type=file]').setInputFiles(card)
   await expect(page.locator('.app-main')).toContainText('insurance')
 })
+
+test('Documents names the file that could not be saved, even after others were', async ({ page }) => {
+  await page.goto('/')
+  await addCar(page, CAMRY)
+  // The phone runs out of room after the first file.
+  await page.evaluate(() => {
+    const put = (name: 'add' | 'put') => {
+      const real = IDBObjectStore.prototype[name]
+      IDBObjectStore.prototype[name] = function (this: IDBObjectStore, value: { name?: string }, ...rest: [IDBValidKey?]) {
+        if (JSON.stringify(value).includes('second')) throw new DOMException('full', 'QuotaExceededError')
+        return real.call(this, value, ...rest)
+      }
+    }
+    put('add')
+    put('put')
+  })
+  await tab(page, 'Docs').click()
+  await page.locator('input[type=file]').setInputFiles(await photos(page, 'first.png', 'second.png'))
+  await expect(page.getByRole('alert')).toContainText('second.png')
+  await expect(page.locator('.app-main')).toContainText('first')
+})

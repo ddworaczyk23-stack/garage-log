@@ -107,4 +107,9 @@ test('a quote can be checked from the first screen, and Back retraces it', async
   await page.getByRole('link', { name: /oil/i }).click()
   await expect(page.getByRole('heading', { name: 'Check the quote.' })).toBeVisible()
   await expect(page).toHaveTitle('Check the quote · Coast')
+  // Back returns to the list, to pick another job, and once more to the start.
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'What is the quote for?' })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'What’s going on?' })).toBeVisible()
 })

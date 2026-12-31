@@ -154,7 +154,8 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
   const [showBrief, setShowBrief] = useState(false)
   // Came in with a shop's quote: first "what is it for?", then the verdict
   // opens on the quote checker.
-  const [quoting, setQuoting] = useState(false)
+  // The step is marked in the history, so Back from a brief lands on it again.
+  const [quoting, setQuoting] = useState(() => history.state?.quote === true && history.state.chk === 1)
   // Null until "Add to my list" succeeds, then the new concern's id (which
   // also unlocks the link to the standalone shareable brief page).
   const [addedId, setAddedId] = useState<string | null>(null)
@@ -280,7 +281,7 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
   function startQuote() {
     movePage('push', 0)
     setQuoting(true)
-    history.pushState({ ...history.state, chk: 1 }, '')
+    history.pushState({ ...history.state, chk: 1, quote: true }, '')
   }
 
   function answer(qid: string, value: string) {

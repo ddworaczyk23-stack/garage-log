@@ -45,6 +45,9 @@ export function Documents({ initialVehicleId }: Props) {
   const [fileType, setFileType] = useState<'' | DocFileType>('')
   const [query, setQuery] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
+  // Held here, not in AddFirstFile: that goes away once the first file is in,
+  // and a later file in the same batch can still fail.
+  const [uploadError, setUploadError] = useState('')
 
   useEffect(() => {
     if (initialVehicleId) setVehicleId(initialVehicleId)
@@ -77,6 +80,8 @@ export function Documents({ initialVehicleId }: Props) {
         title="Documents"
         meta={total > 0 ? `${results.length} of ${total} shown` : undefined}
       />
+
+      {uploadError && <p class="notice notice-error" role="alert">{uploadError}</p>}
 
       {total > 0 && (
         <div class="doc-filters card">
@@ -140,7 +145,7 @@ export function Documents({ initialVehicleId }: Props) {
               ? 'Receipts and photos you attach show up here. Insurance and registration fit here too.'
               : 'Try clearing the search or a filter above.'
           }
-          action={total === 0 && vehicles ? <AddFirstFile vehicles={vehicles} /> : undefined}
+          action={total === 0 && vehicles ? <AddFirstFile vehicles={vehicles} onError={setUploadError} /> : undefined}
         />
       ) : (
         <Reveal>
@@ -158,10 +163,9 @@ export function Documents({ initialVehicleId }: Props) {
 }
 
 /** The empty page's way in: a file straight into a car's glovebox. */
-function AddFirstFile({ vehicles }: { vehicles: Vehicle[] }) {
+function AddFirstFile({ vehicles, onError }: { vehicles: Vehicle[]; onError: (message: string) => void }) {
   const [vehicleId, setVehicleId] = useState(vehicles[0]?.id ?? '')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
   if (vehicles.length === 0) return <a class="btn" href="#/add-vehicle">Add a car first</a>
 
   async function onFiles(e: Event) {
@@ -170,7 +174,7 @@ function AddFirstFile({ vehicles }: { vehicles: Vehicle[] }) {
     input.value = ''
     if (!files.length) return
     setBusy(true)
-    setError('')
+    onError('')
     const failed: string[] = []
     for (const file of files) {
       try {
@@ -181,7 +185,7 @@ function AddFirstFile({ vehicles }: { vehicles: Vehicle[] }) {
       }
     }
     setBusy(false)
-    if (failed.length) setError(`Couldn't save: ${failed.join(', ')}. Please try again.`)
+    if (failed.length) onError(`Couldn't save: ${failed.join(', ')}. Please try again.`)
   }
 
   return (
@@ -195,7 +199,6 @@ function AddFirstFile({ vehicles }: { vehicles: Vehicle[] }) {
         <input class="sr-only" type="file" aria-label="Add a file" multiple accept="image/*,application/pdf" disabled={busy} onChange={onFiles} />
         <span class="btn file-picker-button">{busy ? 'Saving…' : 'Add a file'}</span>
       </label>
-      {error && <p class="notice notice-error" role="alert">{error}</p>}
     </div>
   )
 }
