@@ -1,15 +1,20 @@
 // ---------------------------------------------------------------------------
-// The repair prices Check may show. PURE data.
+// The only prices Coast may show: in Check, and in the shop brief of a repair
+// or a scheduled service. PURE data.
 //
 // The rule (David, 2026-12-30): no price without a source we can name.
 //  - Every figure is RepairPal's published US average range for that exact job,
 //    parts and labor, before tax and fees. Each page read "Estimates last
 //    updated September 3, 2026". Page: https://repairpal.com/estimator/<page>
-//  - Where Kelley Blue Book (average of dealer repair orders, March 2025) or
-//    CarMD (average check-engine repairs, 2024) covers the same job, the two
-//    had to land in the same neighborhood. These did not, so they are left out
-//    on purpose: battery, oxygen sensor, thermostat, catalytic converter, EVAP
-//    purge valve.
+//  - Where another national source covers the same job, the two have to land
+//    near each other: Kelley Blue Book (dealer repair orders, March 2025, and
+//    its undated guide pages), CarMD (2024), AAA (October 2026). A job is left
+//    out when RepairPal starts about 1.7 times or more above the other's top.
+//    Left out on purpose: battery, oxygen sensor, thermostat, catalytic
+//    converter, EVAP purge valve, oil change, coolant change, fuel filter,
+//    wiper blades.
+//  - No national figure found for exactly this job: tire replacement, brake
+//    fluid flush, CVT fluid, power steering fluid, transfer case fluid.
 //  - No dealer or DIY parts prices: no source gives those as national figures
 //    for these jobs.
 //
@@ -64,6 +69,11 @@ export const REPAIR_PRICES = {
   'blend-door-actuator': { label: 'Blend door actuator', low: 452, high: 592, page: 'hvac-blend-door-actuator-replacement-cost' },
   'transmission-fluid': { label: 'Transmission fluid change', low: 294, high: 356, page: 'transmission-fluid-change-cost' },
   'transmission-replacement': { label: 'Transmission replacement', low: 6238, high: 6764, page: 'transmission-replacement-cost' },
+  'tire-rotation': { label: 'Tire rotation', low: 49, high: 72, page: 'tire-rotation-cost' },
+  'engine-air-filter': { label: 'Engine air filter', low: 79, high: 99, page: 'air-filter-replacement-cost' },
+  'timing-belt': { label: 'Timing belt', low: 918, high: 1338, page: 'timing-belt-replacement-cost' },
+  'differential-fluid': { label: 'Differential fluid change', low: 144, high: 179, page: 'drive-axle-assembly-drain-refill-cost' },
+  'battery-test': { label: 'Battery test', low: 49, high: 72, page: 'battery-test-cost' },
 } as const satisfies Record<string, RepairPrice>
 
 export type RepairId = keyof typeof REPAIR_PRICES

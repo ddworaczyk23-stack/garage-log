@@ -18,7 +18,7 @@ export interface QuoteInput {
   fairLow: number | null
   fairHigh: number | null
   quotedTotal: number
-  /** What the range is called in the reasons. Default "the fair range". */
+  /** What the range is called in the reasons. Default "the average range". */
   rangeName?: string
   /** Did the shop do what the brief asks before quoting? null = not answered
    *  yet (does NOT count against the shop). */
@@ -71,7 +71,7 @@ function fairRangeText(low: number | null, high: number | null): string | null {
  * and rated on the checks alone.
  */
 export function checkQuote(input: QuoteInput): QuoteResult {
-  const { fairLow, fairHigh, quotedTotal, checksDone, rangeName = 'the fair range' } = input
+  const { fairLow, fairHigh, quotedTotal, checksDone, rangeName = 'the average range' } = input
   const hasAnchor = fairLow != null || fairHigh != null
   const hasQuote = Number.isFinite(quotedTotal) && quotedTotal > 0
   const skipped = checksDone === false

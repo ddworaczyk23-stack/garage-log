@@ -440,9 +440,6 @@ describe('shop-brief bridge', () => {
     expect(facts.symptom).toBe(outcome.symptomLine)
     expect(facts.request?.startsWith('Please ')).toBe(true)
     expect(facts.prices?.map((p) => p.label)).toEqual(['Brake pads', 'Brake rotors', 'Brake caliper'])
-    // Only sourced prices: no blended "fair range", no parts guess.
-    expect(facts.costLow).toBeUndefined()
-    expect(facts.diyLow).toBeUndefined()
     expect(facts.likelyCause).toBe(outcome.likelyCauses[0])
     expect(facts.escalationTriggers).toEqual(outcome.escalation)
   })

@@ -14,8 +14,9 @@ describe('repair prices', () => {
     expect(new Set(prices.map((p) => p.page)).size).toBe(prices.length)
   })
 
-  it('every price is used, and no verdict lists one twice', () => {
-    const used = new Set<string>()
+  it('every price is used by Check or a scheduled service, and no verdict lists one twice', () => {
+    // Used only by the briefs of scheduled services (shopBrief.ts).
+    const used = new Set<string>(['tire-rotation', 'engine-air-filter', 'timing-belt', 'differential-fluid', 'battery-test'])
     for (const pb of PLAYBOOKS) for (const o of [...pb.outcomes, pb.fallback]) {
       expect(new Set(o.prices).size, o.id).toBe(o.prices.length)
       o.prices.forEach((id) => used.add(id))

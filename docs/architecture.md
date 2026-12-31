@@ -126,7 +126,7 @@
     the phone's Calendar delivers the alerts (one alert, 9am on the due day). One
     event per car per day; never-logged items excluded; 12-month horizon.
     Verified on iPhone 2026-10-13 (open the .ics, tap "Add All").
-  - `repairPrices.ts` — the only prices Check may show, each with its source
+  - `repairPrices.ts` — the only prices Check and shop briefs may show, each with its source
     page and date. An outcome in `playbooks.ts` lists ids from it, or `[]` for
     no price. Never type a price into a playbook.
   - `documents.ts`, `cost.ts`, `backup.ts`, `format.ts`, `vehicle.ts`,

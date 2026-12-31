@@ -4345,12 +4345,6 @@ a.list-row:hover {
 .chk-brief-fair {
   background: color-mix(in srgb, var(--sig-blue) 9%, var(--bg-card));
 }
-.chk-brief-amt {
-  font-family: var(--font-mono) !important;
-  font-weight: 700;
-  font-size: 1.0625rem;
-  color: var(--sig-blue-deep);
-}
 .chk-brief-foot {
   font-size: 0.875rem !important;
   color: var(--text-muted);
