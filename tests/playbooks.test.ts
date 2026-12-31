@@ -5,7 +5,6 @@ import {
   resolveStep,
   applicableQuestions,
   outcomeToBriefFacts,
-  fairRangeText,
   contextualizeOutcome,
   splitLead,
   type Answers,
@@ -53,12 +52,11 @@ describe('playbook data integrity', () => {
     }
   })
 
-  it('every outcome has a shop-brief symptom + request + a positive cost range', () => {
+  it('every outcome has a shop-brief symptom + request', () => {
     for (const pb of PLAYBOOKS) {
       for (const o of [...pb.outcomes, pb.fallback]) {
         expect(o.symptomLine.length, `${pb.id}/${o.id}`).toBeGreaterThan(0)
         expect(o.askShopTo.length).toBeGreaterThan(0)
-        expect(o.cost.shopHigh).toBeGreaterThanOrEqual(o.cost.shopLow)
       }
     }
   })
@@ -431,13 +429,9 @@ describe('resolver — fallback', () => {
   })
 })
 
-describe('cost + shop-brief bridge', () => {
+describe('shop-brief bridge', () => {
   const pb = getPlaybook('brake-noise')!
   const outcome = pb.outcomes.find((o) => o.id === 'grind')!
-
-  it('anchors the fair range to the independent-shop cost', () => {
-    expect(fairRangeText(outcome.cost)).toBe('$300–$700')
-  })
 
   it('adapts a triage outcome into the shop-brief module’s BriefFacts', () => {
     const facts = outcomeToBriefFacts(outcome)
@@ -445,8 +439,10 @@ describe('cost + shop-brief bridge', () => {
     expect(facts.band).toBe(outcome.band)
     expect(facts.symptom).toBe(outcome.symptomLine)
     expect(facts.request?.startsWith('Please ')).toBe(true)
-    expect(facts.costLow).toBe(outcome.cost.shopLow)
-    expect(facts.costHigh).toBe(outcome.cost.shopHigh)
+    expect(facts.prices?.map((p) => p.label)).toEqual(['Brake pads', 'Brake rotors', 'Brake caliper'])
+    // Only sourced prices: no blended "fair range", no parts guess.
+    expect(facts.costLow).toBeUndefined()
+    expect(facts.diyLow).toBeUndefined()
     expect(facts.likelyCause).toBe(outcome.likelyCauses[0])
     expect(facts.escalationTriggers).toEqual(outcome.escalation)
   })

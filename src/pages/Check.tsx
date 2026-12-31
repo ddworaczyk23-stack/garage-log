@@ -9,7 +9,6 @@ import {
   getPlaybook,
   resolveStep,
   outcomeToBriefFacts,
-  fairRangeText,
   contextualizeOutcome,
   splitLead,
   type Answers,
@@ -20,6 +19,7 @@ import {
 } from '../domain/playbooks'
 import { composeBrief } from '../domain/shopBrief'
 import { formatMoneyRange } from '../domain/format'
+import { PRICE_NOTE, pricesFor } from '../domain/repairPrices'
 import { CONCERN_PIN, knownReminders, type SignalBand } from '../domain/verdict'
 import { vehicleLabel } from '../domain/vehicle'
 import { SkeletonPage, EmptyState, PageHeader } from '../components/ui'
@@ -362,18 +362,15 @@ function CheckVehicle({ vehicleId, only = false }: { vehicleId: string; only?: b
         </>
       )}
 
-      {(outcome.cost.shopLow > 0 || outcome.cost.shopHigh > 0) && (
+      {outcome.prices.length > 0 && (
         <>
-          <h3 class="chk-sect">What it’ll likely cost</h3>
+          <h3 class="chk-sect">What repairs like this cost</h3>
           <div class="card chk-cost">
-            <CostRow what="At an independent shop" amt={fairRangeText(outcome.cost)} strong />
-            {outcome.cost.dealerLow != null && (
-              <CostRow what="At a dealer" amt={formatMoneyRange(outcome.cost.dealerLow, outcome.cost.dealerHigh!)} />
-            )}
-            {outcome.cost.diyLow != null && (
-              <CostRow what="Parts, if you do it yourself" amt={formatMoneyRange(outcome.cost.diyLow, outcome.cost.diyHigh!)} />
-            )}
+            {pricesFor(outcome.prices).map((p) => (
+              <CostRow key={p.page} what={p.label} amt={formatMoneyRange(p.low, p.high)} />
+            ))}
           </div>
+          <p class="chk-cost-note">{PRICE_NOTE}</p>
         </>
       )}
 
@@ -543,11 +540,11 @@ function ShopBriefCard({
   return <ShopBriefView brief={brief} headingRef={headingRef} />
 }
 
-function CostRow({ what, amt, strong }: { what: string; amt: string; strong?: boolean }) {
+function CostRow({ what, amt }: { what: string; amt: string }) {
   return (
     <div class="chk-cost-row">
       <span class="chk-cost-what">{what}</span>
-      <span class={`chk-cost-amt${strong ? ' is-strong' : ''}`}>{amt}</span>
+      <span class="chk-cost-amt">{amt}</span>
     </div>
   )
 }

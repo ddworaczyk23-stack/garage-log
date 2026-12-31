@@ -1,16 +1,16 @@
 import type { SignalBand } from './verdict'
 import { CATEGORY_LABELS, type MaintenanceCategory } from '../types'
 import type { BriefFacts } from './shopBrief'
-import { formatMoneyRange } from './format'
+import { pricesFor, type RepairId } from './repairPrices'
 
 // ---------------------------------------------------------------------------
 // Coast triage playbooks (Stage 2 of the Coast migration — see COAST-PLAN.md).
 //
 // A playbook is a small decision tree: the driver picks answers to 1-3 plain-
-// language questions and gets a verdict (band + likely cause + cost + what to
+// language questions and gets a verdict (band + likely cause + prices + what to
 // tell the shop). PURE and data-driven — no DOM, no Dexie, no I/O. The four
 // playbooks below are transcribed from mechanic/consumer research compiled in
-// design/playbooks-research/*.md.
+// design/playbooks-research/*.md. Prices do NOT come from there: repairPrices.ts.
 //
 // Design notes:
 //  - Bands reuse Stage 1's four-signal vocabulary (SignalBand): fix-now /
@@ -57,17 +57,6 @@ export interface PlaybookQuestion {
   when?: (a: Answers) => boolean
 }
 
-/** Cost bands for a repair (2025-2026 US, per the research). Any bound may be
- *  absent when a path isn't realistically DIY-able. */
-export interface CostRange {
-  diyLow?: number
-  diyHigh?: number
-  shopLow: number
-  shopHigh: number
-  dealerLow?: number
-  dealerHigh?: number
-}
-
 /** Can the driver keep driving? The safety call, in plain terms (Stage 5A). */
 export type DriveVerdict = 'drive-ok' | 'short-trip-only' | 'tow'
 
@@ -89,7 +78,9 @@ export interface PlaybookOutcome {
   contextNote?: string
   /** Ranked likely causes, most-likely first, in plain "most often" phrasing. */
   likelyCauses: string[]
-  cost: CostRange
+  /** The repairs this could turn out to be that have a price we can source,
+   *  most likely first. Empty = show no price. Never a guess: repairPrices.ts. */
+  prices: RepairId[]
   /** "It becomes fix-now if…" triggers a non-mechanic can watch for. */
   escalation: string[]
   // --- action layer (Stage 5A) — all optional; uncurated outcomes simply
@@ -181,7 +172,7 @@ const brakeNoise: Playbook = {
       explanation:
         'A car that pulls to one side or takes longer to stop means one brake isn’t doing its share, often a stuck caliper or a hydraulic problem. That’s a safety issue, not a wait-and-see.',
       likelyCauses: ['Most often a sticking caliper or slide pins', 'Sometimes a restricted brake hose', 'Sometimes uneven or contaminated pads'],
-      cost: { diyLow: 60, diyHigh: 400, shopLow: 200, shopHigh: 600, dealerLow: 350, dealerHigh: 900 },
+      prices: ['brake-caliper', 'brake-hose'],
       escalation: ['The pedal feels soft or sinks to the floor', 'You smell burning or one wheel is very hot after a short drive'],
       symptomLine: 'Vehicle pulls / takes longer to stop under braking, with a noise from the front.',
       askShopTo: 'compare left/right brake temperatures, inspect caliper slide pins and piston operation, and check the hoses for restriction before quoting parts.',
@@ -209,7 +200,7 @@ const brakeNoise: Playbook = {
       explanation:
         'A grinding or scraping metal-on-metal sound almost always means the pad material is gone and the backing is cutting into the rotor. Every drive makes the repair bigger, and stopping power is dropping.',
       likelyCauses: ['Most often pads worn completely through', 'Then rotor damage from metal-on-metal contact', 'Sometimes a seized caliper'],
-      cost: { diyLow: 100, diyHigh: 300, shopLow: 300, shopHigh: 700, dealerLow: 500, dealerHigh: 1000 },
+      prices: ['brake-pads', 'brake-rotors', 'brake-caliper'],
       escalation: ['Grinding gets louder or the pedal changes: stop driving and arrange a tow'],
       symptomLine: 'Metallic grinding during braking, likely pads worn through to the backing plate.',
       askShopTo: 'measure pad thickness, inspect the rotors for scoring / minimum thickness, and check for a seized caliper before quoting pads only.',
@@ -236,7 +227,7 @@ const brakeNoise: Playbook = {
       explanation:
         'A pulsing pedal or a shake through the wheel as you stop usually means the rotors are no longer perfectly flat, so the pads grip unevenly. It’s not an emergency if braking is still predictable, but it won’t fix itself.',
       likelyCauses: ['Most often rotor thickness variation or warping', 'Sometimes uneven pad deposits', 'Occasionally a hub or front-end issue amplifying it'],
-      cost: { diyLow: 80, diyHigh: 250, shopLow: 300, shopHigh: 650, dealerLow: 450, dealerHigh: 900 },
+      prices: ['brake-rotors'],
       escalation: ['The pulsing gets strong, the car wanders, or stops take longer'],
       symptomLine: 'Brake pedal pulsation and/or steering shake under braking.',
       askShopTo: 'measure rotor runout and thickness variation, check the hub face, and confirm whether the rotors can be machined or need replacing.',
@@ -250,7 +241,7 @@ const brakeNoise: Playbook = {
       explanation:
         'A squeal on most stops is usually the wear indicator doing its job: a little metal tab designed to sing when the pads are getting thin. It’s an early warning, not a failure, so book it in the next couple of weeks before it turns into grinding.',
       likelyCauses: ['Most often pads nearing their wear indicator', 'Sometimes glazed pads or light rotor rust', 'Occasionally missing anti-rattle hardware'],
-      cost: { diyLow: 40, diyHigh: 180, shopLow: 150, shopHigh: 320, dealerLow: 250, dealerHigh: 450 },
+      prices: ['brake-pads'],
       escalation: ['The squeal turns to a grind, the car pulls, or stops take longer'],
       symptomLine: 'Brake squeal on most stops, no pull or pulsation. Likely pads near the wear indicator.',
       askShopTo: 'inspect pad thickness, rotor condition, and pad hardware, and report whether this is normal wear or something uneven.',
@@ -273,7 +264,7 @@ const brakeNoise: Playbook = {
       explanation:
         'A squeal only on the first stop or two (especially after rain or sitting overnight) is usually a thin film of rust or dust burning off the rotors. If it clears up quickly and everything else feels normal, you can keep an eye on it rather than rushing in.',
       likelyCauses: ['Most often light surface rust or dust that clears as the brakes warm', 'Sometimes early pad glazing'],
-      cost: { shopLow: 150, shopHigh: 320 },
+      prices: [],
       escalation: ['The squeal starts happening on most stops, or you hear grinding'],
       symptomLine: 'Brief brake squeal on the first stops only, clears once warmed up.',
       askShopTo: 'give the pads and rotors a look at the next service and report pad thickness so you know how much life is left.',
@@ -287,7 +278,7 @@ const brakeNoise: Playbook = {
       explanation:
         'A single clunk or click when you press the brake (with braking otherwise normal) is usually a bit of loose hardware or a caliper moving where it shouldn’t. It’s worth getting looked at soon, but it isn’t the pads wearing out.',
       likelyCauses: ['Most often loose or missing pad hardware / anti-rattle clips', 'Sometimes caliper or bracket movement', 'Occasionally worn suspension showing up under braking'],
-      cost: { diyLow: 20, diyHigh: 350, shopLow: 120, shopHigh: 400, dealerLow: 200, dealerHigh: 700 },
+      prices: [],
       escalation: ['The car also pulls, the pedal feels odd, or there’s vibration'],
       symptomLine: 'A single clunk/click tied to brake application, braking otherwise normal.',
       askShopTo: 'check the pad hardware, caliper bracket torque, and slide pins, and confirm the noise isn’t actually suspension under braking.',
@@ -302,7 +293,7 @@ const brakeNoise: Playbook = {
     explanation:
       'Brakes are the one system where it’s worth being cautious. Book an inspection soon so a shop can tell you exactly what’s making the noise.',
     likelyCauses: ['A brake inspection will pin down the cause'],
-    cost: { shopLow: 60, shopHigh: 320 },
+    prices: [],
     escalation: ['The car pulls, the pedal feels soft, or you hear grinding'],
     symptomLine: 'A brake noise that needs diagnosis.',
     askShopTo: 'inspect the pads, rotors, and calipers front and rear and report what’s making the noise before quoting.',
@@ -350,7 +341,7 @@ const otherNoise: Playbook = {
       explanation:
         'A hum or growl that rises with speed and changes as you turn is the classic sign of a worn wheel bearing. They usually give plenty of warning, so book it soon, but don’t ignore it, because a failed bearing can seize.',
       likelyCauses: ['Most often a failing wheel bearing / hub', 'Sometimes uneven tire wear mimicking a hum', 'Occasionally a CV joint'],
-      cost: { diyLow: 60, diyHigh: 250, shopLow: 150, shopHigh: 450, dealerLow: 250, dealerHigh: 800 },
+      prices: ['wheel-bearing'],
       escalation: ['Steering feels loose, the noise grows fast over one drive, or a wheel hub is hot to the touch', 'An ABS or stability light comes on'],
       symptomLine: 'Speed-proportional hum that changes when turning. Suspect a wheel bearing / hub.',
       askShopTo: 'check wheel-bearing play, hub temperature after a short drive, and the ABS wheel-speed readings, and confirm which corner.',
@@ -363,7 +354,7 @@ const otherNoise: Playbook = {
       explanation:
         'A rhythmic clicking or popping that shows up on tight turns is almost always an outer CV joint on the axle wearing out, often after its protective boot tore and lost grease. It’s fine to drive short distances, but book it before it becomes constant.',
       likelyCauses: ['Most often a failing outer CV joint', 'Sometimes a torn CV boot caught early', 'Occasionally suspension or steering play'],
-      cost: { diyLow: 80, diyHigh: 300, shopLow: 250, shopHigh: 700, dealerLow: 500, dealerHigh: 1400 },
+      prices: ['cv-axle'],
       escalation: ['The clicking becomes constant knocking, you feel vibration under acceleration, or you see grease flung inside the wheel'],
       symptomLine: 'Rhythmic clicking on turns. Suspect an outer CV joint / axle.',
       askShopTo: 'inspect the CV boot and joint play and confirm whether it needs an axle or just a boot-and-grease service.',
@@ -376,7 +367,7 @@ const otherNoise: Playbook = {
       explanation:
         'A squeal or chirp when you accelerate (especially from the engine bay and worst on a cold start) is usually the serpentine belt slipping or a pulley bearing going. It’s cheap to sort early; the risk is losing the belt (and with it charging and power steering).',
       likelyCauses: ['Most often a worn or slipping serpentine belt', 'Sometimes an idler or tensioner pulley bearing', 'Occasionally an accessory pulley'],
-      cost: { diyLow: 20, diyHigh: 150, shopLow: 80, shopHigh: 300, dealerLow: 150, dealerHigh: 500 },
+      prices: ['drive-belt'],
       escalation: ['The battery light comes on, power steering gets heavy, or you see the belt fraying'],
       symptomLine: 'High-pitched squeal on start-up / acceleration from the engine bay.',
       askShopTo: 'inspect the serpentine belt, tensioner, and pulleys, and confirm whether it needs a belt or a pulley.',
@@ -390,7 +381,7 @@ const otherNoise: Playbook = {
       explanation:
         'A clunk or knock when you accelerate or shift into gear usually means play somewhere in the driveline: a U-joint, a worn engine/transmission mount, or a bushing. Have it looked at soon so a small part doesn’t stress bigger ones.',
       likelyCauses: ['Most often a worn U-joint or driveshaft center bearing', 'Sometimes failing engine or transmission mounts', 'Occasionally a loose differential mount'],
-      cost: { diyLow: 30, diyHigh: 200, shopLow: 150, shopHigh: 700, dealerLow: 300, dealerHigh: 1200 },
+      prices: ['u-joint', 'engine-mount'],
       escalation: ['The clunk becomes continuous, or you get a big shudder or binding'],
       symptomLine: 'A clunk/knock on acceleration or when shifting into gear.',
       askShopTo: 'inspect the U-joints, driveshaft center bearing, and engine/transmission mounts and report which shows play.',
@@ -403,7 +394,7 @@ const otherNoise: Playbook = {
       explanation:
         'A whine that tracks road speed (not engine RPM) can come from a worn differential, transmission, or wheel bearing. It needs a proper road-test to localize, so book a diagnosis before it turns into gear damage.',
       likelyCauses: ['Most often worn differential or transmission bearings', 'Sometimes a wheel bearing if it’s at one corner', 'Occasionally tire noise'],
-      cost: { diyLow: 40, diyHigh: 800, shopLow: 300, shopHigh: 1800, dealerLow: 800, dealerHigh: 2500 },
+      prices: [],
       escalation: ['The noise sharpens quickly, you feel grinding, or there’s a burning smell'],
       symptomLine: 'A constant speed-proportional whine, not linked to engine RPM.',
       askShopTo: 'road-test to reproduce it, check the differential/transmission fluid, and inspect the pinion and output bearings.',
@@ -416,7 +407,7 @@ const otherNoise: Playbook = {
       explanation:
         'A constant rumble or hum that varies with the road surface is most often uneven tire wear (cupping) or a balance issue. It’s usually not dangerous, but worn tires can handle badly, so have them looked at soon.',
       likelyCauses: ['Most often cupped or unevenly worn tires', 'Sometimes a wheel out of balance or a bent rim', 'Occasionally a wheel bearing'],
-      cost: { diyLow: 50, diyHigh: 200, shopLow: 80, shopHigh: 250, dealerLow: 100, dealerHigh: 400 },
+      prices: [],
       escalation: ['Vibration grows quickly, or you can see cords, a bulge, or tread separating'],
       symptomLine: 'A speed-dependent rumble/hum that changes with road surface.',
       askShopTo: 'inspect the tread for cupping, check wheel balance and rim straightness, and confirm tire pressures.',
@@ -431,7 +422,7 @@ const otherNoise: Playbook = {
     explanation:
       'Noises are hard to pin down without hearing them. Book a diagnosis soon. Describing exactly when it happens (which you’ve just done) saves the shop time.',
     likelyCauses: ['A road-test will localize the source'],
-    cost: { shopLow: 80, shopHigh: 200 },
+    prices: [],
     escalation: ['Steering feels loose, there’s a burning smell, or the noise grows fast'],
     symptomLine: 'A new noise that needs diagnosis.',
     askShopTo: 'road-test to reproduce the noise and report the source before quoting any repair.',
@@ -503,7 +494,7 @@ const warningLight: Playbook = {
       explanation:
         'A flashing check-engine light means the engine is actively misfiring, dumping raw fuel into the exhaust. Keep driving and you can destroy the catalytic converter, an expensive part. Ease off, and get it seen right away.',
       likelyCauses: ['Most often an ignition misfire: a coil or spark plug', 'Sometimes a fuel-delivery problem', 'Occasionally a mechanical or sensor fault'],
-      cost: { diyLow: 10, diyHigh: 180, shopLow: 150, shopHigh: 1200, dealerLow: 250, dealerHigh: 1800 },
+      prices: ['ignition-coil', 'spark-plugs'],
       escalation: ['Strong shaking, loss of power, or a rotten-egg smell: pull over and arrange a tow'],
       symptomLine: 'Flashing MIL while driving. Active misfire suspected.',
       askShopTo: 'read the OBD-II codes, report any misfire codes (P0300-series), and check coils, plugs, and fuel trims before replacing parts.',
@@ -531,7 +522,7 @@ const warningLight: Playbook = {
       explanation:
         'A steady check-engine light with the car running rough or down on power means whatever tripped the light is affecting how the engine runs. Get it scanned promptly before it strands you or does more damage.',
       likelyCauses: ['Often a misfire or sensor fault affecting running', 'Sometimes a fuel or air-metering problem'],
-      cost: { diyLow: 20, diyHigh: 300, shopLow: 150, shopHigh: 1200, dealerLow: 250, dealerHigh: 1500 },
+      prices: ['code-diagnosis', 'ignition-coil', 'spark-plugs'],
       escalation: ['It starts flashing, or power drops further'],
       symptomLine: 'Solid check-engine light with rough running / power loss.',
       askShopTo: 'pull stored and pending codes with freeze-frame data and diagnose the driveability issue before quoting parts.',
@@ -555,7 +546,7 @@ const warningLight: Playbook = {
       explanation:
         'A steady check-engine light with the car running fine is rarely an emergency. The cause ranges from a loose gas cap to an emissions sensor. The key next step is cheap: get the code read (many parts stores do it free) so you know what you’re dealing with.',
       likelyCauses: ['Most often a loose gas cap or small EVAP leak', 'Sometimes an oxygen or air-flow sensor', 'Occasionally an early misfire'],
-      cost: { diyLow: 10, diyHigh: 250, shopLow: 100, shopHigh: 600, dealerLow: 200, dealerHigh: 1200 },
+      prices: ['code-diagnosis'],
       escalation: ['The light starts flashing, or the car begins running rough'],
       symptomLine: 'Solid check-engine light, no driveability symptoms.',
       askShopTo: 'pull the stored and pending codes with freeze-frame data and confirm whether it’s the gas cap / EVAP, a sensor, or a misfire before recommending parts.',
@@ -568,7 +559,7 @@ const warningLight: Playbook = {
       explanation:
         'The oil-pressure light is the one warning you never drive on. Low oil pressure can wreck an engine in minutes. Pull over safely, check the oil level, and top it up. If the light stays on, don’t drive, arrange a tow.',
       likelyCauses: ['Most often critically low oil level', 'Sometimes a failed sensor', 'Occasionally an oil-pump or internal problem'],
-      cost: { diyLow: 10, diyHigh: 120, shopLow: 150, shopHigh: 800, dealerLow: 250, dealerHigh: 3500 },
+      prices: ['oil-pressure-sensor'],
       escalation: ['Any knocking, a metal smell, or the light stays on after topping up: stop and tow'],
       symptomLine: 'Oil-pressure warning light illuminated.',
       selfCheck: [
@@ -586,7 +577,7 @@ const warningLight: Playbook = {
         'The oil you added, if you topped it up.',
       ],
       shopChoice:
-        'Any independent shop can test oil pressure with a mechanical gauge. Insist on that test before anyone quotes an oil pump or internal engine work. It’s the difference between a $150 sensor and a $3,000 teardown. If it IS the pump or something internal, check your powertrain warranty before paying out of pocket. That repair is often covered while a sensor alone usually isn’t.',
+        'Any independent shop can test oil pressure with a mechanical gauge. Insist on that test before anyone quotes an oil pump or internal engine work. It’s the difference between a sensor for about $200 to $260 and opening up the engine. If it IS the pump or something internal, check your powertrain warranty before paying out of pocket. That repair is often covered while a sensor alone usually isn’t.',
       askShopTo: 'measure oil pressure with a mechanical gauge, check for leaks, and report the pump/engine condition before authorizing major work.',
       category: 'oil-change',
       match: (a) => a.light === 'oil',
@@ -598,13 +589,13 @@ const warningLight: Playbook = {
       explanation:
         'A temperature light or a gauge climbing into the red means the engine is overheating. Keep driving and you risk warping the cylinder head or blowing the head gasket within minutes. This is the one light where "drive carefully to the shop" is the wrong move.',
       likelyCauses: ['Most often a coolant leak: a hose, the radiator, or the water pump', 'Sometimes a failed cooling fan or stuck thermostat', 'Less often an already-damaged head gasket'],
-      cost: { diyLow: 20, diyHigh: 250, shopLow: 150, shopHigh: 900, dealerLow: 250, dealerHigh: 3500 },
+      prices: ['radiator-hose', 'radiator', 'water-pump', 'head-gasket'],
       escalation: ['You smell coolant, see steam, or the gauge won’t come back down after cooling: arrange a tow'],
       symptomLine: 'Temperature warning light or gauge in the red. Overheating.',
       askShopTo: 'pressure-test the cooling system, determine external vs. internal coolant loss, and run a combustion-gas / head-gasket check if internal loss is suspected before quoting a head-gasket repair.',
       category: 'coolant',
       selfCheck: [
-        'Pull off safely and shut the engine off once stopped. Running it longer is what turns a $200 hose into a $3,000 repair.',
+        'Pull off safely and shut the engine off once stopped. Running it longer is what turns a $500 hose into a $3,000 head gasket.',
         'Turn the heater on full blast on the way to pulling over. It pulls heat off the engine and buys you a little time.',
         'Once the engine is properly COLD (hours, not minutes), check the coolant reservoir against the min/max lines. Never open the cap on a warm engine; it’s pressurized and will scald.',
       ],
@@ -627,7 +618,7 @@ const warningLight: Playbook = {
       explanation:
         'With the parking brake confirmed off, a red brake warning light points at the core hydraulic brake system: low fluid from a leak, or pads worn down to their built-in sensor. Brake fluid doesn’t evaporate on its own, so this isn’t something to top up and forget.',
       likelyCauses: ['Most often low brake fluid from a leak or worn-out pads', 'Sometimes a hydraulic fault: the master cylinder or a proportioning valve'],
-      cost: { diyLow: 10, diyHigh: 200, shopLow: 150, shopHigh: 900, dealerLow: 300, dealerHigh: 2000 },
+      prices: ['brake-pads', 'master-cylinder'],
       escalation: ['The pedal feels soft or sinks toward the floor, or stopping takes noticeably longer'],
       symptomLine: 'Red brake warning light on, parking brake confirmed released.',
       askShopTo: 'check the brake fluid level and look for a leak, inspect the pad wear sensors, and test the hydraulic system before quoting a repair.',
@@ -655,7 +646,7 @@ const warningLight: Playbook = {
       explanation:
         'The red brake light’s single most common trigger is a parking brake that isn’t all the way off. Fully release it (push it down firmly, or make sure an electronic parking brake shows "off") and see if the light clears.',
       likelyCauses: ['Most often the parking brake not fully disengaged'],
-      cost: { shopLow: 0, shopHigh: 0 },
+      prices: [],
       escalation: ['The light stays on after you’re sure it’s fully released: treat it as the hydraulic-system outcome instead'],
       symptomLine: 'Red brake warning light, parking brake possibly still engaged.',
       askShopTo: 'no action needed if the light clears once the parking brake is confirmed off.',
@@ -668,7 +659,7 @@ const warningLight: Playbook = {
       explanation:
         'A battery light with lights dimming or accessories cutting out means the car is running on battery alone. The alternator isn’t keeping up. You may have only a short distance before it stalls, so head somewhere safe now.',
       likelyCauses: ['Most often a failing alternator', 'Sometimes a broken drive belt or wiring fault', 'Occasionally a dead battery'],
-      cost: { diyLow: 60, diyHigh: 400, shopLow: 200, shopHigh: 600, dealerLow: 300, dealerHigh: 1000 },
+      prices: ['alternator', 'drive-belt'],
       escalation: ['The engine sputters or electrical systems start shutting down: pull over'],
       symptomLine: 'Battery/charging light with dimming lights. Charging failure suspected.',
       askShopTo: 'load-test the battery and charging system (voltage at idle and under load) and inspect the belt before replacing parts.',
@@ -694,7 +685,7 @@ const warningLight: Playbook = {
       explanation:
         'A battery light on its own (with everything still working) points to the charging system, but it isn’t an immediate emergency. Get the battery and alternator tested soon (it’s a quick, cheap check) before it leaves you with a no-start.',
       likelyCauses: ['Most often an alternator starting to fail', 'Sometimes an aging battery', 'Occasionally a loose belt or connection'],
-      cost: { diyLow: 60, diyHigh: 400, shopLow: 80, shopHigh: 600, dealerLow: 300, dealerHigh: 1000 },
+      prices: ['alternator', 'drive-belt'],
       escalation: ['Lights dim, accessories cut out, or the car struggles to start'],
       symptomLine: 'Battery/charging light on, no other symptoms yet.',
       askShopTo: 'test the battery and charging system and report the voltages before replacing the alternator or battery.',
@@ -708,7 +699,7 @@ const warningLight: Playbook = {
       explanation:
         'An ABS or traction light together with a change in how the brakes feel means more than one thing is off in the braking system. Get it checked right away rather than relying on it in an emergency stop.',
       likelyCauses: ['Often a wheel-speed sensor plus a hydraulic issue', 'Sometimes low brake fluid', 'Occasionally an ABS module fault'],
-      cost: { diyLow: 25, diyHigh: 150, shopLow: 80, shopHigh: 1400, dealerLow: 500, dealerHigh: 2000 },
+      prices: ['wheel-speed-sensor'],
       escalation: ['The brake warning light is also on or the pedal feels soft: treat as urgent'],
       symptomLine: 'ABS/traction light with a change in braking feel.',
       askShopTo: 'pull the ABS codes, inspect the wheel-speed sensors, and check brake-fluid level before quoting a module.',
@@ -735,7 +726,7 @@ const warningLight: Playbook = {
       explanation:
         'With normal braking, an ABS or traction-control light usually means a wheel-speed sensor or its wiring. Your regular brakes still work, but the anti-lock and stability assist may be off. Book a scan soon, sooner if the weather turns bad.',
       likelyCauses: ['Most often a wheel-speed sensor or dirty tone ring', 'Sometimes corroded sensor wiring', 'Occasionally an ABS module fault'],
-      cost: { diyLow: 25, diyHigh: 150, shopLow: 80, shopHigh: 400, dealerLow: 500, dealerHigh: 2000 },
+      prices: ['wheel-speed-sensor'],
       escalation: ['The brake warning light joins it, or braking feel changes'],
       symptomLine: 'ABS/traction light on, normal braking otherwise.',
       askShopTo: 'pull the ABS/traction codes and inspect the wheel-speed sensors and tone rings before recommending a module.',
@@ -749,7 +740,7 @@ const warningLight: Playbook = {
       explanation:
         'The tire-pressure light means at least one tire is low, often just from a cold snap, sometimes a slow leak. Check and set all four to the door-sticker pressure. If one keeps going down or the tire looks flat, get it seen; if a tire is visibly flat or the car pulls, treat it as urgent.',
       likelyCauses: ['Most often low pressure from a temperature drop or slow leak', 'Sometimes a dead TPMS sensor battery', 'Occasionally a puncture or valve-stem leak'],
-      cost: { diyLow: 0, diyHigh: 150, shopLow: 20, shopHigh: 250, dealerLow: 100, dealerHigh: 300 },
+      prices: ['tire-pressure-sensor'],
       escalation: ['A tire is visibly flat, the car pulls or vibrates, or pressure drops fast: don’t drive far'],
       symptomLine: 'Tire-pressure warning light on.',
       askShopTo: 'report the actual pressure at each wheel, check for a slow leak or puncture, and relearn the sensors if one is replaced.',
@@ -763,7 +754,7 @@ const warningLight: Playbook = {
     title: 'Get the light diagnosed',
     explanation: 'Book a scan soon so a shop can read exactly what the light is reporting.',
     likelyCauses: ['A code scan will identify the fault'],
-    cost: { shopLow: 40, shopHigh: 150 },
+    prices: [],
     escalation: ['Any loss of power, smoke, or change in braking/steering'],
     symptomLine: 'A dashboard warning light that needs diagnosis.',
     askShopTo: 'read the codes and report what triggered the light before quoting any repair.',
@@ -833,7 +824,7 @@ const leakSmell: Playbook = {
       explanation:
         'A gas or fuel smell (with or without a visible leak) is a fire risk and shouldn’t wait. Avoid driving it if you can smell fuel strongly, and get it checked right away.',
       likelyCauses: ['Most often a fuel line, injector, or connector leak', 'Sometimes a tank, pump seal, or filler-neck leak', 'Occasionally an EVAP vapor leak'],
-      cost: { diyLow: 10, diyHigh: 150, shopLow: 150, shopHigh: 1000, dealerLow: 250, dealerHigh: 1500 },
+      prices: [],
       escalation: ['Any visible dripping, stronger smell after refueling, or any smoke: stop driving'],
       symptomLine: 'Fuel smell, possible fuel leak.',
       askShopTo: 'pressure-test the fuel system and inspect the lines, tank, pump seal, and filler neck before authorizing repair.',
@@ -861,7 +852,7 @@ const leakSmell: Playbook = {
       explanation:
         'White, sweet-smelling smoke or steam means coolant is burning off, either leaking onto hot parts or, worse, being burned inside the engine. Both risk overheating, which can warp or crack the engine. Treat persistent white smoke as stop-and-check.',
       likelyCauses: ['Often external coolant hitting hot engine parts', 'Sometimes an internal leak: a head gasket', 'Only briefly, harmless cold-start condensation'],
-      cost: { diyLow: 10, diyHigh: 150, shopLow: 150, shopHigh: 8000, dealerLow: 250, dealerHigh: 10000 },
+      prices: ['radiator-hose', 'radiator', 'head-gasket'],
       escalation: ['The temperature gauge climbs, the heater blows cold, or the smoke thickens: pull over'],
       symptomLine: 'Persistent white, sweet-smelling smoke/steam.',
       askShopTo: 'pressure-test the cooling system, determine external vs. internal coolant loss, and run a combustion-gas / head-gasket check if needed.',
@@ -873,7 +864,7 @@ const leakSmell: Playbook = {
       ],
       driveOrTow: {
         verdict: 'tow',
-        note: 'Coolant is escaping, and an engine that overheats can go from a $200 hose to a $3,000 head gasket in one drive. Don’t drive it to the shop. Have it towed.',
+        note: 'Coolant is escaping, and an engine that overheats can go from a $500 hose to a $3,000 head gasket in one drive. Don’t drive it to the shop. Have it towed.',
       },
       whatToBring: [
         'A photo of where the steam or puddle shows up.',
@@ -890,7 +881,7 @@ const leakSmell: Playbook = {
       explanation:
         'Green, orange, or pink sweet-smelling fluid is engine coolant. A small leak isn’t an emergency, but coolant loss leads to overheating, so get it looked at soon, and keep an eye on your temperature gauge in the meantime.',
       likelyCauses: ['Most often a radiator, hose, water pump, or reservoir leak', 'Sometimes a heater hose', 'Occasionally the radiator cap'],
-      cost: { diyLow: 10, diyHigh: 250, shopLow: 150, shopHigh: 900, dealerLow: 250, dealerHigh: 1200 },
+      prices: ['radiator', 'radiator-hose', 'water-pump'],
       escalation: ['The temperature gauge rises, the heater blows cold, or you see white steam'],
       symptomLine: 'Green/orange/pink sweet-smelling coolant leak.',
       askShopTo: 'pressure-test the cooling system and inspect the radiator, hoses, water pump, and reservoir, confirming external vs. internal.',
@@ -916,7 +907,7 @@ const leakSmell: Playbook = {
       explanation:
         'Red or reddish-brown oily fluid is usually transmission fluid, sometimes power-steering fluid. Low transmission fluid can turn a small leak into a big repair, so book it soon, sooner if the car is shifting oddly.',
       likelyCauses: ['Most often a transmission pan gasket, seal, or cooler line', 'Sometimes power-steering fluid on older systems'],
-      cost: { diyLow: 10, diyHigh: 150, shopLow: 150, shopHigh: 900, dealerLow: 250, dealerHigh: 1500 },
+      prices: [],
       escalation: ['Shifting gets delayed or slips, there’s a burnt smell, or the fluid turns dark'],
       symptomLine: 'Red/reddish oily fluid leak. Likely transmission fluid.',
       askShopTo: 'identify the fluid, inspect the pan gasket, cooler lines, and seals, and report the fluid condition and any shift slip.',
@@ -930,7 +921,7 @@ const leakSmell: Playbook = {
       explanation:
         'Brown or black oily fluid (often with a burning-oil smell as it drips onto hot parts) is an engine oil leak. A slow one isn’t urgent, but check your oil level regularly and get the source traced soon, since oil on the exhaust is a fire risk.',
       likelyCauses: ['Most often a valve-cover, oil-pan, or filter-housing gasket', 'Sometimes oil dripping onto the exhaust and burning off'],
-      cost: { diyLow: 10, diyHigh: 120, shopLow: 150, shopHigh: 800, dealerLow: 250, dealerHigh: 1500 },
+      prices: ['valve-cover-gasket', 'oil-pan-gasket'],
       escalation: ['The oil light comes on, the level drops fast, or you see smoke from under the hood'],
       symptomLine: 'Brown/black oil leak, possible burning-oil smell.',
       askShopTo: 'clean and trace the leak to its source (valve cover, oil pan, filter housing) and check for oil on the exhaust before quoting.',
@@ -944,7 +935,7 @@ const leakSmell: Playbook = {
       explanation:
         'Clear, odorless water (usually near the middle or front after running the A/C) is just condensation dripping off the air-conditioning system. Nothing to fix. Only worth a second look if it’s paired with overheating or a sweet smell.',
       likelyCauses: ['Most often A/C condensation', 'Sometimes rain or wash water', 'Occasionally washer fluid'],
-      cost: { shopLow: 0, shopHigh: 0 },
+      prices: [],
       escalation: ['If it turns out to be sweet-smelling or you overheat, it’s a coolant issue instead'],
       symptomLine: 'Clear, odorless fluid. Likely A/C condensation.',
       askShopTo: 'no action needed unless another symptom appears; mention it at your next service for peace of mind.',
@@ -958,7 +949,7 @@ const leakSmell: Playbook = {
     explanation:
       'It’s worth having a shop identify exactly what’s leaking or smelling before it gets worse. Note the color and where it pools. That’s half the diagnosis.',
     likelyCauses: ['Identifying the fluid or smell pins down the system'],
-    cost: { shopLow: 40, shopHigh: 200 },
+    prices: [],
     escalation: ['Any fuel smell, white sweet smoke, or overheating'],
     symptomLine: 'A leak or smell that needs identifying.',
     askShopTo: 'identify the fluid or smell, trace it to the source, and report what failed before replacing parts.',
@@ -1005,7 +996,7 @@ const carWontStart: Playbook = {
       explanation:
         'Total silence when you turn the key, or rapid clicking, is the classic sign of a battery too weak to crank the engine, by far the most common cause of a no-start. A jump start is usually the safe first move; the goal after that is finding out whether it’s the battery or the alternator behind it.',
       likelyCauses: ['Most often a dead or badly discharged battery', 'Sometimes corroded or loose battery terminals', 'Occasionally a failing alternator that let the battery run down'],
-      cost: { diyLow: 0, diyHigh: 200, shopLow: 100, shopHigh: 300, dealerLow: 150, dealerHigh: 400 },
+      prices: [],
       escalation: ['A jump gets it running but it dies again soon after. That points at the alternator, not just the battery'],
       symptomLine: 'No response or rapid clicking when starting. Suspect a dead/weak battery.',
       askShopTo: 'load-test the battery and charging system and inspect the terminals and cables before recommending a new battery.',
@@ -1031,7 +1022,7 @@ const carWontStart: Playbook = {
       explanation:
         'One solid click with no crank usually means the starter solenoid or the starter motor itself. The battery has enough to engage the solenoid but not enough (or the motor can’t) to turn the engine over. It can also still be a borderline-weak battery, since a solenoid needs less power than a full crank.',
       likelyCauses: ['Most often a faulty starter solenoid or starter motor', 'Sometimes a weak battery or a bad connection at the starter'],
-      cost: { diyLow: 30, diyHigh: 300, shopLow: 300, shopHigh: 800, dealerLow: 400, dealerHigh: 1000 },
+      prices: ['starter'],
       escalation: ['Tapping the starter housing gets it to crank once. That’s a strong sign it’s the starter, not the battery'],
       symptomLine: 'One solid click, no crank, when starting.',
       askShopTo: 'test the starter draw and the battery/connections, and confirm whether it’s the starter, the solenoid, or a bad connection before quoting a starter replacement.',
@@ -1054,7 +1045,7 @@ const carWontStart: Playbook = {
       explanation:
         'The engine turning over normally rules out the battery and starter, which narrows this to no spark (ignition), no fuel delivery, or (less often) a security system refusing to let it run. It needs a shop to tell which, since the fix and the cost differ a lot between them.',
       likelyCauses: ['Often an ignition problem: coils or spark plugs', 'Sometimes no fuel delivery: pump, filter, or a relay', 'Occasionally a security/immobilizer fault'],
-      cost: { diyLow: 20, diyHigh: 300, shopLow: 150, shopHigh: 1000, dealerLow: 250, dealerHigh: 1400 },
+      prices: ['ignition-coil', 'spark-plugs', 'fuel-pump'],
       escalation: ['You smell fuel while cranking: stop and treat it as a possible fuel leak instead'],
       symptomLine: 'Engine cranks normally but doesn’t start or catch.',
       askShopTo: 'check for spark and fuel pressure, pull any codes, and confirm whether it’s ignition, fuel delivery, or the security system before quoting parts.',
@@ -1078,7 +1069,7 @@ const carWontStart: Playbook = {
       explanation:
         'An engine that catches and then immediately dies usually can’t hold a stable idle: often an idle air/idle circuit issue, a vacuum leak, or the fuel pump losing prime. It’s not the safety emergency an overheating or oil-pressure light is, but the car currently can’t be relied on to stay running.',
       likelyCauses: ['Often an idle air control or idle circuit issue', 'Sometimes a vacuum leak', 'Sometimes the fuel pump losing prime or pressure'],
-      cost: { diyLow: 20, diyHigh: 200, shopLow: 150, shopHigh: 600, dealerLow: 250, dealerHigh: 1000 },
+      prices: ['fuel-pump'],
       escalation: ['It won’t stay running even briefly after several tries, or you smell fuel: treat as a tow'],
       symptomLine: 'Engine starts, then stalls immediately.',
       askShopTo: 'check for a vacuum leak, test idle control, and check fuel pressure and prime before quoting a repair.',
@@ -1098,7 +1089,7 @@ const carWontStart: Playbook = {
     explanation:
       'A no-start needs a shop to narrow down before anything can be fixed. Describe exactly what happens when you try to start it. That’s the fastest way to a diagnosis.',
     likelyCauses: ['A proper diagnosis will pin down the cause'],
-    cost: { shopLow: 80, shopHigh: 300 },
+    prices: [],
     escalation: ['Any fuel smell while cranking: treat it as a possible fuel leak instead'],
     symptomLine: 'Car won’t start, cause not yet narrowed down.',
     askShopTo: 'check the battery, starter, spark, and fuel delivery and report which system is at fault before quoting a repair.',
@@ -1146,7 +1137,7 @@ const steeringVibration: Playbook = {
       explanation:
         'Steering that feels loose or has play before it responds usually means a worn tie rod end, ball joint, or steering rack. That play tends to get worse, and it means slower, less precise steering exactly when you’d need it most.',
       likelyCauses: ['Most often a worn tie rod end or ball joint', 'Less often a worn steering rack'],
-      cost: { diyLow: 100, diyHigh: 350, shopLow: 150, shopHigh: 600, dealerLow: 300, dealerHigh: 1500 },
+      prices: ['tie-rod', 'ball-joint'],
       escalation: ['The play gets noticeably worse over a single drive, or the wheel feels like it could bind: treat it as a tow'],
       symptomLine: 'Steering play/looseness before it responds.',
       askShopTo: 'inspect the tie rod ends, ball joints, and steering rack for play and report which is worn before quoting a repair.',
@@ -1170,7 +1161,7 @@ const steeringVibration: Playbook = {
       explanation:
         'Steering that’s heavy or hard to turn points at low power-steering fluid, a leak, a failing pump, or (on electric power steering) a fault in the assist system. Still steerable, just harder, which makes tight parking-lot turns and emergency maneuvers noticeably worse.',
       likelyCauses: ['Often low power-steering fluid or a leak', 'Sometimes a failing power-steering pump', 'On electric power steering, an assist-system fault'],
-      cost: { diyLow: 20, diyHigh: 200, shopLow: 150, shopHigh: 500, dealerLow: 250, dealerHigh: 1200 },
+      prices: ['power-steering-pump'],
       escalation: ['Steering goes very heavy very suddenly, or you hear a squeal when turning: treat it as more urgent'],
       symptomLine: 'Steering suddenly heavy or hard to turn.',
       askShopTo: 'check the power-steering fluid level and look for a leak, and diagnose the pump or assist system before quoting a repair.',
@@ -1193,7 +1184,7 @@ const steeringVibration: Playbook = {
       explanation:
         'A car that pulls or wanders is most often an alignment issue, uneven tire wear, or a tire pressure difference between sides. Not usually dangerous on its own, but worth sorting soon since it also wears tires faster.',
       likelyCauses: ['Most often an alignment issue', 'Sometimes uneven tire wear or a pressure difference side to side', 'Occasionally a worn suspension component'],
-      cost: { diyLow: 0, diyHigh: 60, shopLow: 80, shopHigh: 200, dealerLow: 120, dealerHigh: 250 },
+      prices: ['alignment'],
       escalation: ['The pull gets strong, or it happens under braking too: treat it as the brake-noise playbook’s pulling outcome instead'],
       symptomLine: 'Car pulls or wanders to one side while driving.',
       askShopTo: 'check tire pressures and wear, then perform an alignment check and report the readings before recommending a service.',
@@ -1207,7 +1198,7 @@ const steeringVibration: Playbook = {
       explanation:
         'A vibration or shimmy that shows up mainly at highway speed is most often a wheel out of balance, sometimes a bent wheel or an out-of-round tire. Book a balance check soon. It’s quick and inexpensive to rule in or out.',
       likelyCauses: ['Most often an unbalanced tire/wheel', 'Sometimes a bent wheel', 'Occasionally an out-of-round tire'],
-      cost: { diyLow: 0, diyHigh: 40, shopLow: 20, shopHigh: 150, dealerLow: 60, dealerHigh: 250 },
+      prices: [],
       escalation: ['The vibration grows quickly, or you can see a bulge or damage on a tire'],
       symptomLine: 'Steering vibration mainly at highway speed.',
       askShopTo: 'check wheel balance on all four wheels and inspect for a bent rim or out-of-round tire before recommending a fix.',
@@ -1221,7 +1212,7 @@ const steeringVibration: Playbook = {
       explanation:
         'A vibration that shows up specifically when turning (rather than a steady highway shimmy) points more at a worn tie rod end or CV joint than a balance issue. Book it soon; a tie rod end resolves this kind of vibration in most cases once it’s replaced.',
       likelyCauses: ['Most often a worn outer tie rod end', 'Sometimes a worn CV joint'],
-      cost: { diyLow: 60, diyHigh: 300, shopLow: 150, shopHigh: 500, dealerLow: 250, dealerHigh: 700 },
+      prices: ['tie-rod', 'cv-axle'],
       escalation: ['You also hear a rhythmic click on turns. That’s the other-noise playbook’s CV-joint outcome, worth checking too'],
       symptomLine: 'Steering vibration specifically when turning.',
       askShopTo: 'inspect the tie rod ends and CV joints for play or wear and confirm which is causing the vibration.',
@@ -1234,7 +1225,7 @@ const steeringVibration: Playbook = {
       explanation:
         'A vibration present at all speeds, including low speed, more often points at cupped/unevenly worn tires or a wheel bearing than a simple balance issue. Book it soon since worn tires also handle worse.',
       likelyCauses: ['Most often cupped or unevenly worn tires', 'Sometimes a wheel bearing'],
-      cost: { diyLow: 50, diyHigh: 250, shopLow: 100, shopHigh: 450, dealerLow: 200, dealerHigh: 800 },
+      prices: ['wheel-bearing'],
       escalation: ['The vibration grows quickly, or you hear a hum that rises with speed: treat it as a wheel-bearing concern'],
       symptomLine: 'Steering vibration present at all speeds, including low speed.',
       askShopTo: 'inspect the tread for cupping, check wheel-bearing play, and confirm tire pressures before recommending a fix.',
@@ -1248,7 +1239,7 @@ const steeringVibration: Playbook = {
       explanation:
         'A clunk or grinding specifically when turning usually means a worn CV joint or axle, a strut mount, or a suspension bushing. Book it soon so a small worn part doesn’t stress bigger ones around it.',
       likelyCauses: ['Most often a worn CV joint or axle', 'Sometimes a strut mount or suspension bushing'],
-      cost: { diyLow: 40, diyHigh: 300, shopLow: 150, shopHigh: 500, dealerLow: 250, dealerHigh: 800 },
+      prices: ['cv-axle'],
       escalation: ['The clunk becomes constant or you feel a shudder under acceleration too'],
       symptomLine: 'Clunk or grinding when turning the wheel.',
       askShopTo: 'inspect the CV joints/axles, strut mounts, and suspension bushings and report which is causing the noise.',
@@ -1262,7 +1253,7 @@ const steeringVibration: Playbook = {
     explanation:
       'Steering issues are worth a proper inspection to pin down. Book it soon so a shop can road-test and reproduce what you’re feeling.',
     likelyCauses: ['A road-test and inspection will localize the cause'],
-    cost: { shopLow: 60, shopHigh: 250 },
+    prices: [],
     escalation: ['Steering suddenly feels loose, very heavy, or the car wanders strongly'],
     symptomLine: 'A steering feel or vibration issue that needs diagnosis.',
     askShopTo: 'road-test the vehicle, check tire balance and alignment, and inspect the steering and suspension linkage before quoting a repair.',
@@ -1321,7 +1312,7 @@ const acClimate: Playbook = {
       explanation:
         'A noise or smell right as the AC clutch engages (squealing, burning, or something acrid) usually means a slipping belt, a seizing compressor, or an electrical fault. Keep running it and you risk losing the belt, which on many vehicles also drives the alternator and power steering, not just the AC.',
       likelyCauses: ['Most often a slipping or failing belt at the compressor clutch', 'Sometimes a seizing compressor', 'Occasionally an electrical short in the clutch circuit'],
-      cost: { diyLow: 20, diyHigh: 150, shopLow: 120, shopHigh: 500, dealerLow: 180, dealerHigh: 1000 },
+      prices: ['drive-belt', 'ac-compressor'],
       escalation: ['The smell turns to smoke, or the belt squeal gets worse: stop using the AC and get it seen right away'],
       symptomLine: 'Noise or smell when the AC compressor clutch engages.',
       askShopTo: 'inspect the compressor clutch and belt, check for a seizing compressor, and test the clutch circuit before recharging or replacing anything.',
@@ -1341,7 +1332,7 @@ const acClimate: Playbook = {
       explanation:
         'AC that clicks on and off rapidly instead of running steadily is the classic sign of a low refrigerant charge. A sealed AC system doesn’t use up refrigerant over time, so low charge almost always means a leak somewhere. It’s not dangerous, just increasingly useless in hot weather.',
       likelyCauses: ['Most often a refrigerant leak (hose, condenser, or a service port seal)', 'Sometimes a failing pressure switch reacting to the low charge'],
-      cost: { diyLow: 20, diyHigh: 60, shopLow: 120, shopHigh: 260, dealerLow: 180, dealerHigh: 350 },
+      prices: ['ac-recharge'],
       escalation: ['The system stops engaging at all, or you notice oily residue anywhere in the engine bay. That often marks where the leak is'],
       symptomLine: 'AC short-cycles (clicks on and off) instead of running steady. Suspect low refrigerant.',
       askShopTo: 'dye-test for a leak and confirm where it is before simply adding refrigerant. Recharging a leaking system just empties out again.',
@@ -1356,7 +1347,7 @@ const acClimate: Playbook = {
       explanation:
         'If the compressor never seems to click on at all, either a pressure switch is blocking it (often because the charge is already too low or too high to run safely) or the compressor clutch itself has failed. Worth a proper diagnosis before paying for parts, since the fix ranges from cheap to expensive depending on which it is.',
       likelyCauses: ['Often a low-pressure safety switch preventing engagement', 'Sometimes a failed compressor clutch or relay', 'Occasionally a blown fuse or wiring fault'],
-      cost: { diyLow: 25, diyHigh: 120, shopLow: 120, shopHigh: 1500, dealerLow: 180, dealerHigh: 2000 },
+      prices: ['ac-compressor'],
       escalation: ['You hear a loud bang or grinding when trying to engage the AC: stop trying to run it'],
       symptomLine: 'AC compressor doesn’t engage at all when turned on.',
       askShopTo: 'check the AC system pressures and the pressure-switch reading before condemning the compressor. A low-charge shutoff looks identical to a dead clutch from the driver’s seat but costs far less to fix.',
@@ -1371,7 +1362,7 @@ const acClimate: Playbook = {
       explanation:
         'AC that’s just warm, with nothing else unusual, still needs a real diagnosis. Refrigerant charge, a pressure switch, and the expansion valve all look the same from the driver’s seat. A shop with gauges can usually sort it out in one visit.',
       likelyCauses: ['A pressure/charge check will point at a leak, a switch, or the compressor'],
-      cost: { shopLow: 120, shopHigh: 260, dealerLow: 180, dealerHigh: 350 },
+      prices: ['ac-recharge', 'ac-compressor'],
       escalation: ['A noise or smell shows up, or the compressor stops engaging at all: treat those as more urgent'],
       symptomLine: 'AC blows warm, no other symptoms noticed.',
       askShopTo: 'check system pressures and dye-test for a leak before recommending a recharge or any parts.',
@@ -1384,7 +1375,7 @@ const acClimate: Playbook = {
       explanation:
         'Heat that blows cold usually traces to one of three things: the coolant level is low (the heater core runs dry even if the engine drives fine), the thermostat is stuck open (the engine never gets hot enough), or the blend door isn’t routing air through the heater core. None of these are usually urgent by themselves. Sort it before it gets cold outside.',
       likelyCauses: ['Most often low coolant or air trapped in the system', 'Sometimes a thermostat stuck open', 'Sometimes a blend-door or actuator fault', 'Less often a clogged heater core'],
-      cost: { diyLow: 0, diyHigh: 80, shopLow: 80, shopHigh: 500, dealerLow: 120, dealerHigh: 700 },
+      prices: ['blend-door-actuator'],
       escalation: ['The temperature gauge climbs, you see steam, or you smell coolant. That’s an overheating concern, treat it as fix-now instead'],
       symptomLine: 'No or weak cabin heat; engine otherwise running normally.',
       askShopTo: 'check the coolant level, test the thermostat, and check blend-door operation and heater-core flow before replacing any parts.',
@@ -1401,7 +1392,7 @@ const acClimate: Playbook = {
       explanation:
         'A clogged cabin air filter is the single most common cause of weak airflow on both heat and AC, and it’s a cheap, quick fix. Worth doing before assuming anything more expensive is wrong.',
       likelyCauses: ['Most often a clogged cabin air filter'],
-      cost: { diyLow: 15, diyHigh: 50, shopLow: 40, shopHigh: 100, dealerLow: 60, dealerHigh: 120 },
+      prices: ['cabin-filter'],
       escalation: ['Airflow stays weak after a fresh filter, or you notice a burning smell: treat that as book-soon instead'],
       symptomLine: 'Weak airflow on both heat and AC settings.',
       askShopTo: 'check and replace the cabin air filter, and confirm airflow improves before looking at the blower motor.',
@@ -1415,7 +1406,7 @@ const acClimate: Playbook = {
       explanation:
         'With a recently-changed cabin filter ruled out, weak airflow more likely points at the blower motor losing strength, its resistor/control module, or a blocked evaporator drain. Book a proper look. It usually needs the dash opened up rather than a DIY fix.',
       likelyCauses: ['Most often a weakening blower motor or its resistor/module', 'Sometimes a blocked evaporator or drain path'],
-      cost: { diyLow: 20, diyHigh: 200, shopLow: 150, shopHigh: 500, dealerLow: 250, dealerHigh: 700 },
+      prices: ['blower-motor'],
       escalation: ['A burning smell shows up, or the fan stops completely: treat that as more urgent, especially in hot weather'],
       symptomLine: 'Weak airflow on both heat and AC, cabin filter already recently replaced.',
       askShopTo: 'test blower motor current draw, check the resistor/control module, and inspect the evaporator drain before recommending a repair.',
@@ -1428,7 +1419,7 @@ const acClimate: Playbook = {
       explanation:
         'One side or vent running a different temperature than the rest is almost always a blend-door actuator not moving where it’s told, especially on dual-zone systems. Not urgent, but worth booking since it usually won’t fix itself.',
       likelyCauses: ['Most often a blend-door actuator fault', 'Sometimes an HVAC module/calibration issue', 'Occasionally restricted airflow to one side'],
-      cost: { diyLow: 30, diyHigh: 150, shopLow: 180, shopHigh: 500, dealerLow: 250, dealerHigh: 700 },
+      prices: ['blend-door-actuator'],
       escalation: ['A burning smell or electrical smell shows up, or the whole system shuts down'],
       symptomLine: 'Temperature mismatch between sides or vents.',
       askShopTo: 'check blend-door actuator operation and commanded-vs-actual position, and confirm vent temperature split before recommending a fix.',
@@ -1442,7 +1433,7 @@ const acClimate: Playbook = {
     explanation:
       'Climate-control issues are hard to pin down without gauges and a proper inspection. Book a diagnosis soon. Describing exactly what you’re noticing (which you’ve just done) saves the shop time.',
     likelyCauses: ['A pressure and airflow check will localize the cause'],
-    cost: { shopLow: 100, shopHigh: 300 },
+    prices: [],
     escalation: ['A burning smell, smoke, or sudden total loss of climate control'],
     symptomLine: 'An AC or heat problem that needs diagnosis.',
     askShopTo: 'check system pressures, airflow, and blend-door operation, and report what they find before quoting a repair.',
@@ -1501,7 +1492,7 @@ const transmissionFeel: Playbook = {
       explanation:
         'Slip paired with a transmission-specific warning light usually means the heat and wear have already gone past a simple fluid fix. Burned clutch material or internal damage is a real possibility, and every mile of continued slipping generates more heat and makes it worse.',
       likelyCauses: ['Most often burned clutch packs or advanced internal wear', 'Sometimes a failing torque converter'],
-      cost: { shopLow: 2500, shopHigh: 4500, dealerLow: 3500, dealerHigh: 6500 },
+      prices: ['transmission-replacement'],
       escalation: ['The car refuses to move in gear, or you smell burning: stop and arrange a tow'],
       symptomLine: 'Transmission slips (engine revs, no matching acceleration) with a transmission warning light on.',
       askShopTo:
@@ -1524,7 +1515,7 @@ const transmissionFeel: Playbook = {
       explanation:
         'Slip (the engine revving without the car speeding up to match) is the one drivetrain feel worth taking seriously even without a warning light, because heat makes it worse and a service-level fix now can prevent an expensive one later. Low or dirty fluid is the most common and cheapest cause; a solenoid, valve body, or torque converter issue are the next most likely.',
       likelyCauses: ['Most often low or degraded transmission fluid', 'Sometimes a solenoid or valve-body issue', 'Sometimes a torque converter problem'],
-      cost: { diyLow: 0, diyHigh: 120, shopLow: 80, shopHigh: 1800, dealerLow: 150, dealerHigh: 2500 },
+      prices: ['transmission-fluid'],
       escalation: ['The slipping gets stronger, a warning light comes on, or you smell burning'],
       symptomLine: 'Transmission slips: engine revs without a matching increase in speed.',
       askShopTo:
@@ -1541,7 +1532,7 @@ const transmissionFeel: Playbook = {
       explanation:
         'Hard or banging shifts together with a transmission warning light are more than an adaptive-learning quirk. The control system has flagged a real fault. Keep driving on it and a shift-quality problem can turn into a stuck gear or a stranding.',
       likelyCauses: ['Most often a solenoid or valve-body fault', 'Sometimes advanced internal wear'],
-      cost: { diyLow: 0, diyHigh: 120, shopLow: 300, shopHigh: 2200, dealerLow: 450, dealerHigh: 3000 },
+      prices: [],
       escalation: ['A specific gear stops working, or the shifts get more violent: stop and arrange a tow'],
       symptomLine: 'Hard or late shifts with a transmission warning light on.',
       askShopTo: 'pull the transmission codes, road-test with live shift data, and report commanded vs. actual shift behavior before quoting parts.',
@@ -1561,7 +1552,7 @@ const transmissionFeel: Playbook = {
       explanation:
         'Hard, late, or banging shifts usually trace to fluid condition, a shift solenoid, or occasionally the computer needing a relearn after a battery event. It’s not usually urgent by itself, but it’s worth booking before it changes into something a warning light flags.',
       likelyCauses: ['Most often fluid condition or the wrong fluid spec', 'Often a shift solenoid or pressure-control issue', 'Sometimes a valve-body fault', 'Occasionally a control-module relearn is all it needs'],
-      cost: { diyLow: 0, diyHigh: 120, shopLow: 80, shopHigh: 1500, dealerLow: 150, dealerHigh: 2200 },
+      prices: ['transmission-fluid'],
       escalation: ['A warning light comes on, a specific gear stops working, or the car suddenly bangs hard into gear after driving normally'],
       symptomLine: 'Hard, late, or banging shifts, no warning light.',
       askShopTo: 'check fluid spec and condition, scan for stored/pending codes, and road-test with live data before recommending valve-body or solenoid work.',
@@ -1575,7 +1566,7 @@ const transmissionFeel: Playbook = {
       explanation:
         'A steady-speed shudder together with a transmission or CVT warning light is a real red flag, especially on a CVT, where it often means belt/pulley slip or fluid that’s already overheated. Continued driving accelerates the damage rather than just being uncomfortable.',
       likelyCauses: ['On a CVT, most often belt/pulley slip or overheated fluid', 'On a conventional automatic, most often advanced torque-converter or internal wear'],
-      cost: { shopLow: 2500, shopHigh: 5000, dealerLow: 3500, dealerHigh: 7000 },
+      prices: ['transmission-replacement'],
       escalation: ['The shudder gets stronger, you get an overheating message, or you smell burning: stop and arrange a tow'],
       symptomLine: 'Steady-speed shudder with a transmission/CVT warning light on.',
       askShopTo:
@@ -1596,7 +1587,7 @@ const transmissionFeel: Playbook = {
       explanation:
         'A shudder at steady speed on a CVT is a more pointed warning than the same feel on a conventional automatic. It can mean the belt and pulleys are starting to slip, or the fluid has begun breaking down from heat. Book it soon rather than waiting for a light to confirm it.',
       likelyCauses: ['Most often CVT fluid degradation from heat', 'Sometimes early belt/pulley slip'],
-      cost: { diyLow: 50, diyHigh: 120, shopLow: 150, shopHigh: 500, dealerLow: 250, dealerHigh: 700 },
+      prices: ['transmission-fluid'],
       escalation: ['A CVT/transmission warning light appears, or the shudder gets stronger'],
       symptomLine: 'Steady-speed shudder on a CVT, no warning light yet.',
       askShopTo: 'check CVT fluid condition and temperature history and confirm whether the shudder is fluid-related or early belt/pulley wear before recommending a fluid exchange.',
@@ -1610,7 +1601,7 @@ const transmissionFeel: Playbook = {
       explanation:
         'On a conventional automatic, a shudder that shows up at a steady speed is the classic sign of the torque converter clutch engaging roughly, sometimes alongside fluid condition. Not usually urgent, but worth booking before it progresses.',
       likelyCauses: ['Most often torque-converter clutch shudder', 'Sometimes fluid condition contributing to it'],
-      cost: { diyLow: 30, diyHigh: 120, shopLow: 150, shopHigh: 900, dealerLow: 250, dealerHigh: 1400 },
+      prices: ['transmission-fluid'],
       escalation: ['A warning light appears or the shudder gets stronger'],
       symptomLine: 'Steady-speed shudder on a conventional automatic, no warning light.',
       askShopTo: 'check fluid condition, scan for codes, and confirm whether the shudder is torque-converter-related before recommending a fluid service.',
@@ -1624,7 +1615,7 @@ const transmissionFeel: Playbook = {
       explanation:
         'A pause pulling away combined with a transmission warning light suggests the unit isn’t transmitting torque cleanly. On a CVT this can mean belt/pulley wear or overheating, on a conventional automatic it can mean the torque converter or internal wear. Both get worse with continued driving.',
       likelyCauses: ['On a CVT, often belt/pulley wear or overheating', 'On a conventional automatic, often torque-converter or internal wear'],
-      cost: { shopLow: 2500, shopHigh: 5000, dealerLow: 3500, dealerHigh: 7000 },
+      prices: ['transmission-replacement'],
       escalation: ['The car won’t engage a gear at all, or you smell burning: stop and arrange a tow'],
       symptomLine: 'Hesitation pulling away from a stop, with a transmission warning light on.',
       askShopTo: 'check fluid level and condition, scan for codes, and verify line pressure and clutch/belt engagement before recommending a rebuild.',
@@ -1644,7 +1635,7 @@ const transmissionFeel: Playbook = {
       explanation:
         'A pause before the car takes off is worth booking soon on any transmission, but on a CVT specifically it’s worth not letting it drag on. It can be an early sign of belt/pulley wear rather than just fluid needing attention.',
       likelyCauses: ['Most often low or degraded CVT fluid', 'Sometimes early belt/pulley wear'],
-      cost: { diyLow: 0, diyHigh: 50, shopLow: 150, shopHigh: 600, dealerLow: 250, dealerHigh: 900 },
+      prices: ['transmission-fluid'],
       escalation: ['A CVT/transmission warning light appears, or the car won’t engage a gear'],
       symptomLine: 'Hesitation pulling away from a stop on a CVT, no warning light.',
       askShopTo: 'check CVT fluid level and condition and confirm whether the hesitation is fluid-related or early belt/pulley wear.',
@@ -1658,7 +1649,7 @@ const transmissionFeel: Playbook = {
       explanation:
         'A pause before the car takes off usually points at low or degraded fluid, or a valve body/solenoid not building pressure quickly enough. Book it soon. This is normally a service-level fix if caught early.',
       likelyCauses: ['Most often low or degraded transmission fluid', 'Sometimes a valve-body or solenoid issue', 'Occasionally torque-converter wear'],
-      cost: { diyLow: 0, diyHigh: 120, shopLow: 80, shopHigh: 1500, dealerLow: 150, dealerHigh: 2200 },
+      prices: ['transmission-fluid'],
       escalation: ['A warning light comes on, the pause gets longer, or the car won’t engage a gear'],
       symptomLine: 'Hesitation pulling away from a stop, no warning light.',
       askShopTo: 'check fluid level and condition, scan for codes, and verify line pressure and clutch engagement timing before recommending a repair.',
@@ -1673,7 +1664,7 @@ const transmissionFeel: Playbook = {
     explanation:
       'Drivetrain feel issues are hard to pin down without a road test and a scan. Book a diagnosis soon. Describing exactly what you felt (which you’ve just done) saves the shop time.',
     likelyCauses: ['A road test with live data will localize the cause'],
-    cost: { shopLow: 100, shopHigh: 300 },
+    prices: [],
     escalation: ['A warning light appears, the car won’t engage a gear, or you smell burning'],
     symptomLine: 'A transmission/drivetrain feel issue that needs diagnosis.',
     askShopTo: 'check fluid level and condition, scan for codes, and road-test with live data before recommending any repair.',
@@ -1697,7 +1688,7 @@ const notSure: Playbook = {
     explanation:
       'When it’s hard to name, a shop’s diagnostic check is the quickest way to an answer. Note what you notice so they can find it fast.',
     likelyCauses: ['A diagnostic check will pin down the cause'],
-    cost: { shopLow: 100, shopHigh: 200 },
+    prices: [],
     escalation: [
       'A flashing check-engine light, smoke, or the temperature gauge in the red (pull over)',
       'Brakes or steering feel different',
@@ -1755,19 +1746,14 @@ export function resolveStep(pb: Playbook, answers: Answers): StepResult {
   return { kind: 'outcome', outcome: pb.fallback }
 }
 
-// --- cost + shop-brief bridge ----------------------------------------------
-
-/** The independent-shop range as display text (used on the verdict cost card). */
-export function fairRangeText(cost: CostRange): string {
-  return formatMoneyRange(cost.shopLow, cost.shopHigh)
-}
+// --- shop-brief bridge ----------------------------------------------
 
 /**
  * Adapt a resolved triage outcome into the shop-brief module's `BriefFacts`
  * (domain/shopBrief.ts's `composeBrief`) — the "one-line mapper" that module's
  * header anticipates. Keeps a single shop-brief composer in the app rather than
  * a second one here; the playbook research already carries the symptom, the
- * mechanic-language request, the cost range, and the escalation triggers.
+ * mechanic-language request, the sourced prices, and the escalation triggers.
  */
 // --- context-aware verdicts (Stage 5B) --------------------------------------
 //
@@ -1823,10 +1809,7 @@ export function outcomeToBriefFacts(outcome: PlaybookOutcome): BriefFacts {
     symptom: outcome.symptomLine,
     request: `Please ${outcome.askShopTo}`,
     likelyCause: outcome.likelyCauses[0] ?? null,
-    costLow: outcome.cost.shopLow,
-    costHigh: outcome.cost.shopHigh,
-    diyLow: outcome.cost.diyLow ?? null,
-    diyHigh: outcome.cost.diyHigh ?? null,
+    prices: pricesFor(outcome.prices),
     escalationTriggers: outcome.escalation,
   }
 }
