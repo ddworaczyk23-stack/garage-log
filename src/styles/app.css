@@ -1622,20 +1622,22 @@ code {
 }
 .doc-filter-row {
   display: flex;
-  flex-wrap: wrap;
   gap: 8px;
 }
 .doc-filter-row select {
   flex: 1;
-  min-width: 30%;
+  min-width: 0;
+  text-overflow: ellipsis;
 }
-@media (max-width: 399px) {
+/* Three across cuts the words off on a phone. Car names are the longest, so
+   the car gets the full width and the two short menus share a row. */
+@media (max-width: 639px) {
   .doc-filter-row {
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
   }
-  .doc-filter-row select {
-    flex: none;
-    width: 100%;
+  .doc-filter-row select:first-child {
+    grid-column: 1 / -1;
   }
 }
 .doc-result-list {
