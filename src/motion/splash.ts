@@ -1,5 +1,4 @@
 import { inIosBrowser } from '../db/push'
-import { markStep } from './openingTimes'
 import { capybaraOpening, playsPitStop } from './opening'
 import { prefersReducedMotion } from './still'
 
@@ -113,7 +112,6 @@ export function leaveSplashWhenReady(): void {
   const finish = () => {
     if (gone) return
     gone = true
-    markStep('done')
     watch.disconnect()
     clearTimeout(limit)
     cancelAnimationFrame(calm)

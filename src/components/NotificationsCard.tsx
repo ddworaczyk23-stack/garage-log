@@ -2,15 +2,16 @@ import { useState } from 'preact/hooks'
 import { alertPrefs, disablePush, currentPushSupport, enablePush, getPushState, getPushSyncStatus, sendTestPush, setAlertPref } from '../db/push'
 import { syncLine, type AlertPrefs } from '../domain/push'
 import { useQuery } from '../db/useQuery'
-import { ConfirmButton } from './ui'
+import { STALE_ODOMETER_DAYS } from '../domain/reminderEngine'
+import { ConfirmButton, SwitchRow } from './ui'
 import { InstallGuide } from './InstallGuide'
 
-const ALERT_SWITCHES: [keyof AlertPrefs, string][] = [
-  ['due', 'Service due dates'],
-  ['safety', 'Safety items only (brakes, tires, timing belt)'],
-  ['mileage', 'Confirm your mileage'],
-  ['backup', 'Back up reminder (monthly)'],
-  ['summary', 'Monthly summary (the 1st)'],
+const ALERT_SWITCHES: [keyof AlertPrefs, string, string][] = [
+  ['due', 'Service due dates', 'When any service comes due'],
+  ['safety', 'Safety items only', 'Brakes, tires and timing belt'],
+  ['mileage', 'Confirm your mileage', `When your last reading is over ${STALE_ODOMETER_DAYS} days old`],
+  ['backup', 'Back up reminder', 'A month after your last backup'],
+  ['summary', 'Monthly summary', 'What is coming up, on the 1st'],
 ]
 
 /** Settings card: turn on notifications for this phone and send a test.
@@ -18,20 +19,23 @@ const ALERT_SWITCHES: [keyof AlertPrefs, string][] = [
 export function NotificationsCard() {
   const state = useQuery(async () => (await getPushState()) ?? null)
   const syncStatus = useQuery(getPushSyncStatus)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<'' | 'on' | 'switch' | 'test'>('')
   const [status, setStatus] = useState('')
   const support = currentPushSupport()
   if (state === undefined) return null // still reading local state
 
-  const run = async (work: () => Promise<string>) => {
-    setBusy(true)
+  const prefs = alertPrefs(state)
+  const synced = syncLine(syncStatus ?? {}, new Date())
+
+  const run = async (what: 'on' | 'switch' | 'test', work: () => Promise<string>) => {
+    setBusy(what)
     setStatus('')
     try {
       setStatus(await work())
     } catch (err) {
       setStatus(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
     } finally {
-      setBusy(false)
+      setBusy('')
     }
   }
 
@@ -57,62 +61,61 @@ export function NotificationsCard() {
             <button
               type="button"
               class="btn btn-wide"
-              disabled={busy}
-              onClick={() => run(async () => { await enablePush(); return 'Notifications are on. Send a test to check.' })}
+              disabled={!!busy}
+              onClick={() => run('on', async () => { await enablePush(); return 'Notifications are on. Send a test to check.' })}
             >
-              {busy ? 'Turning on…' : 'Turn on notifications'}
+              {busy === 'on' ? 'Turning on…' : 'Turn on notifications'}
             </button>
           </>
         )}
         {support === 'ready' && state && (
           <>
-            <p class="muted small">On for this phone. Sent at 9am Eastern.</p>
-            {(() => {
-              const line = syncLine(syncStatus ?? {}, new Date())
-              return line && (
-                <p class={`small ${line.isError ? 'notice notice-error' : 'muted'}`} role={line.isError ? 'alert' : undefined}>
-                  {line.text}
-                </p>
-              )
-            })()}
-            {ALERT_SWITCHES.map(([kind, label]) => {
-              const on = alertPrefs(state)[kind]
-              return (
-                <div key={kind} class="switch-row">
-                  <span>{label}</span>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={on}
-                    aria-label={label}
-                    class="schedule-switch"
-                    disabled={busy}
-                    onClick={() => run(async () => { await setAlertPref(kind, !on); return '' })}
-                  >
-                    <i />
-                  </button>
+            <dl class="sd-facts">
+              <div>
+                <dt>This phone</dt>
+                <dd>On, sent at 9am Eastern</dd>
+              </div>
+              {synced && !synced.isError && (
+                <div>
+                  <dt>Last synced</dt>
+                  <dd>{synced.text}</dd>
                 </div>
-              )
-            })}
-            <button
-              type="button"
-              class="btn btn-secondary btn-wide"
-              disabled={busy}
-              onClick={() => run(async () => { await sendTestPush(); return 'Sent. It should arrive in a few seconds.' })}
-            >
-              {busy ? 'Sending…' : 'Send a test notification'}
-            </button>
-            <p class="muted small">
+              )}
+            </dl>
+            {synced?.isError && <p class="small notice notice-error" role="alert">{synced.text}</p>}
+            <div class="switch-rows">
+              {ALERT_SWITCHES.map(([kind, label, hint]) => (
+                <SwitchRow
+                  key={kind}
+                  label={label}
+                  // Due dates cover every service, so this one adds nothing while they are on.
+                  hint={kind === 'safety' && prefs.due ? `${hint}. Service due dates already sends these.` : hint}
+                  on={prefs[kind]}
+                  disabled={!!busy}
+                  onChange={(on) => run('switch', async () => { await setAlertPref(kind, on); return '' })}
+                />
+              ))}
+            </div>
+            <div class="settings-actions">
               <ConfirmButton
+                class="btn btn-delete"
                 label="Turn off"
-                confirmLabel="Turn off"
+                confirmLabel="Yes, turn off"
                 busyLabel="Turning off…"
                 onConfirm={async () => {
                   await disablePush()
                   setStatus('')
                 }}
               />
-            </p>
+              <button
+                type="button"
+                class="btn btn-secondary settings-test"
+                disabled={!!busy}
+                onClick={() => run('test', async () => { await sendTestPush(); return 'Sent. It should arrive in a few seconds.' })}
+              >
+                {busy === 'test' ? 'Sending…' : 'Send a test'}
+              </button>
+            </div>
           </>
         )}
         {status && (
