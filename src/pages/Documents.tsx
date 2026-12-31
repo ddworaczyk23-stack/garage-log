@@ -13,6 +13,7 @@ import {
 import { DocumentPreviewModal } from '../components/DocumentPreviewModal'
 import { EmptyState, Loading, PageHeader } from '../components/ui'
 import { DocumentIcon } from '../components/icons'
+import { Reflow } from '../components/motion/Reflow'
 import { Reveal } from '../components/motion/Reveal'
 import { vehicleLabel } from '../domain/vehicle'
 import type { Vehicle } from '../types'
@@ -136,25 +137,29 @@ export function Documents({ initialVehicleId }: Props) {
 
       {!entries ? (
         <Loading />
-      ) : results.length === 0 ? (
-        <EmptyState
-          icon={<DocumentIcon type="pdf" />}
-          title={total === 0 ? 'No documents yet' : 'No documents match these filters'}
-          hint={
-            total === 0
-              ? 'Receipts and photos you attach show up here. Insurance and registration fit here too.'
-              : 'Try clearing the search or a filter above.'
-          }
-          action={total === 0 && vehicles ? <AddFirstFile vehicles={vehicles} onError={setUploadError} /> : undefined}
-        />
       ) : (
-        <Reveal>
-          <ul class="doc-result-list">
-            {results.map((e) => (
-              <DocumentResultRow key={e.doc.id} entry={e} onOpen={() => setOpenId(e.doc.id)} />
-            ))}
-          </ul>
-        </Reveal>
+        <Reflow of={results}>
+          {results.length === 0 ? (
+            <EmptyState
+              icon={<DocumentIcon type="pdf" />}
+              title={total === 0 ? 'No documents yet' : 'No documents match these filters'}
+              hint={
+                total === 0
+                  ? 'Receipts and photos you attach show up here. Insurance and registration fit here too.'
+                  : 'Try clearing the search or a filter above.'
+              }
+              action={total === 0 && vehicles ? <AddFirstFile vehicles={vehicles} onError={setUploadError} /> : undefined}
+            />
+          ) : (
+            <Reveal>
+              <ul class="doc-result-list">
+                {results.map((e) => (
+                  <DocumentResultRow key={e.doc.id} entry={e} onOpen={() => setOpenId(e.doc.id)} />
+                ))}
+              </ul>
+            </Reveal>
+          )}
+        </Reflow>
       )}
 
       {openEntry && <DocumentPreviewModal entry={openEntry} onClose={() => setOpenId(null)} />}
@@ -212,7 +217,7 @@ function DocumentResultRow({
 }) {
   const { doc } = entry
   return (
-    <li>
+    <li data-reflow={doc.id}>
       <button type="button" class="doc-result" onClick={onOpen}>
         <span class="doc-result-icon" aria-hidden="true">
           <DocumentIcon type={entry.fileType} />

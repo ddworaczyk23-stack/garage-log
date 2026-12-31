@@ -42,3 +42,18 @@ export function offerSignIn(s: {
 }): boolean {
   return s.cars > 0 && !s.seen && !s.signedIn && !s.iosBrowser
 }
+
+/**
+ * Did a whole sign-in code just land in the box, filled in by the phone or
+ * pasted? Typed by hand it never counts: the code's length is the sync
+ * service's business, so only the person knows when they are done.
+ * `how` is the input event's inputType, which some phones leave empty.
+ */
+export function codeArrived(before: string, now: string, how = ''): boolean {
+  const code = now.trim()
+  // One unbroken word. Half the email pasted along with it is not a code.
+  if (now === before || !/^[\w-]{4,64}$/.test(code)) return false
+  if (how.startsWith('delete') || how.startsWith('history')) return false
+  if (how === 'insertText' || how === 'insertCompositionText') return now.length - before.length >= 4
+  return true
+}

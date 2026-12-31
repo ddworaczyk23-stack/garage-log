@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { changeEmail, closeSignIn, sendCode, submitCode, useSignIn, type SignInState } from '../db/signIn'
-import { alertText, isEmail } from '../domain/signIn'
+import { alertText, codeArrived, isEmail } from '../domain/signIn'
 import { SCENE } from '../motion/scene'
 import { useLeave } from '../motion/leave'
 import { Sheet, useBackCloses } from './ui'
@@ -24,6 +24,7 @@ function SignInScreen({ now }: { now: SignInState }) {
   const title = useRef<HTMLHeadingElement>(null)
   const field = useRef<HTMLInputElement>(null)
   const [problem, setProblem] = useState<string | null>(null)
+  const typed = useRef('')
   const code = now.step === 'code'
   useLeave(ref, 'is-leaving')
   useBackCloses(closeSignIn)
@@ -44,9 +45,20 @@ function SignInScreen({ now }: { now: SignInState }) {
   // The heading first, not the field: a phone's keyboard would cover the screen.
   useEffect(() => {
     setProblem(null)
+    typed.current = ''
     if (code) field.current?.focus()
     else title.current?.focus({ preventScroll: true })
   }, [code])
+
+  // The phone filled the code in, or it was pasted: nothing left to do but sign in.
+  function onInput(e: InputEvent) {
+    const text = field.current!.value
+    const whole = code && codeArrived(typed.current, text, e.inputType)
+    typed.current = text
+    if (!whole || now.busy) return
+    setProblem(null)
+    submitCode(text.trim())
+  }
 
   function submit(e: Event) {
     e.preventDefault()
@@ -81,6 +93,7 @@ function SignInScreen({ now }: { now: SignInState }) {
           spellcheck={false}
           placeholder={code ? 'Code from the email' : 'you@example.com'}
           defaultValue={code ? '' : now.email}
+          onInput={onInput}
           aria-invalid={shown ? true : undefined}
           aria-describedby="si-problem"
         />

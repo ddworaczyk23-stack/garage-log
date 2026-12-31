@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { alertText, isEmail, offerSignIn, problemIn } from '../src/domain/signIn'
+import { alertText, codeArrived, isEmail, offerSignIn, problemIn } from '../src/domain/signIn'
 import { HOLD_MS, holdLeft, landOn, pageReady } from '../src/motion/splash'
 import { SPLASH_BODY, SPLASH_HEAD } from '../src/motion/scene'
 
@@ -54,5 +54,27 @@ describe('loading screen', () => {
   })
   it('needs nothing from the network', () => {
     expect(SPLASH_HEAD + SPLASH_BODY).not.toMatch(/url\(|src=|href=|__WORD__/)
+  })
+})
+
+describe('codeArrived', () => {
+  it('is true for a pasted or filled-in code', () => {
+    expect(codeArrived('', 'K7PX2M', 'insertFromPaste')).toBe(true)
+    expect(codeArrived('', ' 482913 ', 'insertFromPaste')).toBe(true)
+    expect(codeArrived('', '482913', undefined)).toBe(true)
+    expect(codeArrived('', '482913', 'insertReplacementText')).toBe(true)
+    expect(codeArrived('', '482913', 'insertText')).toBe(true) // iPhone, from the keyboard bar
+    expect(codeArrived('111111', '482913', 'insertFromPaste')).toBe(true) // over a wrong one
+  })
+  it('never cuts in on typing, deleting or undoing', () => {
+    expect(codeArrived('4829', '48291', 'insertText')).toBe(false)
+    expect(codeArrived('4829', '48291', 'insertCompositionText')).toBe(false)
+    expect(codeArrived('4829133', '482913', 'deleteContentBackward')).toBe(false)
+    expect(codeArrived('', '482913', 'historyUndo')).toBe(false)
+  })
+  it('ignores a paste that is not just a code', () => {
+    expect(codeArrived('', 'Your code is 482913', 'insertFromPaste')).toBe(false)
+    expect(codeArrived('', 'you@example.com', 'insertFromPaste')).toBe(false)
+    expect(codeArrived('', '48', 'insertFromPaste')).toBe(false)
   })
 })
