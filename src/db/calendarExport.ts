@@ -2,8 +2,9 @@ import { db } from './db'
 import { getVehicleReminders } from './summary'
 import { getMilestoneContext } from './milestones'
 import {
-  milestoneCalendarItem,
-  reminderCalendarItems,
+  milestoneEntry,
+  reminderEntries,
+  visitCalendarItems,
   type CalendarItem,
 } from '../domain/calendar'
 import { milestoneOverview } from '../domain/milestones'
@@ -23,12 +24,14 @@ export async function collectCalendarItems(vehicleId: string | undefined, asOf: 
     if (!v) continue
     const name = vehicleLabel(v)
     const [reminders, ctx] = await Promise.all([getVehicleReminders(v.id), getMilestoneContext(v.id)])
-    out.push(...reminderCalendarItems(name, reminders, asOf, appUrl))
-    if (ctx?.mileage) {
-      const { next } = milestoneOverview(ctx.mileage.miles, ctx.profile, v.milestones)
-      const item = milestoneCalendarItem(name, v.id, next, ctx.mileage.annualMileage, asOf, appUrl)
-      if (item) out.push(item)
+    const mileage = ctx?.mileage
+    const entries = reminderEntries(reminders, asOf, mileage?.annualMileage)
+    if (mileage) {
+      const { next } = milestoneOverview(mileage.miles, ctx.profile, v.milestones)
+      const checkup = milestoneEntry(v.id, next, mileage.annualMileage, asOf)
+      if (checkup) entries.push(checkup)
     }
+    out.push(...visitCalendarItems({ id: v.id, name, changedOn: mileage?.lastActual.asOfDate }, entries, asOf, appUrl))
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
 }

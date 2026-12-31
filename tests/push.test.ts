@@ -87,6 +87,12 @@ describe('buildUploadAlerts', () => {
     expect(out[2].body).toContain('Nothing due')
   })
 
+  it('summary: a service in a shared event counts in its own month', () => {
+    const shared = { ...item('jan', '2027-01-31'), services: [{ date: '2027-01-31', title: 'Tires' }, { date: '2027-02-03', title: 'Oil' }] }
+    const out = buildUploadAlerts({ ...base, items: [shared], prefs: all({ summary: true }) })
+    expect(out.find((a) => a.key === 'summary:2027-02-01')?.body).toBe('1 thing coming up: Oil.')
+  })
+
   it('summary: a month never counts the next month\'s first days', () => {
     const items = [item('feb', '2027-02-20'), item('mar', '2027-03-02')]
     const out = buildUploadAlerts({ ...base, items, prefs: all({ summary: true }) })

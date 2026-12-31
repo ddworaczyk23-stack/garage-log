@@ -184,7 +184,8 @@ export function buildUploadAlerts({ items, vehicles, readings, lastBackupAt, pre
       if (date < today) continue
       // First day of the next calendar month (not +31 days: short months would spill over).
       const end = `${month0 === 11 ? year + 1 : year}-${String(((month0 + 1) % 12) + 1).padStart(2, '0')}-01`
-      const coming = items.filter((it) => it.date >= date && it.date < end)
+      // Count each service on its own due date: a shared event sits on its first one.
+      const coming = items.flatMap((it) => it.services ?? [it]).filter((it) => it.date >= date && it.date < end)
       add({
         key: `summary:${date}`,
         date,

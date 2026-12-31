@@ -123,8 +123,11 @@
   - `serviceHistory.ts` — per-service history/stats for `#/service/<id>`.
   - `calendar.ts` — .ics export for "Add reminders to Calendar"
     (`components/CalendarExport.tsx`, on Dashboard + schedule card). No server:
-    the phone's Calendar delivers the alerts (one alert, 9am on the due day). One
-    event per car per day; never-logged items excluded; 12-month horizon.
+    the phone's Calendar delivers the alerts (one alert, 9am on the due day). A
+    car's services due within `VISIT_WINDOW_DAYS` (14) of the first share one
+    event on the first due date; an event whose day passed stays put while a
+    service in it is still ahead (no new alert for the leftovers). Phone alerts
+    use the same events. Never-logged items excluded; 12-month horizon.
     Verified on iPhone 2026-10-13 (open the .ics, tap "Add All").
   - `repairPrices.ts` — the only prices Check and shop briefs may show, each with its source
     page and date. An outcome in `playbooks.ts` lists ids from it, or `[]` for
