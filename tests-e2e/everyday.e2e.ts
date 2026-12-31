@@ -83,7 +83,8 @@ test('an empty Documents page takes a first file', async ({ page }) => {
   await addCar(page, CAMRY)
   await tab(page, 'Docs').click()
   const [card] = await photos(page, 'insurance.png')
-  await page.locator('input[type=file]').setInputFiles(card)
+  // By name: the car page, still there for a moment, has a file button too.
+  await page.getByLabel('Add a file').setInputFiles(card)
   await expect(page.locator('.app-main')).toContainText('insurance')
 })
 
@@ -103,7 +104,7 @@ test('Documents names the file that could not be saved, even after others were',
     put('put')
   })
   await tab(page, 'Docs').click()
-  await page.locator('input[type=file]').setInputFiles(await photos(page, 'first.png', 'second.png'))
+  await page.getByLabel('Add a file').setInputFiles(await photos(page, 'first.png', 'second.png'))
   await expect(page.getByRole('alert')).toContainText('second.png')
   await expect(page.locator('.app-main')).toContainText('first')
 })
