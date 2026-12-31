@@ -133,8 +133,16 @@ describe('milestoneEntry', () => {
     expect(it?.uid).toBe('veh-2:milestone-60000@garage-log')
     expect(it?.date.startsWith('2027-04')).toBe(true) // ~half a year out
   })
-  it('skips due or unprojectable milestones', () => {
-    expect(milestoneEntry('v', { ...next, state: 'due' }, 12000, asOf)).toBeNull()
+  it('keeps its date once the app calls it due, 3,000 miles early, through the day itself', () => {
+    const due = (milesAway: number) => milestoneEntry('v', { ...next, state: 'due', milesAway }, 36500, asOf)
+    expect(due(2000)?.date).toBe('2026-11-02')
+    expect(due(0)?.date).toBe('2026-10-13')
+    // Passed: no event of its own.
+    expect(visitCalendarItems({ id: 'v', name: 'F-150', changedOn: '2026-09-01' }, [due(-500)!], asOf)).toEqual([])
+  })
+  it('skips finished or unprojectable milestones', () => {
+    expect(milestoneEntry('v', { ...next, state: 'done' }, 12000, asOf)).toBeNull()
+    expect(milestoneEntry('v', { ...next, state: 'skipped' }, 12000, asOf)).toBeNull()
     expect(milestoneEntry('v', null, 12000, asOf)).toBeNull()
   })
 })

@@ -110,8 +110,9 @@ export function reminderEntries(reminders: ComputedReminder[], asOf: Date, annua
 
 /**
  * The next milestone checkup as a due entry, dated by projecting the miles left
- * at the vehicle's average rate. Null when it's already due (the app shows it)
- * or unprojectable.
+ * at the vehicle's average rate. The app calls a checkup due 3,000 miles early
+ * (MILESTONE_DUE_WINDOW), so a due one keeps its date here too, or its reminder
+ * would vanish months before its day. Null when done, skipped or unprojectable.
  */
 export function milestoneEntry(
   vehicleId: string,
@@ -119,8 +120,8 @@ export function milestoneEntry(
   annualMileage: number,
   asOf: Date,
 ): DueEntry | null {
-  if (!next || next.state !== 'upcoming' || next.milesAway == null) return null
-  const date = projectDueDate(next.milesAway, annualMileage, asOf)
+  if (!next || (next.state !== 'upcoming' && next.state !== 'due') || next.milesAway == null) return null
+  const date = projectDueDate(next.milesAway, annualMileage, asOf) ?? ranOutOn(next.milesAway, annualMileage, asOf)
   if (!date) return null
   return {
     uid: `${vehicleId}:milestone-${next.miles}@garage-log`,
