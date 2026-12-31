@@ -13,6 +13,13 @@ aggressively, every time.
 
 ## Open
 
+- **Carfax history from screenshots (2026-12-31).** David said yes to trying
+  it. Groundwork is on `claude/project-thread-91xss8`: more layouts parsed,
+  repeats unchecked, dates and mileage editable in Preview. Next: a screenshot
+  or PDF picker that feeds `parseHistoryText`. tesseract.js read a dark-mode
+  Carfax app screenshot well (about 6 MB, load it only on use). Waiting on real
+  Service History screenshots from David before building the picker.
+
 - **Web push alerts (2026-11-19).** Test notification works on David's
   iPhone (PR #99 merged, Worker live at coast-push.calendar-feed.workers.dev).
   Branch `feat/push-due-alerts` adds the five alert switches + hourly cron
