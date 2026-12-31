@@ -1,3 +1,4 @@
+import { roughDate } from './catchUp'
 import { SAFETY_CATEGORIES, urgencyValue, DEFAULT_ANNUAL_MILEAGE, type ComputedReminder } from './reminderEngine'
 import type { MaintenanceEvent, MaintenanceStatus } from '../types'
 import { formatMiles, formatShortDate } from './format'
@@ -183,6 +184,8 @@ function windowText(r: ComputedReminder): string | null {
 
 /** How far past due, spoken along the axis that's actually binding. */
 function overdueText(r: ComputedReminder): string {
+  // Counted from a rough answer, so an exact number would be made up.
+  if (r.rule.lastDoneGuessFrom != null) return 'likely past due'
   if (r.milesRemaining != null && r.milesRemaining <= 0) {
     return `${formatMiles(Math.abs(r.milesRemaining))} past due`
   }
@@ -515,7 +518,9 @@ export function serviceVerdict(r: ComputedReminder): VerdictSign {
   }
   const when = windowText(r)
   // The headline already says when; the sentence adds the anchor it's from.
-  const sentence = r.lastDone.date
+  const sentence = r.rule.lastDoneGuessFrom != null && r.lastDone.date
+    ? `Last done ${roughDate(r.lastDone.date, r.rule.lastDoneGuessFrom)}, by your own estimate.`
+    : r.lastDone.date
     ? `Last done ${formatShortDate(r.lastDone.date)}${r.lastDone.miles != null ? ` at ${formatMiles(r.lastDone.miles)}` : ''}.`
     : r.reason
   switch (r.status) {

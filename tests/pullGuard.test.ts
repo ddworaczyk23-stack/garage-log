@@ -11,7 +11,7 @@ describe('pull to refresh guard', () => {
   })
 
   it('never pulls on pages that are one long unsaved form', () => {
-    for (const r of ['/add-vehicle', '/import/veh-1', '/check/veh-1']) expect(mayPull(r, page(), [])).toBe(false)
+    for (const r of ['/add-vehicle', '/import/veh-1', '/catch-up/veh-1', '/check/veh-1']) expect(mayPull(r, page(), [])).toBe(false)
   })
 
   it('never pulls while a popup or an editor is open', () => {

@@ -18,6 +18,7 @@ import { Check } from './pages/Check'
 import { ShopBriefPage } from './pages/ShopBrief'
 import { Documents } from './pages/Documents'
 import { Costs } from './pages/Costs'
+import { CatchUp } from './pages/CatchUp'
 import { ImportHistory } from './pages/ImportHistory'
 import { Backup } from './pages/Backup'
 import { Debug } from './pages/Debug'
@@ -42,6 +43,7 @@ import { ReminderDebug } from './pages/ReminderDebug'
 //   #/documents/<vehicleId> -> …pre-filtered to one vehicle
 //   #/costs                 -> Cost summary (per-category spend)
 //   #/import/<vehicleId>    -> Import past service history
+//   #/catch-up/<vehicleId>  -> "When was it last done?", right after adding a car
 //   #/settings              -> Settings (sync account, links to Backup)
 //   #/backup                -> Backup & restore
 //   #/debug                 -> IndexedDB debug view
@@ -178,6 +180,8 @@ export function App() {
   else if (route === '/costs') page = <Costs />
   else if (route.startsWith('/import/'))
     page = <ImportHistory vehicleId={route.slice('/import/'.length)} />
+  else if (route.startsWith('/catch-up/'))
+    page = <CatchUp key={route} vehicleId={route.slice('/catch-up/'.length)} />
   else if (route === '/backup') page = <Backup />
   else if (route === '/settings') page = <Settings />
   else if (route === '/debug') page = <Debug />

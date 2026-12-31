@@ -14,6 +14,8 @@ export interface ParsedServiceRow {
   service: string
   /** Best-guess maintenance category, or null when nothing matched. */
   category: MaintenanceCategory | null
+  /** Carfax shortened the visit ("and 1 more service"): something is missing. */
+  hidden?: boolean
 }
 
 // Keyword → category rules, tried in order (first match wins). Order matters:
@@ -223,12 +225,16 @@ function cleanService(text: string): string {
 // Page furniture that ends the current record's service list.
 const CARFAX_BOUNDARY = /\(https:\/\//i
 const CARFAX_CHROME =
-  /^(edit record|add note|upload receipts|view receipt|add record|invite shop|back to top|rate service|something wrong|get help|products|resources|about us|contact us|learn more|dashboard|service history|maintenance schedule|repair costs|garage|download our|used cars|shop the app|carfax|terms of use|privacy|ad choices|your privacy|©)/i
+  /^(edit record|add service record|add note|upload receipts|view receipt|add record|invite shop|back to top|rate service|something wrong|get help|products|resources|about us|contact us|learn more|dashboard|service history|maintenance schedule|repair costs|garage|download our|used cars|shop the app|carfax|terms of use|privacy|ad choices|your privacy|©)/i
+// The Carfax app's buttons under a visit. A picture reader puts both on one line,
+// with stray marks where the icons are.
+const APP_BUTTONS = /\b(upload receipts?|rate service)\b/i
+const MORE_SERVICES = /^and (\d+) more services?\b/i
 // Print headers and footers ("7/10/26, 9:01 PM", "5/9", a bare address). A page
 // can break in the middle of a visit, so these are skipped without ending it.
 const PAGE_BREAK = /^(\d+\/\d+|https?:\/\/\S+|.*\b\d{1,2}:\d{2}\s*[ap]m\b.*)$/i
 const LABELS = /\b(date|odometer|not reported)\b:?/gi
-const SERVICES_LABEL = /\bservices performed\b:?/i
+const SERVICES_LABEL = /\bservices (?:performed|completed)\b:?/i
 // Carfax words every service as something done. A shop's name has no such word,
 // which is what tells "Take 5 Oil Change" (a shop) from "Oil changed".
 const DONE_WORD =
@@ -236,8 +242,9 @@ const DONE_WORD =
 
 /**
  * Parse pasted text into service rows. Reads three shapes, mixed or not:
- *  - CARFAX: shop, "Date", <date>, "Odometer", <miles>, "Services Performed",
- *    then one service per line. Labels may share a line with their values.
+ *  - CARFAX: shop, "Date", <date>, "Odometer", <miles>, "Services Performed"
+ *    (the app says "Services Completed"), then one service per line. Labels may
+ *    share a line with their values.
  *  - STACKED: the same without labels. A line holding only a date (and maybe
  *    a mileage) covers the lines under it.
  *  - ONE PER LINE: `date, miles, service`, in any order, any separator.
@@ -283,7 +290,7 @@ export function parseHistoryText(text: string): ParsedServiceRow[] {
   for (const raw of text.split(/\r?\n/)) {
     let line = raw.trim()
     if (!line || PAGE_BREAK.test(line)) continue
-    if (CARFAX_BOUNDARY.test(line) || CARFAX_CHROME.test(line)) {
+    if (CARFAX_BOUNDARY.test(line) || CARFAX_CHROME.test(line) || APP_BUTTONS.test(line)) {
       date = null
       miles = null
       inServices = false
@@ -341,7 +348,13 @@ export function parseHistoryText(text: string): ParsedServiceRow[] {
     if (labelled ? inServices : date !== null) {
       ended = true
       if (/^vehicle serviced$/i.test(line)) continue // Carfax's generic header
-      addRow(line, date, miles)
+      const more = line.match(MORE_SERVICES)
+      if (more) {
+        const service = `${more[1]} more service${more[1] === '1' ? '' : 's'} not shown`
+        rows.push({ date, miles, service, category: null, hidden: true })
+      } else {
+        addRow(line, date, miles)
+      }
       tail++
     } else if (!labelled && !sawHeader) {
       nameFirst = true
@@ -386,5 +399,5 @@ export function isAlreadyLogged(row: ParsedServiceRow, logged: LoggedService[]):
 
 /** Carfax's dashboard shows time left ("2 Months Left"), not past services. */
 export function looksLikeCarfaxDashboard(text: string): boolean {
-  return /\b(days?|months?|years?) left\b/i.test(text)
+  return /\b(days?|months?|years?) left\b|tread life remaining|dashboard score/i.test(text)
 }

@@ -131,6 +131,13 @@
     no price. Never type a price into a playbook.
   - `documents.ts`, `cost.ts`, `backup.ts`, `format.ts`, `vehicle.ts`,
     `vehicleIdentity.ts`, `importHistory.ts`, `practicalTiming.ts`.
+- **"When was it last done?"** (`pages/CatchUp.tsx`, `domain/catchUp.ts`,
+  `db/catchUp.ts`), shown once after a car is added. A rough answer only sets a
+  rule's last-done, flagged by `ReminderRule.lastDoneGuessFrom`; it is never an
+  event, and any real visit from that date on replaces it. Services read from a
+  Carfax screenshot are logged as real events.
+- **`src/components/screenReader.ts`** reads a screenshot on the device with
+  Tesseract: about 5 MB, served by Coast itself, downloaded on first use only.
 - **`src/db/calendarFeed.ts`** — live calendar feed. Uploads the .ics to the
   Worker in `worker/calendar-feed/` (Cloudflare Worker + D1, stores bytes
   only) so Apple/Google Calendar subscribe and get date changes by themselves.

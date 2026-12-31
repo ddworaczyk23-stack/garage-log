@@ -2379,6 +2379,61 @@ iframe.preview-media {
   min-width: 0;
   padding-inline: 10px;
 }
+/* "When was it last done?" (pages/CatchUp.tsx) */
+.catch-up .chip-field {
+  padding: 14px 0;
+  border-top: 0.5px solid var(--border);
+}
+.catch-up .chip-field:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.catch-up .chip-field legend {
+  float: left; /* a floated legend stays under the border-top */
+  width: 100%;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.catch-up .chip-field legend + * {
+  clear: both;
+}
+.catch-up .choice-chips {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.catch-up .choice-chip {
+  padding: 4px 2px;
+}
+.catch-up-note {
+  margin: 0 0 12px;
+}
+.catch-up-note:last-child {
+  margin-bottom: 0;
+}
+.catch-up > .notice,
+.catch-up-note + .notice {
+  margin: 0 0 12px;
+}
+.catch-up-reading {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+}
+.catch-up-fact {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--accent-tint);
+  color: var(--accent);
+  font: 600 0.875rem var(--font-sans);
+  cursor: pointer;
+}
 .import-row input[type='checkbox'] {
   width: auto;
   flex-shrink: 0;

@@ -176,6 +176,10 @@ export interface ReminderRule {
   // "already-replaced" override; drives the future due-date calculation.
   lastDoneDate: string | null
   lastDoneMiles: number | null
+  // Set when lastDone is the user's rough answer ("1 to 3 mo ago"), not a logged
+  // visit: the earliest date that answer allows. A real visit from then on
+  // replaces the guess even if it is a little older. Non-indexed (no schema bump).
+  lastDoneGuessFrom?: string
   // Manual status override + free-text note (see RuleOverride). null = none.
   override: RuleOverride | null
   notes: string | null

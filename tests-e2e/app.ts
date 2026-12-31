@@ -65,6 +65,7 @@ export async function addCar(page: Page, car: { year: string; make: string; mode
   await page.getByRole('button', { name: 'Next: review schedule' }).click()
   await page.getByLabel('Current miles').fill(car.miles)
   await page.getByRole('button', { name: 'Add car' }).click()
+  await page.getByRole('button', { name: 'Skip for now' }).click()
   await expect(page.getByText(`${car.model} is in your garage.`)).toBeVisible()
 }
 

@@ -82,7 +82,8 @@ export function ScheduleRow({ reminder: r, animate, reduced, estimated = false }
           </button>
           {(hasHistory || (eta && !unknown)) && (
             <span class="vd-row-reason">
-              {hasHistory && r.reason}
+              {hasHistory && (r.rule.lastDoneGuessFrom != null && r.status === 'overdue' ? 'Likely overdue' : r.reason)}
+              {r.rule.lastDoneGuessFrom != null && ' · from your estimate'}
               {eta && !unknown && (
                 <>
                   {hasHistory && <span class="sep"> · </span>}

@@ -159,9 +159,13 @@ export function latestMatchingEvent(
 export function applyEventToRule(
   rule: ReminderRule,
   event: MaintenanceEvent,
-): Pick<ReminderRule, 'lastDoneDate' | 'lastDoneMiles'> {
+): Pick<ReminderRule, 'lastDoneDate' | 'lastDoneMiles' | 'lastDoneGuessFrom'> {
   if (!matchesRule(event, rule)) {
     return { lastDoneDate: rule.lastDoneDate, lastDoneMiles: rule.lastDoneMiles }
+  }
+  // A rough answer gives way to any real visit it could have meant.
+  if (rule.lastDoneGuessFrom != null && event.date >= rule.lastDoneGuessFrom) {
+    return { lastDoneDate: event.date, lastDoneMiles: event.odometerMiles, lastDoneGuessFrom: undefined }
   }
   if (rule.lastDoneDate != null && rule.lastDoneDate >= event.date) {
     return { lastDoneDate: rule.lastDoneDate, lastDoneMiles: rule.lastDoneMiles }
