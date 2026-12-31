@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest'
 import {
   baselineCategories,
   groupIntoVisits,
+  isAlreadyLogged,
   isImportable,
+  looksLikeCarfaxDashboard,
   mapServiceToCategories,
   mapServiceToCategory,
   parseHistoryText,
@@ -237,5 +239,102 @@ describe('baselineCategories', () => {
       { date: '2026-01-04', miles: 4, service: 'd', category: null },
     ])
     expect(labels).toEqual(['Engine oil & filter', 'Tire rotation'])
+  })
+})
+
+describe('parseHistoryText: other layouts', () => {
+  const oil = { date: '2026-06-23', miles: 95170, service: 'Oil and filter changed', category: 'oil-change' }
+  const tires = { date: '2026-06-23', miles: 95170, service: 'Tires rotated', category: 'tire-rotation' }
+
+  it('reads labels that share a line with their values', () => {
+    expect(
+      parseHistoryText(
+        'Valvoline\nDate 06/23/2026 Odometer 95,170 mi\nServices Performed\nOil and filter changed\nTires rotated',
+      ),
+    ).toEqual([oil, tires])
+    expect(
+      parseHistoryText('Date: Jun 23, 2026\nOdometer: 95170\nServices Performed: Oil and filter changed'),
+    ).toEqual([oil])
+  })
+
+  it('keeps a plainly worded service at the end of a visit', () => {
+    const [row] = parseHistoryText('Date: June 23, 2026\nOdometer: 95170\nServices Performed\nOil change')
+    expect(row).toMatchObject({ date: '2026-06-23', miles: 95170, category: 'oil-change' })
+  })
+
+  it('reads a stacked list with no labels', () => {
+    expect(
+      parseHistoryText('Valvoline\n06/23/2026\n95,170 mi\nOil and filter changed\nTires rotated'),
+    ).toEqual([oil, tires])
+  })
+
+  it('reads written-out months and "miles", and rejects impossible dates', () => {
+    expect(parseHistoryText('June 23, 2026, 95,170 miles, Oil and filter changed')).toEqual([oil])
+    expect(parseHistoryText('13/45/2026, 95170, Oil and filter changed')).toEqual([])
+  })
+
+  it.each([
+    ['with labels', 'Services Performed\n'],
+    ['stacked', ''],
+  ])("does not log the next shop's name as a service (%s)", (_, label) => {
+    const rows = parseHistoryText(
+      `Valvoline\n06/23/2026\n95,170 mi\n${label}Tires rotated\nTake 5 Oil Change\n12/23/2025\n88,000 mi\n${label}Brakes checked`,
+    )
+    expect(rows.filter((r) => r.category).map((r) => [r.date, r.miles, r.category])).toEqual([
+      ['2026-06-23', 95170, 'tire-rotation'],
+      ['2025-12-23', 88000, 'brake-inspection'],
+    ])
+  })
+
+  it('keeps hand-typed stacked services that name no shop', () => {
+    const rows = parseHistoryText('06/23/2026\n95,170 mi\nOil change\n12/23/2025\n88,000 mi\nTire rotation')
+    expect(rows.map((r) => r.category)).toEqual(['oil-change', 'tire-rotation'])
+  })
+
+  it('never borrows a mileage from another visit', () => {
+    const rows = parseHistoryText(
+      'Date\n06/23/2026\nOdometer\n95,170 mi\nServices Performed\nTires rotated\nDate\n12/23/2025\nOdometer\nNot reported\nServices Performed\nBrakes checked',
+    )
+    expect(rows[1]).toMatchObject({ date: '2025-12-23', miles: null })
+  })
+
+  it('carries a visit across a printed page break', () => {
+    const rows = parseHistoryText(
+      'Date\n06/23/2026\nOdometer\n95,170 mi\nServices Performed\nOil and filter changed\n5/9\n7/10/26, 9:01 PM\nTires rotated',
+    )
+    expect(rows).toEqual([oil, tires])
+  })
+})
+
+describe('isAlreadyLogged', () => {
+  const row = { date: '2026-06-23', miles: 95170, service: 'Oil and filter changed', category: 'oil-change' as const }
+
+  it('matches the same service on the same day, primary or additional', () => {
+    expect(isAlreadyLogged(row, [{ date: '2026-06-23', category: 'oil-change' }])).toBe(true)
+    expect(
+      isAlreadyLogged(row, [
+        { date: '2026-06-23', category: 'coolant', additionalCategories: ['oil-change'] },
+      ]),
+    ).toBe(true)
+  })
+
+  it('does not match another day, another service, or a line only partly logged', () => {
+    expect(isAlreadyLogged(row, [{ date: '2026-06-22', category: 'oil-change' }])).toBe(false)
+    expect(isAlreadyLogged(row, [{ date: '2026-06-23', category: 'coolant' }])).toBe(false)
+    expect(
+      isAlreadyLogged({ ...row, service: 'Oil changed, tires rotated' }, [
+        { date: '2026-06-23', category: 'oil-change' },
+      ]),
+    ).toBe(false)
+  })
+})
+
+describe('the Carfax app dashboard', () => {
+  it('yields no services and is recognized', () => {
+    const text =
+      '10:11\nDashboard\nTruck\n103,266\nHistory-Based Value\n$14,490\nOil Change\n2\nMonths Left\nTire Rotation\n2 Months Left\nBrake Inspection\n6 Months Left\nAs of Today'
+    expect(parseHistoryText(text)).toEqual([])
+    expect(looksLikeCarfaxDashboard(text)).toBe(true)
+    expect(looksLikeCarfaxDashboard('06/23/2026, 95170, Left rear tire replaced')).toBe(false)
   })
 })

@@ -4,11 +4,13 @@ import { useQuery } from '../db/useQuery'
 import { importServiceRecords, type ImportableRecord } from '../db/importHistory'
 import {
   baselineCategories,
+  isAlreadyLogged,
   isImportable,
+  looksLikeCarfaxDashboard,
   parseHistoryText,
   type ParsedServiceRow,
 } from '../domain/importHistory'
-import { formatMiles, formatShortDate } from '../domain/format'
+import { formatMiles, formatShortDate, localDateISO, parseNumberInput } from '../domain/format'
 import { vehicleLabel } from '../domain/vehicle'
 import { PageHeader, SkeletonPage } from '../components/ui'
 import { Reveal } from '../components/motion/Reveal'
@@ -24,7 +26,9 @@ interface Props {
 }
 
 interface ReviewRow extends ParsedServiceRow {
-  included: boolean
+  /** The user's own tick, or null while Coast decides. */
+  included: boolean | null
+  editing: boolean
 }
 
 // Import past service history (route #/import/<vehicleId>). Paste text (e.g. a
@@ -34,6 +38,7 @@ interface ReviewRow extends ParsedServiceRow {
 // until "Import" is pressed.
 export function ImportHistory({ vehicleId }: Props) {
   const vehicle = useQuery(async () => (await db.vehicles.get(vehicleId)) ?? null, [vehicleId])
+  const logged = useQuery(() => db.events.where('vehicleId').equals(vehicleId).toArray(), [vehicleId])
   const [text, setText] = useState('')
   const [rows, setRows] = useState<ReviewRow[] | null>(null)
   const [importing, setImporting] = useState(false)
@@ -52,7 +57,11 @@ export function ImportHistory({ vehicleId }: Props) {
   }
 
   function parse() {
-    const parsed = parseHistoryText(text).map((r) => ({ ...r, included: isImportable(r) }))
+    const parsed = parseHistoryText(text).map((r) => ({
+      ...r,
+      included: null,
+      editing: false,
+    }))
     setRows(parsed)
     setDone(null)
   }
@@ -61,12 +70,19 @@ export function ImportHistory({ vehicleId }: Props) {
     setRows((prev) => prev && prev.map((r, idx) => (idx === i ? { ...r, ...patch } : r)))
   }
 
-  const included = (rows ?? []).filter(
-    (r) => r.included && r.date && r.miles != null && r.category,
-  )
+  const today = localDateISO(new Date())
+  // Worked out on every render, so fixing a date or category updates the row.
+  const review = (rows ?? []).map((row) => {
+    const future = row.date !== null && row.date > today
+    const ready = isImportable(row) && !future
+    const repeat = isAlreadyLogged(row, logged ?? [])
+    return { row, future, ready, repeat, on: ready && (row.included ?? !repeat) }
+  })
+  const included = review.filter((r) => r.on).map((r) => r.row)
+  const repeats = review.filter((r) => r.repeat).length
 
   async function runImport() {
-    if (!included.length || importing) return
+    if (!included.length || importing || !logged) return
     setImporting(true)
     const records: ImportableRecord[] = included.map((r) => ({
       date: r.date!,
@@ -194,23 +210,34 @@ export function ImportHistory({ vehicleId }: Props) {
               </h3>
               {rows.length === 0 ? (
                 <p class="muted small">
-                  No dated records found. Make sure each line has a date like 06/23/2026.
+                  {looksLikeCarfaxDashboard(text)
+                    ? 'No past services here. This looks like the Carfax dashboard, which only shows time left. Open Service History in Carfax and copy that instead.'
+                    : 'No dated records found. Make sure each service has a date, like 06/23/2026.'}
                 </p>
               ) : (
                 <>
                   <p class="muted small">
-                    Uncheck anything you don't want, or fix a category. Rows without a date,
-                    mileage, or category can't be imported. Services from the same day and
+                    Uncheck anything you don't want. Tap a date or mileage to fix it. Rows
+                    without a date, mileage, or category can't be imported. Services from the same day and
                     mileage are combined into one entry tagged with everything performed.
                   </p>
+                  {repeats > 0 && (
+                    <p class="muted small">
+                      {repeats === 1 ? '1 service is' : `${repeats} services are`} already in your
+                      log for that day, so {repeats === 1 ? "it's" : "they're"} unchecked.
+                    </p>
+                  )}
                   <ul class="import-list">
-                    {rows.map((r, i) => {
-                      const ready = r.date && r.miles != null && r.category
+                    {review.map(({ row: r, future, ready, repeat, on }, i) => {
+                      const facts = [
+                        r.date ? formatShortDate(r.date) : 'Add date',
+                        r.miles != null ? formatMiles(r.miles) : 'Add mileage',
+                      ].join(' · ')
                       return (
                         <li key={i} class={`import-row${ready ? '' : ' is-blocked'}`}>
                           <input
                             type="checkbox"
-                            checked={r.included && !!ready}
+                            checked={on}
                             disabled={!ready}
                             aria-label={`Include ${r.service}`}
                             onChange={(e) =>
@@ -219,10 +246,42 @@ export function ImportHistory({ vehicleId }: Props) {
                           />
                           <div class="import-row-main">
                             <span class="import-row-service">{r.service}</span>
-                            <span class="muted small">
-                              {r.date ? formatShortDate(r.date) : 'no date'} ·{' '}
-                              {r.miles != null ? formatMiles(r.miles) : 'no mileage'}
-                            </span>
+                            {r.editing ? (
+                              <div class="import-row-edit">
+                                <input
+                                  type="date"
+                                  max={today}
+                                  value={r.date ?? ''}
+                                  aria-label={`Date for ${r.service}`}
+                                  onChange={(e) =>
+                                    updateRow(i, { date: (e.target as HTMLInputElement).value || null })
+                                  }
+                                />
+                                <input
+                                  type="number"
+                                  inputMode="numeric"
+                                  min={0}
+                                  placeholder="Mileage"
+                                  value={r.miles ?? ''}
+                                  aria-label={`Mileage for ${r.service}`}
+                                  onInput={(e) => {
+                                    const n = parseNumberInput((e.target as HTMLInputElement).value)
+                                    updateRow(i, { miles: n !== null && n >= 0 ? Math.round(n) : null })
+                                  }}
+                                />
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                class="btn-link import-row-facts"
+                                aria-label={`Edit date and mileage for ${r.service}: ${facts}`}
+                                onClick={() => updateRow(i, { editing: true })}
+                              >
+                                {facts}
+                              </button>
+                            )}
+                            {future && <span class="muted small">This date is in the future.</span>}
+                            {repeat && <span class="muted small">Already logged</span>}
                           </div>
                           <select
                             class="import-row-cat"
@@ -231,7 +290,7 @@ export function ImportHistory({ vehicleId }: Props) {
                               const v = (e.target as HTMLSelectElement).value
                               updateRow(i, {
                                 category: (v || null) as MaintenanceCategory | null,
-                                included: !!v,
+                                included: v ? true : null,
                               })
                             }}
                           >
@@ -250,7 +309,7 @@ export function ImportHistory({ vehicleId }: Props) {
                     class="btn btn-end"
                     type="button"
                     onClick={runImport}
-                    disabled={!included.length || importing}
+                    disabled={!included.length || importing || !logged}
                   >
                     {importing
                       ? 'Importing…'

@@ -2348,16 +2348,36 @@ iframe.preview-media {
 }
 .import-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  padding: 8px 0;
+  gap: 8px 10px;
+  padding: 12px 0;
   border-top: 0.5px solid var(--border);
 }
 .import-row:first-child {
   border-top: none;
 }
-.import-row.is-blocked {
-  opacity: 0.55;
+.import-row.is-blocked .import-row-service {
+  color: var(--text-muted);
+}
+.import-row-facts {
+  align-self: flex-start;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 10px;
+  text-align: left;
+  font-size: 0.875rem;
+}
+.import-row-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0;
+}
+.import-row-edit input {
+  flex: 1 1 135px;
+  min-width: 0;
+  padding-inline: 10px;
 }
 .import-row input[type='checkbox'] {
   width: auto;
@@ -2375,14 +2395,11 @@ iframe.preview-media {
   font-weight: 600;
   font-size: 0.9rem;
   letter-spacing: -0.008em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
+/* On its own line, under the name rather than the checkbox. */
 .import-row-cat {
-  width: auto;
-  max-width: 46%;
-  flex-shrink: 0;
+  width: calc(100% - 30px);
+  margin-left: auto;
   font-size: 0.875rem;
   padding: 7px 8px;
 }

@@ -168,21 +168,31 @@ export function groupIntoVisits(rows: VisitRow[]): ImportVisit[] {
   })
 }
 
-const DATE_MDY = /\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/
+const DATE_MDY = /\b(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})\b/
 const DATE_ISO = /\b(\d{4})-(\d{2})-(\d{2})\b/
+// "Jun 23, 2026", "June 23 2026", "Sept. 3, 2025"
+const DATE_NAMED =
+  /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/i
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 
 function toISO(line: string): { iso: string; matched: string } | null {
   const iso = line.match(DATE_ISO)
-  if (iso) return { iso: `${iso[1]}-${iso[2]}-${iso[3]}`, matched: iso[0] }
+  if (iso) return checkedDate(iso[1], iso[2], iso[3], iso[0])
   const mdy = line.match(DATE_MDY)
-  if (mdy) {
-    const mm = mdy[1].padStart(2, '0')
-    const dd = mdy[2].padStart(2, '0')
-    let yyyy = mdy[3]
-    if (yyyy.length === 2) yyyy = `20${yyyy}`
-    return { iso: `${yyyy}-${mm}-${dd}`, matched: mdy[0] }
+  if (mdy) return checkedDate(mdy[3].length === 2 ? `20${mdy[3]}` : mdy[3], mdy[1], mdy[2], mdy[0])
+  const named = line.match(DATE_NAMED)
+  if (named) {
+    const month = MONTHS.indexOf(named[1].toLowerCase()) + 1
+    return checkedDate(named[3], String(month), named[2], named[0])
   }
   return null
+}
+
+/** Null for a date that can't exist (13/45/2026), so a misread is never saved. */
+function checkedDate(y: string, m: string, d: string, matched: string) {
+  const daysInMonth = new Date(Date.UTC(Number(y), Number(m), 0)).getUTCDate()
+  if (Number(m) < 1 || Number(m) > 12 || Number(d) < 1 || Number(d) > daysInMonth) return null
+  return { iso: `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`, matched }
 }
 
 // A comma-grouped number (95,170) or a bare 3–7 digit run, optionally followed
@@ -190,7 +200,7 @@ function toISO(line: string): { iso: string; matched: string } | null {
 // go down to 3 digits so a legitimate low odometer (e.g. a break-in service at
 // 850 mi) isn't dropped; 1–2 digit tokens stay excluded since those are almost
 // always quantities ("4 tires") rather than an odometer.
-const MILES_WITH_UNIT = /(\d{1,3}(?:,\d{3})+|\d+)\s*mi\b/i
+const MILES_WITH_UNIT = /(\d{1,3}(?:,\d{3})+|\d+)\s*(?:miles|mi)\b\.?/i
 const MILES_BARE = /\b(\d{1,3}(?:,\d{3})+|\d{3,7})\b/
 
 function extractMiles(text: string): { miles: number; matched: string } | null {
@@ -203,105 +213,138 @@ function extractMiles(text: string): { miles: number; matched: string } | null {
 
 function cleanService(text: string): string {
   return text
-    .replace(/\b(odometer|date|services? performed|mi)\b/gi, ' ')
+    .replace(/\b(odometer|date|services? performed|miles|mi)\b/gi, ' ')
     .replace(/[|\t,]+/g, ' ')
     .replace(/\s{2,}/g, ' ')
     .replace(/^[\s\-–—:]+|[\s\-–—:]+$/g, '')
     .trim()
 }
 
-/**
- * Parse pasted text into service rows. Auto-detects two shapes:
- *  - CARFAX BLOCK (what you get copying a Carfax "Service History" page): each
- *    record spans lines — shop, "Date", <date>, "Odometer", <miles>, "Services
- *    Performed", then one service per line. Detected by the "Services Performed"
- *    label.
- *  - ONE-PER-LINE (`date, miles, service`): the compact fallback format; field
- *    order and separators (comma / tab / pipe / spaces) don't matter.
- * Either way, noise lines just map to a null category and are excluded in the
- * review step, so a rough paste is safe.
- */
-export function parseHistoryText(text: string): ParsedServiceRow[] {
-  if (/services performed/i.test(text)) return parseCarfaxBlocks(text)
-  return parseLines(text)
-}
-
-function parseLines(text: string): ParsedServiceRow[] {
-  const rows: ParsedServiceRow[] = []
-  for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.trim()
-    if (!line) continue
-
-    const date = toISO(line)
-    if (!date) continue // no date → not a record line
-
-    const withoutDate = line.replace(date.matched, ' ')
-    const milesHit = extractMiles(withoutDate)
-    const withoutMiles = milesHit ? withoutDate.replace(milesHit.matched, ' ') : withoutDate
-
-    const service = cleanService(withoutMiles)
-    if (!service) continue // date only, no description → skip
-
-    rows.push({
-      date: date.iso,
-      miles: milesHit ? milesHit.miles : null,
-      service,
-      category: mapServiceToCategory(service),
-    })
-  }
-  return rows
-}
-
-// A new shop or Carfax page chrome — ends the current record's service list.
+// Page furniture that ends the current record's service list.
 const CARFAX_BOUNDARY = /\(https:\/\//i
 const CARFAX_CHROME =
-  /^(edit record|add note|upload receipts|view receipt|add record|invite shop|back to top|rate service|something wrong|get help|products|resources|about us|contact us|learn more|dashboard|service history|maintenance schedule|repair costs|garage|download our|used cars|shop the app|carfax|terms of use|privacy|ad choices|your privacy|©|\d+\/\d+$)/i
-const MILES_ONLY = /^([\d,]+)\s*mi\b/i
+  /^(edit record|add note|upload receipts|view receipt|add record|invite shop|back to top|rate service|something wrong|get help|products|resources|about us|contact us|learn more|dashboard|service history|maintenance schedule|repair costs|garage|download our|used cars|shop the app|carfax|terms of use|privacy|ad choices|your privacy|©)/i
+// Print headers and footers ("7/10/26, 9:01 PM", "5/9", a bare address). A page
+// can break in the middle of a visit, so these are skipped without ending it.
+const PAGE_BREAK = /^(\d+\/\d+|https?:\/\/\S+|.*\b\d{1,2}:\d{2}\s*[ap]m\b.*)$/i
+const LABELS = /\b(date|odometer|not reported)\b:?/gi
+const SERVICES_LABEL = /\bservices performed\b:?/i
+// Carfax words every service as something done. A shop's name has no such word,
+// which is what tells "Take 5 Oil Change" (a shop) from "Oil changed".
+const DONE_WORD =
+  /\b(changed|replaced|cleaned|checked|rotated|balanced|performed|inspected|completed|flushed|installed|mounted|serviced|repaired|tested|adjusted|aligned|reset|added|filled|topped|lubricated|updated|issued|renewed|recommended|reported|passed)\b/i
 
-/** Extract records from Carfax-style multi-line blocks. Tracks the current
- * date/mileage as the labels go by and emits one row per service line under
- * "Services Performed". Generic "Vehicle serviced" headers are skipped; anything
- * unrecognized still comes through with a null category for the user to sort out. */
-function parseCarfaxBlocks(text: string): ParsedServiceRow[] {
+/**
+ * Parse pasted text into service rows. Reads three shapes, mixed or not:
+ *  - CARFAX: shop, "Date", <date>, "Odometer", <miles>, "Services Performed",
+ *    then one service per line. Labels may share a line with their values.
+ *  - STACKED: the same without labels. A line holding only a date (and maybe
+ *    a mileage) covers the lines under it.
+ *  - ONE PER LINE: `date, miles, service`, in any order, any separator.
+ * A value that can't be read stays null, never borrowed from another visit, and
+ * the review step asks for it. Noise maps to a null category and isn't imported.
+ */
+export function parseHistoryText(text: string): ParsedServiceRow[] {
+  const labelled = SERVICES_LABEL.test(text)
   const rows: ParsedServiceRow[] = []
-  let curDate: string | null = null
-  let curMiles: number | null = null
+  let date: string | null = null
+  let miles: number | null = null
   let inServices = false
+  let ended = false // the current visit already listed its services
+  let nameFirst = labelled // visits open with a shop name
+  let sawHeader = false
+  let odometerNext = false
+  let tail = 0 // rows added since the last header, for spotting a shop name
+
+  // The lines just above a new visit can be its shop's name, already read as
+  // services of the visit before. Leave those for the user to categorize.
+  const uncategorizeShopName = () => {
+    if (!nameFirst) return
+    const most = Math.min(tail, labelled ? 3 : 1)
+    for (let i = rows.length - 1; i >= rows.length - most; i--) {
+      if (DONE_WORD.test(rows[i].service)) break
+      rows[i].category = null
+    }
+  }
+  const startHeader = () => {
+    if (ended) {
+      uncategorizeShopName()
+      date = null
+      miles = null
+      ended = false
+    }
+    tail = 0
+    inServices = false
+    sawHeader = true
+  }
+  const addRow = (service: string, d: string | null, m: number | null) =>
+    rows.push({ date: d, miles: m, service, category: mapServiceToCategory(service) })
 
   for (const raw of text.split(/\r?\n/)) {
-    const l = raw.trim()
-    if (!l) continue
+    let line = raw.trim()
+    if (!line || PAGE_BREAK.test(line)) continue
+    if (CARFAX_BOUNDARY.test(line) || CARFAX_CHROME.test(line)) {
+      date = null
+      miles = null
+      inServices = false
+      ended = false
+      tail = 0
+      continue
+    }
 
-    if (CARFAX_BOUNDARY.test(l) || CARFAX_CHROME.test(l)) {
-      // next shop / page furniture → close the block and start a fresh record
-      inServices = false
-      curDate = null
-      curMiles = null
+    const label = line.match(SERVICES_LABEL)
+    const head = label ? line.slice(0, label.index) : line
+    const hit = toISO(head)
+    const labelledMiles = odometerNext || /\bodometer\b/i.test(head)
+    odometerNext = /\bodometer\b:?\s*$/i.test(head)
+    const afterDate = hit ? head.replace(hit.matched, ' ') : head
+    // A bare number is only a mileage next to a date, after "Odometer", or alone
+    // with a comma. Otherwise it's part of a service ("4 tires replaced").
+    const unit = afterDate.match(MILES_WITH_UNIT)
+    const milesHit =
+      hit || labelledMiles || unit || /^\d{1,3}(,\d{3})+$/.test(afterDate.trim())
+        ? extractMiles(afterDate)
+        : null
+    const rest = (milesHit ? afterDate.replace(milesHit.matched, ' ') : afterDate)
+      .replace(LABELS, ' ')
+      .replace(/^[\s|,:·•\-–—]+|[\s|,:·•\-–—]+$/g, '')
+
+    const isHeader =
+      !rest || (labelled && hit !== null && (!inServices || milesHit !== null))
+    if (isHeader) {
+      if (hit || milesHit || head.trim()) startHeader()
+      if (hit) {
+        // A second date with nothing listed in between is another visit.
+        if (date !== null) miles = null
+        date = hit.iso
+      }
+      if (milesHit) miles = milesHit.miles
+    } else if (!labelled && hit) {
+      // A whole record on one line.
+      const service = cleanService(rest)
+      if (service) addRow(service, hit.iso, milesHit ? milesHit.miles : null)
+      date = null
+      miles = null
+      ended = false
+      tail = 0
       continue
     }
-    if (/^date$/i.test(l) || /^odometer$/i.test(l)) {
-      inServices = false
-      continue
-    }
-    if (/^services performed$/i.test(l)) {
+
+    if (label) {
       inServices = true
+      line = line.slice(label.index! + label[0].length).trim()
+      if (!line) continue
+    } else if (isHeader) {
       continue
     }
-    const dateOnly = toISO(l)
-    if (dateOnly && l.replace(/\s/g, '').length <= 10) {
-      curDate = dateOnly.iso
-      inServices = false
-      continue
-    }
-    const milesOnly = l.match(MILES_ONLY)
-    if (milesOnly) {
-      curMiles = Number(milesOnly[1].replace(/,/g, ''))
-      inServices = false
-      continue
-    }
-    if (inServices) {
-      if (/^vehicle serviced$/i.test(l)) continue // Carfax generic header, not a service
-      rows.push({ date: curDate, miles: curMiles, service: l, category: mapServiceToCategory(l) })
+
+    if (labelled ? inServices : date !== null) {
+      ended = true
+      if (/^vehicle serviced$/i.test(line)) continue // Carfax's generic header
+      addRow(line, date, miles)
+      tail++
+    } else if (!labelled && !sawHeader) {
+      nameFirst = true
     }
   }
   return rows
@@ -319,4 +362,29 @@ export function baselineCategories(rows: ParsedServiceRow[]): string[] {
     if (r.category) set.add(CATEGORY_LABELS[r.category])
   }
   return [...set].sort()
+}
+
+/** The parts of a logged service that decide whether a row repeats it. */
+export interface LoggedService {
+  date: string
+  category?: MaintenanceCategory
+  additionalCategories?: MaintenanceCategory[]
+}
+
+/** True when everything the row names is already logged for that day. Mileage is
+ * left out on purpose: a hand-typed one is often a few miles off Carfax's. */
+export function isAlreadyLogged(row: ParsedServiceRow, logged: LoggedService[]): boolean {
+  if (!row.date || !row.category) return false
+  const have = new Set<MaintenanceCategory>()
+  for (const e of logged) {
+    if (e.date !== row.date) continue
+    if (e.category) have.add(e.category)
+    for (const c of e.additionalCategories ?? []) have.add(c)
+  }
+  return [row.category, ...mapServiceToCategories(row.service)].every((c) => have.has(c))
+}
+
+/** Carfax's dashboard shows time left ("2 Months Left"), not past services. */
+export function looksLikeCarfaxDashboard(text: string): boolean {
+  return /\b(days?|months?|years?) left\b/i.test(text)
 }
