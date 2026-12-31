@@ -6,6 +6,9 @@
 //   npm run catalog                    download from fueleconomy.gov
 //   npm run catalog -- vehicles.csv    use a local copy (.csv or .csv.zip)
 //
+// If EPA's site is down, it keeps the copy the live Coast site already has, so
+// a deploy can't wipe the lists (fueleconomy.gov was down for weeks in 2026-12).
+//
 // The app reads these files in src/services/catalogBundle.ts. Without them it
 // still works, using the slower live lookups.
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
@@ -13,6 +16,9 @@ import { pathToFileURL } from 'node:url'
 import { inflateRawSync } from 'node:zlib'
 
 const SOURCE = 'https://www.fueleconomy.gov/feg/epadata/vehicles.csv.zip'
+const LIVE_COPY = 'https://ddworaczyk23-stack.github.io/garage-log/catalog/'
+// EPA lists about 145 makes. Far fewer means a broken file, not a real list.
+const MIN_MAKES = 100
 const OUT_DIR = new URL('../public/catalog/', import.meta.url)
 
 /** Same rule as catalogSlug() in src/services/catalogBundle.ts. */
@@ -115,19 +121,72 @@ export function buildBundles(rows) {
   return bundles
 }
 
-async function main() {
-  const path = process.argv[2]
-  let raw
-  if (path) raw = await readFile(path)
-  else {
-    const res = await fetch(SOURCE)
-    if (!res.ok) throw new Error(`EPA download failed: ${res.status}`)
-    raw = Buffer.from(await res.arrayBuffer())
-  }
-  const isZip = raw[0] === 0x50 && raw[1] === 0x4b
-  const bundles = buildBundles(parseCsv((isZip ? unzipCsv(raw) : raw).toString('utf8')))
-  if (!bundles.size) throw new Error('EPA CSV had no vehicles')
+/** The live copy exists but didn't answer: shipping now would wipe it. */
+export class CopyUnreachable extends Error {}
 
+/** GET with a time limit and two more tries. A 404 is an answer, not a failure. */
+async function get(url, { fetch: ask = fetch, wait = 3000 } = {}) {
+  let problem
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, wait))
+    try {
+      const res = await ask(url, { signal: AbortSignal.timeout(60_000) })
+      if (res.ok) return Buffer.from(await res.arrayBuffer())
+      if (res.status === 404) return null
+      problem = res.status
+    } catch (err) {
+      problem = err.message
+    }
+  }
+  throw new Error(`${url}: ${problem}`)
+}
+
+const full = (bundles, minMakes) => {
+  if (bundles.size < minMakes) throw new Error(`only ${bundles.size} makes`)
+  return bundles
+}
+
+/** Today's list from EPA. */
+export async function fromEpa({ minMakes = MIN_MAKES, ...net } = {}) {
+  const zip = await get(SOURCE, net)
+  if (!zip) throw new Error(`${SOURCE}: 404`)
+  return full(buildBundles(parseCsv(unzipCsv(zip).toString('utf8'))), minMakes)
+}
+
+/** The list on the live site: { bundles, saved }, or null when it has none worth keeping. */
+export async function fromLiveSite({ minMakes = MIN_MAKES, ...net } = {}) {
+  const read = async (name) => {
+    let body
+    try {
+      body = await get(`${LIVE_COPY}${name}.json`, net)
+    } catch (err) {
+      throw new CopyUnreachable(err.message)
+    }
+    return body && JSON.parse(body.toString('utf8'))
+  }
+  try {
+    const index = await read('index')
+    if (!index) return null
+    const bundles = new Map()
+    for (let i = 0; i < index.makes.length; i += 10) {
+      const slugs = index.makes.slice(i, i + 10)
+      const loaded = await Promise.all(slugs.map(read))
+      slugs.forEach((slug, n) => {
+        const bundle = loaded[n]
+        if (!bundle?.years || catalogSlug(bundle.make) !== slug) throw new Error(`${slug} is damaged`)
+        bundles.set(slug, bundle)
+      })
+    }
+    return { bundles: full(bundles, minMakes), saved: index.saved }
+  } catch (err) {
+    if (err instanceof CopyUnreachable) throw err
+    // Damaged for good, so waiting won't help: carry on without it.
+    console.log(`catalog: the live copy can't be used (${err.message})`)
+    return null
+  }
+}
+
+async function save(bundles, saved) {
   await rm(OUT_DIR, { recursive: true, force: true })
   await mkdir(OUT_DIR, { recursive: true })
   let bytes = 0
@@ -136,12 +195,32 @@ async function main() {
     bytes += json.length
     await writeFile(new URL(`${slug}.json`, OUT_DIR), json)
   }
-  console.log(`catalog: ${bundles.size} makes, ${(bytes / 1e6).toFixed(1)} MB -> public/catalog/`)
+  // What the next deploy reads if EPA is down. No make is called "index".
+  await writeFile(new URL('index.json', OUT_DIR), JSON.stringify({ saved, makes: [...bundles.keys()] }))
+  console.log(`catalog: ${bundles.size} makes, ${(bytes / 1e6).toFixed(1)} MB, EPA data from ${saved} -> public/catalog/`)
+}
+
+async function main() {
+  const today = new Date().toISOString().slice(0, 10)
+  const path = process.argv[2]
+  if (path) {
+    const raw = await readFile(path)
+    const isZip = raw[0] === 0x50 && raw[1] === 0x4b
+    return save(full(buildBundles(parseCsv((isZip ? unzipCsv(raw) : raw).toString('utf8'))), 1), today)
+  }
+  try {
+    return await save(await fromEpa(), today)
+  } catch (err) {
+    console.log(`::warning::EPA car list failed (${err.message}). Looking for the live copy.`)
+  }
+  const copy = await fromLiveSite()
+  if (copy) return save(copy.bundles, copy.saved)
+  console.log('::warning::No car lists in this build: EPA is down and the live site has no copy. Add a car uses live lookups.')
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   main().catch((err) => {
-    console.error(err.message)
+    console.error(err instanceof CopyUnreachable ? `The live site has car lists but didn't answer, so this build would wipe them. Run it again. (${err.message})` : err.message)
     process.exit(1)
   })
 }

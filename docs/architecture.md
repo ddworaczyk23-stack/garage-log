@@ -176,7 +176,8 @@
   `public/catalog/<make>.json`, built at deploy time by
   `scripts/build-vehicle-catalog.mjs` (`npm run catalog`) from the EPA's full
   vehicle CSV, so models and trims fill instantly and offline (service worker
-  runtime cache). Gitignored; absent in local dev unless you run the script.
+  runtime cache). If EPA is down, the deploy reuses the live site's copy
+  (listed in `catalog/index.json`). Gitignored; absent in local dev unless you run the script.
   The live lookups fill gaps: `vehicleCatalog.ts` (NHTSA models; merges in
   models EPA doesn't rate, e.g. heavy-duty pickups) and `trimCatalog.ts`
   (EPA menus, used only when a year isn't bundled). EPA has no badge

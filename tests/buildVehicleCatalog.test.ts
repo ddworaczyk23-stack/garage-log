@@ -1,6 +1,6 @@
 import { deflateRawSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { buildBundles, parseCsv, unzipCsv } from '../scripts/build-vehicle-catalog.mjs'
+import { buildBundles, CopyUnreachable, fromEpa, fromLiveSite, parseCsv, unzipCsv } from '../scripts/build-vehicle-catalog.mjs'
 
 const HEADER = 'id,year,make,model,baseModel,displ,cylinders,trany,drive,tCharger,sCharger,atvType,fuelType,city08'
 
@@ -77,5 +77,44 @@ describe('unzipCsv', () => {
 
   it('rejects a non-zip', () => {
     expect(() => unzipCsv(Buffer.from('not a zip at all, just text here'))).toThrow(/not a zip/)
+  })
+})
+
+describe('when EPA is down', () => {
+  const FORD = { make: 'Ford', years: { '2020': { F150: [[1, 2.7, 6, '', '', 1, 0, '', '']] } } }
+  const AUDI = { make: 'Audi', years: {} }
+  const LIVE: Record<string, unknown> = { index: { saved: '2026-12-09', makes: ['ford', 'audi'] }, ford: FORD, audi: AUDI }
+  const site = (files: Record<string, unknown>, status = 404) => ({
+    minMakes: 2,
+    wait: 0,
+    fetch: async (url: string) => {
+      const file = files[url.split('/').pop()!.replace('.json', '')]
+      return file ? new Response(JSON.stringify(file)) : new Response('', { status })
+    },
+  })
+
+  it('reports the failure instead of an empty list', async () => {
+    await expect(fromEpa(site({}, 503))).rejects.toThrow(/503/)
+  })
+
+  it('keeps the live copy, with the date it came from EPA', async () => {
+    const copy = await fromLiveSite(site(LIVE))
+    expect(copy!.saved).toBe('2026-12-09')
+    expect(Object.fromEntries(copy!.bundles)).toEqual({ ford: FORD, audi: AUDI })
+  })
+
+  it('carries on when the live site has no copy', async () => {
+    expect(await fromLiveSite(site({}))).toBeNull()
+  })
+
+  it('carries on when the copy is damaged or cut short', async () => {
+    expect(await fromLiveSite(site({ ...LIVE, audi: undefined }))).toBeNull()
+    expect(await fromLiveSite(site({ ...LIVE, audi: { make: 'Ford', years: {} } }))).toBeNull()
+    expect(await fromLiveSite({ ...site(LIVE), minMakes: 100 })).toBeNull()
+  })
+
+  it('stops when a copy exists but the live site is not answering', async () => {
+    await expect(fromLiveSite(site({ ...LIVE, audi: undefined }, 503))).rejects.toBeInstanceOf(CopyUnreachable)
+    await expect(fromLiveSite(site({}, 503))).rejects.toBeInstanceOf(CopyUnreachable)
   })
 })
