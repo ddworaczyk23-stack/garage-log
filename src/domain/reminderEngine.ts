@@ -330,7 +330,7 @@ export function computeReminder(rule: ReminderRule, inputs: ReminderInputs): Com
   if (rule.override?.kind === 'dealer-performed') reasonParts.push('dealer performed')
   if (rule.override?.kind === 'diy') reasonParts.push('DIY')
   if (rule.override?.kind === 'replace-at-next-interval') {
-    reasonParts.push('flagged to replace at next interval')
+    reasonParts.push('planned for when it’s next due')
   }
 
   return {
