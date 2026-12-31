@@ -557,6 +557,23 @@ dialog.sheet.is-in::backdrop {
   .sheet-seg button { transition: color 0.2s ease; }
 }
 
+/* ---------- A filtered list rearranges itself (motion/Reflow.tsx) ---------- */
+.reflow {
+  position: relative;
+}
+/* Rows on their way out, under the ones that stay. */
+.reflow-gone {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.reflow-gone > * {
+  position: absolute;
+}
+.reflow [data-reflow] {
+  position: relative;
+}
+
 /* ---------- Mileage that rolls like an odometer (motion/Rolling.tsx) ---------- */
 .roll {
   white-space: nowrap;
