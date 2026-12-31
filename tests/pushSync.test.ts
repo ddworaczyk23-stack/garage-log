@@ -8,8 +8,8 @@ describe('syncLine', () => {
     expect(syncLine({}, now)).toBeNull()
   })
   it('shows how long ago the last sync was', () => {
-    expect(syncLine({ lastSyncAt: '2026-12-16T11:55:00Z' }, now)).toEqual({ text: 'Alerts last synced 5 min ago.', isError: false })
-    expect(syncLine({ lastSyncAt: '2026-12-14T12:00:00Z' }, now)?.text).toBe('Alerts last synced 2 days ago.')
+    expect(syncLine({ lastSyncAt: '2026-12-16T11:55:00Z' }, now)).toEqual({ text: '5 min ago', isError: false })
+    expect(syncLine({ lastSyncAt: '2026-12-14T12:00:00Z' }, now)?.text).toBe('2 days ago')
   })
   it('shows the last error, and when it last worked', () => {
     const line = syncLine({ lastSyncAt: '2026-12-15T12:00:00Z', lastError: 'Could not reach the server.', lastErrorAt: '2026-12-16T10:00:00Z' }, now)

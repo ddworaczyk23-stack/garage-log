@@ -482,6 +482,37 @@ export function EmptyState({
   )
 }
 
+/** One setting: its name and a line on what it does, with the on/off switch on the right. */
+export function SwitchRow({ label, hint, on, disabled, onChange }: {
+  label: string
+  hint: string
+  on: boolean
+  disabled?: boolean
+  onChange: (on: boolean) => void
+}) {
+  const hintId = useId()
+  return (
+    <div class="switch-row">
+      <span class="switch-row-main">
+        <span class="switch-row-title">{label}</span>
+        <span id={hintId} class="muted small">{hint}</span>
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={label}
+        aria-describedby={hintId}
+        class="schedule-switch"
+        disabled={disabled}
+        onClick={() => onChange(!on)}
+      >
+        <i />
+      </button>
+    </div>
+  )
+}
+
 /**
  * Two-step destructive button: the first click "arms" it and reveals an explicit
  * confirm + cancel, so a delete/remove/restore always takes a deliberate second
@@ -496,6 +527,7 @@ export function ConfirmButton({
   busyLabel = 'Working…',
   onConfirm,
   removes,
+  note,
   class: className = 'btn-link btn-link-danger',
 }: {
   label: string
@@ -505,6 +537,8 @@ export function ConfirmButton({
   /** Selector of the row around this button that the action deletes. It folds
    *  away first, so the rows below glide up instead of jumping. */
   removes?: string
+  /** What will happen, shown above the two buttons once the first is tapped. */
+  note?: string
   class?: string
 }) {
   const [armed, setArmed] = useState(false)
@@ -528,6 +562,7 @@ export function ConfirmButton({
 
   return (
     <>
+      {note && <p class="confirm-note" role="status">{note}</p>}
       <span class="confirm-inline">
         <button
           type="button"
