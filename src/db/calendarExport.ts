@@ -13,8 +13,17 @@ import { vehicleLabel } from '../domain/vehicle'
 /**
  * Gather the current device's upcoming calendar items. Kept outside the UI so
  * the future live feed can reuse the exact same selection and projection.
+ *
+ * `since`: the day this calendar or these alerts were switched on. An event
+ * whose day has passed is only kept (visitCalendarItems) when it was announced,
+ * so its day must be later than that. Left out when nothing was announced
+ * before (a downloaded file): what is still ahead then gets its own event.
  */
-export async function collectCalendarItems(vehicleId: string | undefined, asOf: Date): Promise<CalendarItem[]> {
+export async function collectCalendarItems(
+  vehicleId: string | undefined,
+  asOf: Date,
+  since?: string,
+): Promise<CalendarItem[]> {
   const vehicles = vehicleId
     ? [await db.vehicles.get(vehicleId)].filter((v) => !!v)
     : await db.vehicles.toArray()
@@ -31,7 +40,9 @@ export async function collectCalendarItems(vehicleId: string | undefined, asOf: 
       const checkup = milestoneEntry(v.id, next, mileage.annualMileage, asOf)
       if (checkup) entries.push(checkup)
     }
-    out.push(...visitCalendarItems({ id: v.id, name, changedOn: mileage?.lastActual.asOfDate }, entries, asOf, appUrl))
+    const logged = mileage?.lastActual.asOfDate
+    const changedOn = since != null && logged ? (logged > since ? logged : since) : undefined
+    out.push(...visitCalendarItems({ id: v.id, name, changedOn }, entries, asOf, appUrl))
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title))
 }

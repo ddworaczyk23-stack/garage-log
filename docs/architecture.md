@@ -124,7 +124,7 @@
   - `calendar.ts` — .ics export for "Add reminders to Calendar"
     (`components/CalendarExport.tsx`, on Dashboard + schedule card). No server:
     the phone's Calendar delivers the alerts (one alert, 9am on the due day). A
-    car's services due within `VISIT_WINDOW_DAYS` (14) of the first share one
+    car's services due within `VISIT_WINDOW_DAYS` (7) of the first share one
     event on the first due date; an event whose day passed stays put while a
     service in it is still ahead (no new alert for the leftovers). Phone alerts
     use the same events. Never-logged items excluded; 12-month horizon.

@@ -147,7 +147,7 @@ export function CalendarExport({ vehicleId }: { vehicleId?: string }) {
           Add reminders to Calendar
         </button>
         <InfoTip label="Calendar reminders">
-          One alert at 9am on the due date. A car's services due within two weeks of each other share one event, on the first due date. The live calendar updates by itself. A downloaded file is a one-time copy.
+          One alert at 9am on the due date. A car's services due within a week of each other share one event, on the first due date. The live calendar updates by itself. A downloaded file is a one-time copy.
         </InfoTip>
         {last && <span class="muted small">Last added {formatShortDate(last)}</span>}
       </div>

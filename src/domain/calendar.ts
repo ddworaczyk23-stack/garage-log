@@ -28,8 +28,8 @@ export interface CalendarItem {
 /** How far ahead to export. */
 export const CALENDAR_HORIZON_DAYS = 365
 
-/** Services due this many days or less after the first one share its event. */
-export const VISIT_WINDOW_DAYS = 14
+/** Services due this many days or less after the first one share its event (David, 2026-12-31: a week at most). */
+export const VISIT_WINDOW_DAYS = 7
 
 /** A compact, shareable plain-text list of upcoming calendar items. */
 export function calendarText(items: CalendarItem[]): string {
@@ -139,8 +139,9 @@ export function milestoneEntry(
  * An event whose day has passed stays put while a service in it is still ahead.
  * Otherwise an ignored visit would come back the next morning as a new event,
  * with a new alert, for the services left in it. That only holds when the date
- * was already known back then, so past entries count only if nothing was logged
- * for the car on or after that day (`changedOn`: its newest reading or service).
+ * was announced back then, so past entries count only when they fall after
+ * `changedOn`: the car's newest reading or service, or the day the calendar was
+ * switched on if that is later. Without it, nothing past counts.
  */
 export function visitCalendarItems(
   vehicle: { id: string; name: string; changedOn?: string },

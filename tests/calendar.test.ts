@@ -77,9 +77,9 @@ describe('visitCalendarItems', () => {
     ])
   })
 
-  it('measures 14 days from the first service, so events never chain', () => {
-    const items = events([rotation('2027-01-01'), inspection('2027-01-15'), oil('2027-01-16')])
-    expect(items.map((it) => [it.date, it.services?.length ?? 1])).toEqual([['2027-01-01', 2], ['2027-01-16', 1]])
+  it('measures 7 days from the first service, so events never chain', () => {
+    const items = events([rotation('2027-01-01'), inspection('2027-01-08'), oil('2027-01-09')])
+    expect(items.map((it) => [it.date, it.services?.length ?? 1])).toEqual([['2027-01-01', 2], ['2027-01-09', 1]])
   })
 
   it('skips never-logged, past and out-of-horizon items', () => {
