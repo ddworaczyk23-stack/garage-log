@@ -15,7 +15,7 @@ export function routeDepth(route: string): number {
   if (route === '/template' || route === '/reminders-debug') return 3
   if (route === '/debug') return 2
   if (/^\/(vehicle|check|documents)\//.test(route)) return 1
-  if (/^\/(add-vehicle|costs|backup)$/.test(route)) return 1
+  if (/^\/(add-vehicle|costs|backup|privacy|terms)$/.test(route)) return 1
   return 0
 }
 

@@ -13,6 +13,12 @@ aggressively, every time.
 
 ## Open
 
+- **Privacy, terms, 404 page, visit counter (2027-01-01).** After the merge:
+  apply `worker/push` migration 0004 and deploy the push Worker
+  (`docs/worker-updates.md`); until then visits fail quietly and aren't counted.
+  The store build needs its own shorter policy text: it sends nothing. Then
+  delete this entry.
+
 - **"When was it last done?" (2026-12-31): try it on real phones.** Asked after
   adding a car; one Carfax screenshot can answer it. Tested in desktop Chromium
   at phone size, including on David's real screenshot. David should add a test

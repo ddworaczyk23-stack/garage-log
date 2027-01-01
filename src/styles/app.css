@@ -27,3 +27,4 @@
 @import './frame.css';        /* Navy title bands and the glass tab bar */
 @import './sheets.css';       /* Pop-up sheets, pull-to-refresh, switches, capybara opening */
 @import './sign-in.css';      /* Sign-in */
+@import './legal.css';        /* Privacy policy and terms, and the links to them */

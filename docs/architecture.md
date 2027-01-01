@@ -235,6 +235,15 @@ Files the notes above don't name. Each one opens with a comment that says more.
 - **Shared parts:** `VerdictPanel` (the colored sign and its ruler), `VehicleRow`
   (the one car row), `Nav` (tab bar), `icons`, `saveFile` (download, or share sheet
   in the store app), `briefShare`, `pullGuard` (when pull-to-refresh may run).
+- **`src/pages/Legal.tsx`**: `#/privacy` and `#/terms`, linked from Settings and the
+  sign-in screen. Public addresses (store listings will use them), so keep them
+  working. Change what Coast stores or sends, and change the policy and its date.
+- **`public/404.html`**: GitHub Pages shows it for a mistyped address. The service
+  worker only answers Coast's own address (`navigateFallbackAllowlist`), so it
+  works for people who already use Coast too. A new domain changes both.
+- **Visit counter** (`src/services/visitCount.ts`, `worker/push/src/visits.ts`): once
+  a day per device, totals per day only. Never add an id, a car or a page to it.
+  The totals are at `/visits` on the push Worker. Live site only, never the store build.
 - **Settings cards:** `ThemeCard`, `OpeningCard`, `NotificationsCard`. Home's
   reminders offer is `RemindersOffer`.
 - **Domain:** `verdict` (bands and wording), `playbooks` (Check's questions and

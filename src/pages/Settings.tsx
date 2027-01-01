@@ -52,6 +52,10 @@ export function Settings() {
 
       <VehiclesCard />
 
+      <nav class="legal-links" aria-label="Privacy and terms">
+        <a href="#/privacy">Privacy policy</a>
+        <a href="#/terms">Terms</a>
+      </nav>
       <p class="muted small settings-build">
         Coast · Build {__COAST_BUILD__} · {browserName(navigator.userAgent)}
       </p>

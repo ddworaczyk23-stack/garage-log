@@ -49,6 +49,17 @@ beforeEach(async () => {
 })
 
 describe('deleteVehicle', () => {
+  it('removes answers saved from Check, and only that car\'s', async () => {
+    await db.concerns.clear()
+    const concern = (vehicleId: string) => ({
+      id: `concern-${vehicleId}`, vehicleId, createdDate: '2026-01-01', playbookId: 'p', outcomeId: 'o', answers: {},
+      band: 'book-soon' as const, title: 'Squeal', category: null, status: 'open' as const, resolvedDate: null,
+    })
+    await db.concerns.bulkAdd([concern(VEHICLE_ID), concern(OTHER_VEHICLE_ID)])
+    await deleteVehicle(VEHICLE_ID)
+    expect((await db.concerns.toArray()).map((c) => c.vehicleId)).toEqual([OTHER_VEHICLE_ID])
+  })
+
   it('removes the vehicle row', async () => {
     await db.vehicles.add(makeVehicle(VEHICLE_ID))
     await deleteVehicle(VEHICLE_ID)

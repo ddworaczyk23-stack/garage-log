@@ -1,0 +1,36 @@
+/* Privacy policy and terms (pages/Legal.tsx), and the links that open them. */
+.legal .box-body > * {
+  max-width: 62ch;
+}
+.legal .box-body p,
+.legal .box-body ul {
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+.legal .box-body ul {
+  padding-left: 20px;
+}
+.legal .box-body li + li {
+  margin-top: 8px;
+}
+.legal .box-body a {
+  color: var(--accent);
+}
+.legal .box-body > :last-child {
+  margin-bottom: 0;
+}
+.legal-links {
+  display: flex;
+  justify-content: center;
+  column-gap: 24px;
+  margin-top: 10px;
+}
+.legal-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+}
+.legal-links + .settings-build {
+  margin-top: 4px;
+}

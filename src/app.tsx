@@ -21,6 +21,7 @@ import { Costs } from './pages/Costs'
 import { CatchUp } from './pages/CatchUp'
 import { ImportHistory } from './pages/ImportHistory'
 import { Backup } from './pages/Backup'
+import { Privacy, Terms } from './pages/Legal'
 import { Debug } from './pages/Debug'
 import { TemplateAdmin } from './pages/TemplateAdmin'
 import { ReminderDebug } from './pages/ReminderDebug'
@@ -46,6 +47,7 @@ import { ReminderDebug } from './pages/ReminderDebug'
 //   #/catch-up/<vehicleId>  -> "When was it last done?", right after adding a car
 //   #/settings              -> Settings (sync account, links to Backup)
 //   #/backup                -> Backup & restore
+//   #/privacy, #/terms      -> Privacy policy and terms (public links: keep them working)
 //   #/debug                 -> IndexedDB debug view
 const currentRoute = () => window.location.hash.replace(/^#/, '') || '/'
 
@@ -184,6 +186,8 @@ export function App() {
     page = <CatchUp key={route} vehicleId={route.slice('/catch-up/'.length)} />
   else if (route === '/backup') page = <Backup />
   else if (route === '/settings') page = <Settings />
+  else if (route === '/privacy') page = <Privacy />
+  else if (route === '/terms') page = <Terms />
   else if (route === '/debug') page = <Debug />
   else if (route === '/template') page = <TemplateAdmin />
   else if (route === '/reminders-debug') page = <ReminderDebug />
