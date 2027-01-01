@@ -165,7 +165,7 @@ export function buildUploadAlerts({ items, vehicles, readings, lastBackupAt, pre
       add({
         key: `backup:${date}`,
         date,
-        title: 'Back up Coast',
+        title: 'Back up your garage',
         body: lastBackupAt
           ? 'It has been a month since your last backup. Tap to save one.'
           : 'You have not backed up your garage yet. Tap to save a copy.',

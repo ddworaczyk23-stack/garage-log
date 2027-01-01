@@ -74,6 +74,7 @@ describe('buildUploadAlerts', () => {
   it('backup: a month after the last one, or after the first car was added', () => {
     expect(buildUploadAlerts({ ...base, lastBackupAt: '2026-11-10T12:00:00', prefs: all({ backup: true }) }).map((a) => a.date)).toEqual(['2026-12-10', '2027-01-09', '2027-02-08'])
     const never = buildUploadAlerts({ ...base, prefs: all({ backup: true }) })[0]
+    expect(never.title).not.toContain('Coast') // the phone adds "from Coast" itself
     expect(never.date >= '2026-11-19').toBe(true)
     expect(never.body).toContain('not backed up')
   })

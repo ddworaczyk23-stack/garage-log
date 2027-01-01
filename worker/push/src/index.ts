@@ -263,9 +263,9 @@ function bearer(req: Request): string | null {
   return m && ID.test(m[1]) ? m[1] : null
 }
 
-/** The fixed text of the test notification. */
+/** The fixed text of the test notification. Phones add "from Coast" themselves, so no title says Coast. */
 export const TEST_MESSAGE: PushMessage = {
-  title: 'Coast',
+  title: 'Test notification',
   body: 'Notifications are working on this phone.',
   url: './',
 }
