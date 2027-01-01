@@ -1,3 +1,20 @@
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 20px calc(16px + env(safe-area-inset-right)) 20px calc(16px + env(safe-area-inset-left));
+  /* leave room for the fixed bottom nav + iOS home indicator */
+  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 28px);
+}
+/* The dashboard is a wide bento board, not a single-column document like
+   VehicleDetail/Backup/etc — give it more breathing room on desktop so the
+   hero + side column aren't squeezed and the page doesn't read as mostly
+   empty margin. Still just a max-width cap, so mobile is unaffected. */
+.app-main.app-main-wide {
+  max-width: 1080px;
+}
+
 /* ---------- Typography helpers ---------- */
 .page-title {
   font-size: 1.7rem;

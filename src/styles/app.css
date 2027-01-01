@@ -4,9 +4,9 @@
  * So frame.css and desktop.css restyle things set earlier. Add a rule to the
  * file it belongs to, and don't reorder the list. motion.css loads after all of these. */
 @import './theme.css';        /* Colors, fonts and sizes as tokens, light and dark, plus page defaults */
-@import './shell.css';        /* App frame: header and page area */
+@import './shell.css';        /* App frame and header */
 @import './settings.css';     /* Settings */
-@import './cards.css';        /* Text helpers, .card, .box, badges, lists */
+@import './cards.css';        /* Page width, text helpers, .card, .box, badges, lists */
 @import './forms.css';        /* Log forms and every input */
 @import './car-details.css';  /* Car page: document grid, details, schedule rows, status pills */
 @import './admin.css';        /* Schedule template and debug pages */

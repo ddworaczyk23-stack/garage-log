@@ -198,7 +198,7 @@ export function AddVehicle() {
   const [currentMiles, setCurrentMiles] = useState<number | null>(null)
 
   // Each step starts at the top. Phones scroll the window; desktop scrolls
-  // .app-main (see settings.css), so reset both.
+  // .app-main (see cards.css), so reset both.
   useEffect(() => {
     window.scrollTo(0, 0)
     document.querySelector('.app-main')?.scrollTo(0, 0)
