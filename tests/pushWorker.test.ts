@@ -49,6 +49,8 @@ describe('push worker', () => {
     expect((await handle(req('POST', `/sub/${ID}`, { key: KEY, body: SUB }), store, send)).status).toBe(204)
     expect((await handle(req('POST', `/sub/${ID}/test`, { key: KEY }), store, send)).status).toBe(204)
     expect(calls).toEqual([{ endpoint: SUB.endpoint, title: TEST_MESSAGE.title }])
+    // The phone already writes "from Coast" under every title.
+    expect(TEST_MESSAGE.title).not.toContain('Coast')
   })
 
   it('refreshes the subscription when the browser hands over a new one', async () => {
