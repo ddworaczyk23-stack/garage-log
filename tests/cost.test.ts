@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildCostBreakdown, costLooksOff, costPerMile, filterByYear, spendByMonth } from '../src/domain/cost'
+import { buildCostBreakdown, costLooksOff, costPerMile, filterByYear, pastTwelveMonths, spendByMonth } from '../src/domain/cost'
 import type { MaintenanceCategory, MaintenanceEvent } from '../src/types'
 
 let seq = 0
@@ -38,19 +38,34 @@ describe('filterByYear', () => {
   })
 })
 
-describe('spendByMonth', () => {
-  it('filters by year, buckets each month, and sums to the year spend', () => {
-    const events = [
-      evt({ date: '2025-12-31', cost: 999 }),
-      evt({ date: '2026-01-02', cost: 20 }),
-      evt({ date: '2026-03-12', cost: 80 }),
-      evt({ date: '2026-03-31', cost: 15 }),
-    ]
-    const months = spendByMonth(events, 2026)
+describe('pastTwelveMonths', () => {
+  it('crosses the new year, oldest first, ending with this month', () => {
+    const months = pastTwelveMonths(new Date(2027, 0, 1))
     expect(months).toHaveLength(12)
-    expect(months[0]).toBe(20)
-    expect(months[2]).toBe(95)
-    expect(months.reduce((sum, cost) => sum + cost, 0)).toBe(buildCostBreakdown(filterByYear(events, 2026)).total)
+    expect(months[0]).toBe('2026-02')
+    expect(months[10]).toBe('2026-12')
+    expect(months[11]).toBe('2027-01')
+  })
+
+  it('does not skip short months on the 31st', () => {
+    const months = pastTwelveMonths(new Date(2027, 2, 31))
+    expect(new Set(months).size).toBe(12)
+    expect(months[10]).toBe('2027-02')
+  })
+})
+
+describe('spendByMonth', () => {
+  it('puts each cost in its month across two years and leaves out older and later ones', () => {
+    const events = [
+      evt({ date: '2026-01-31', cost: 999 }),
+      evt({ date: '2026-02-01', cost: 20 }),
+      evt({ date: '2026-12-12', cost: 80 }),
+      evt({ date: '2026-12-31', cost: 15 }),
+      evt({ date: '2027-01-01', cost: 40 }),
+      evt({ date: '2027-02-01', cost: 500 }),
+    ]
+    const totals = spendByMonth(events, pastTwelveMonths(new Date(2027, 0, 1)))
+    expect(totals).toEqual([20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 95, 40])
   })
 })
 

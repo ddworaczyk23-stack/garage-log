@@ -8,12 +8,12 @@ import { Reveal } from '../components/motion/Reveal'
 import { useCountUp, useIntroGate, useReducedMotion } from '../motion/hooks'
 import type { CategoryCost, CostBreakdown } from '../domain/cost'
 
-type Range = 'all' | 'year'
+type Range = 'all' | 'year' | 'last-year'
 
 // Costs page (route #/costs): where the money goes. Per-vehicle spend broken
 // down by category, split maintenance vs repair, plus a lifetime cost-per-mile.
 // Read-only analytics over logged events — no core logic touched. An All-time /
-// This-year toggle switches which breakdown the tiles + bars show; cost-per-mile
+// this-year / last-year toggle switches which breakdown the tiles + bars show; cost-per-mile
 // is always lifetime.
 export function Costs() {
   const reduced = useReducedMotion()
@@ -57,6 +57,14 @@ export function Costs() {
           >
             {summary.year}
           </button>
+          <button
+            type="button"
+            class={`seg-btn${range === 'last-year' ? ' is-active' : ''}`}
+            aria-pressed={range === 'last-year'}
+            onClick={() => setRange('last-year')}
+          >
+            {summary.year - 1}
+          </button>
         </div>
       )}
 
@@ -71,7 +79,7 @@ export function Costs() {
         <div class="cost-vehicle-grid">
           {summary.vehicles.map((v) => (
             <Reveal key={v.vehicle.id}>
-              <VehicleCostCard summary={v} range={range} />
+              <VehicleCostCard summary={v} range={range} year={summary.year} />
             </Reveal>
           ))}
         </div>
@@ -80,10 +88,10 @@ export function Costs() {
   )
 }
 
-function VehicleCostCard({ summary, range }: { summary: VehicleCostSummary; range: Range }) {
+function VehicleCostCard({ summary, range, year }: { summary: VehicleCostSummary; range: Range; year: number }) {
   const { vehicle } = summary
-  const breakdown: CostBreakdown = range === 'all' ? summary.allTime : summary.thisYear
-  const rangeLabel = range === 'all' ? 'all time' : 'this year'
+  const breakdown: CostBreakdown = range === 'all' ? summary.allTime : range === 'year' ? summary.thisYear : summary.lastYear
+  const rangeLabel = range === 'all' ? 'yet' : `in ${range === 'year' ? year : year - 1}`
 
   return (
     <section class="card box">

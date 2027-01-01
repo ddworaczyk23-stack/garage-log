@@ -23,7 +23,7 @@ import {
   type ReminderCounts,
   type VehicleUrgency,
 } from '../domain/vehicleRanking'
-import { buildCostBreakdown, costPerMile, filterByYear, spendByMonth, type CostBreakdown } from '../domain/cost'
+import { buildCostBreakdown, costPerMile, filterByYear, pastTwelveMonths, spendByMonth, type CostBreakdown } from '../domain/cost'
 import { vehicleHealth, type VehicleHealth } from '../domain/health'
 import { hasHistory, itemBand } from '../domain/verdict'
 import { milesThisYear } from '../domain/mileage'
@@ -149,7 +149,9 @@ export interface VehicleSummary {
   /** miles = projected to today; asOfDate = the last REAL reading it was projected from. */
   mileage: { miles: number; asOfDate: string; stale: boolean; projected: boolean } | null
   milesThisYear: number | null
-  spendThisYear: number
+  /** Total of spendByMonth: the past 12 months. */
+  spendPastYear: number
+  /** One total per GarageSummary.months entry. */
   spendByMonth: number[]
   spendAllTime: number
   documentCount: number
@@ -167,7 +169,8 @@ export interface AttentionItem {
 }
 
 export interface GarageSummary {
-  year: number
+  /** The past 12 months as `YYYY-MM`, oldest first. */
+  months: string[]
   vehicles: VehicleSummary[] // ranked, most-urgent-first
   attention: AttentionItem[]
 }
@@ -177,7 +180,7 @@ function daysSince(isoDate: string, asOf: Date): number {
   return Math.round((asOf.getTime() - then) / 86_400_000)
 }
 
-async function buildVehicleSummary(vehicle: Vehicle, year: number, asOf: Date): Promise<VehicleSummary> {
+async function buildVehicleSummary(vehicle: Vehicle, months: string[], asOf: Date): Promise<VehicleSummary> {
   const [reminders, events, readings, mileageEst, gloveboxDocCount, openConcerns] = await Promise.all([
     getVehicleReminders(vehicle.id),
     db.events.where('vehicleId').equals(vehicle.id).toArray(),
@@ -222,7 +225,7 @@ async function buildVehicleSummary(vehicle: Vehicle, year: number, asOf: Date): 
     daysSinceLastActivity: lastActivityDate ? daysSince(lastActivityDate, asOf) : null,
   }
 
-  const monthlySpend = spendByMonth(events, year)
+  const monthlySpend = spendByMonth(events, months)
 
   return {
     vehicle,
@@ -245,8 +248,8 @@ async function buildVehicleSummary(vehicle: Vehicle, year: number, asOf: Date): 
           projected: mileageEst.isProjected,
         }
       : null,
-    milesThisYear: milesThisYear(points, year),
-    spendThisYear: monthlySpend.reduce((sum, cost) => sum + cost, 0),
+    milesThisYear: milesThisYear(points, asOf.getFullYear()),
+    spendPastYear: monthlySpend.reduce((sum, cost) => sum + cost, 0),
     spendByMonth: monthlySpend,
     spendAllTime: events.reduce((s, e) => s + (e.cost || 0), 0),
     documentCount: events.reduce((n, e) => n + e.documentIds.length, 0) + gloveboxDocCount,
@@ -332,15 +335,15 @@ function reminderItem(
  * inside the caller's liveQuery, so it recomputes reactively on any change. */
 export async function getGarageSummary(): Promise<GarageSummary> {
   const asOf = new Date()
-  const year = asOf.getFullYear()
+  const months = pastTwelveMonths(asOf)
   const vehicles = await db.vehicles.orderBy('name').toArray()
-  const summaries = await Promise.all(vehicles.map((v) => buildVehicleSummary(v, year, asOf)))
+  const summaries = await Promise.all(vehicles.map((v) => buildVehicleSummary(v, months, asOf)))
 
   summaries.sort(
     (a, b) => compareVehicleUrgency(a.urgency, b.urgency) || a.vehicle.name.localeCompare(b.vehicle.name),
   )
 
-  return { year, vehicles: summaries, attention: buildAttentionFeed(summaries) }
+  return { months, vehicles: summaries, attention: buildAttentionFeed(summaries) }
 }
 
 // --- Cost summary (Milestone 11) -------------------------------------------
@@ -349,6 +352,7 @@ export interface VehicleCostSummary {
   vehicle: Vehicle
   allTime: CostBreakdown
   thisYear: CostBreakdown
+  lastYear: CostBreakdown
   currentMiles: number | null
   /** Miles driven since the earliest logged odometer point (event or reading);
    * null when there isn't a positive span to divide by. */
@@ -373,6 +377,7 @@ async function buildVehicleCostSummary(vehicle: Vehicle, year: number): Promise<
 
   const allTime = buildCostBreakdown(events)
   const thisYear = buildCostBreakdown(filterByYear(events, year))
+  const lastYear = buildCostBreakdown(filterByYear(events, year - 1))
 
   const currentMiles = mileageEst?.miles ?? null
   const odoPoints = [...events.map((e) => e.odometerMiles), ...readings.map((r) => r.miles)].filter(
@@ -388,6 +393,7 @@ async function buildVehicleCostSummary(vehicle: Vehicle, year: number): Promise<
     vehicle,
     allTime,
     thisYear,
+    lastYear,
     currentMiles,
     milesTracked,
     costPerMile: costPerMile(allTime.total, milesTracked),

@@ -49,16 +49,23 @@ export function filterByYear(events: MaintenanceEvent[], year: number | null): M
   return events.filter((e) => e.date.startsWith(prefix))
 }
 
-/** Spend in each calendar month of a year, Jan through Dec. */
-export function spendByMonth(events: MaintenanceEvent[], year: number): number[] {
-  const months = Array.from({ length: 12 }, () => 0)
-  const prefix = `${year}-`
+/** The past 12 calendar months as `YYYY-MM`, oldest first, ending with this
+ * month. Whole months, so the bars always add up to the total shown. */
+export function pastTwelveMonths(asOf: Date): string[] {
+  return Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(asOf.getFullYear(), asOf.getMonth() - 11 + i, 1)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+  })
+}
+
+/** Spend in each of the given `YYYY-MM` months, in the same order. */
+export function spendByMonth(events: MaintenanceEvent[], months: string[]): number[] {
+  const totals = months.map(() => 0)
   for (const event of events) {
-    if (!event.date.startsWith(prefix)) continue
-    const month = Number(event.date.slice(5, 7)) - 1
-    if (month >= 0 && month < 12) months[month] += event.cost || 0
+    const index = months.indexOf(event.date.slice(0, 7))
+    if (index >= 0) totals[index] += event.cost || 0
   }
-  return months
+  return totals
 }
 
 /** Aggregate events into a spend breakdown: grand total, maintenance vs repair
