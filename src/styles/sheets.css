@@ -1,0 +1,347 @@
+/* ---------- Bottom sheet (Sheet in ui.tsx): logging slides up over the page ---------- */
+html.sheet-open {
+  overflow: hidden;
+}
+/* The dialog IS the panel, pinned to the bottom edge. It starts below the
+   screen and slides up only once .is-in is added a frame after showModal(),
+   so Safari has placed it first (a keyframe on a child of a full-height
+   dialog flashed at the top on iPhone before settling). */
+dialog.sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: 90dvh;
+  margin: 0;
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  border: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--bg-card);
+  color: var(--text);
+  box-shadow: var(--shadow-modal);
+  overflow: hidden;
+  transform: translateY(100%);
+  transition: transform 0.28s var(--ease-paper);
+}
+dialog.sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.sheet.is-in {
+  transform: none;
+}
+dialog.sheet::backdrop {
+  background: var(--scrim);
+  opacity: 0;
+  transition: opacity 0.28s var(--ease-paper);
+}
+dialog.sheet.is-in::backdrop {
+  opacity: 1;
+}
+.sheet-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sheet-drag {
+  touch-action: none;
+  cursor: grab;
+}
+.sheet-grab {
+  display: block;
+  width: 40px;
+  height: 5px;
+  margin: 8px auto 4px;
+  border-radius: 3px;
+  background: var(--border);
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 16px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.sheet-eyebrow {
+  display: block;
+  font: 600 0.875rem var(--font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.sheet-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+.sheet-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg-inset);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.sheet-close svg {
+  width: 18px;
+  height: 18px;
+}
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 16px 0;
+  scroll-padding-bottom: 96px; /* a field never lands behind the Save bar */
+}
+/* "Maintenance type" sheet: trait pickers + live schedule diff. */
+.trait-change-lead { margin: 0 0 4px; }
+.trait-diff { background: var(--bg-inset); border-radius: var(--radius); padding: 12px 14px; display: grid; gap: 10px; }
+.trait-diff p { margin: 0; }
+.trait-diff-title { font: 500 0.875rem var(--font-mono); letter-spacing: 0.04em; color: var(--text); }
+.trait-diff-label { font: 500 0.875rem var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); }
+.trait-diff-group ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
+.trait-diff-group li { position: relative; padding-left: 16px; font-size: 0.875rem; }
+.trait-diff-group li::before { content: ''; position: absolute; left: 2px; top: 0.5em; width: 7px; height: 7px; border-radius: 50%; background: var(--c-ok); }
+.trait-diff-group.is-off li::before { background: var(--c-stale); }
+.trait-diff-group.is-remove li { color: var(--text-muted); text-decoration: line-through; }
+.trait-diff-group.is-remove li::before { background: transparent; border: 1.5px solid var(--c-stale); }
+.trait-diff-note, .trait-diff-kept { font-size: 0.875rem; color: var(--text-muted); }
+.trait-diff .trait-diff-note { margin-top: 4px; }
+.sheet-seg {
+  display: flex;
+  padding: 3px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-control);
+  background: var(--bg-inset);
+}
+.sheet-seg button {
+  flex: 1;
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-muted);
+  /* Three share one line, so very large text stops where "Odometer" still fits. */
+  font: 700 min(0.95rem, 19px) var(--font-sans);
+  cursor: pointer;
+}
+.sheet-seg button[aria-pressed='true'] {
+  background: var(--bg-picked);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(35, 39, 43, 0.1);
+}
+/* The form drops its card chrome inside the sheet: the sheet is the card. */
+.sheet .event-form {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+.sheet .event-form > .card-title {
+  display: none;
+}
+/* Save stays pinned at the bottom of the sheet, near the thumb. ✕ cancels. */
+.sheet .form-actions {
+  position: sticky;
+  bottom: 0;
+  margin: 4px -16px 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
+}
+.sheet .form-actions .btn {
+  flex: 1;
+  min-height: 50px;
+  font-size: 1.02rem;
+}
+.sheet .form-actions .btn-link {
+  display: none;
+}
+/* "Discard what you entered?" takes the place of Save while it asks. */
+.sheet-ask {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 14px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+}
+.sheet-ask p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 700;
+}
+.sheet-ask .btn {
+  min-height: 50px;
+}
+.sheet-body[inert] .form-actions {
+  display: none;
+}
+.more-options {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}
+.more-options-hint {
+  color: var(--text-muted);
+  font-weight: 400;
+  font-size: 0.875rem;
+  text-align: right;
+}
+.more-options-sub {
+  display: block;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--border);
+}
+@media (min-width: 1024px) {
+  dialog.sheet {
+    inset: 0;
+    margin: auto;
+    width: min(520px, calc(100vw - 48px));
+    max-height: 86vh;
+    border-radius: var(--radius);
+    transform: none;
+    opacity: 0;
+    transition: opacity 0.2s var(--ease-paper);
+  }
+  dialog.sheet.is-in {
+    opacity: 1;
+  }
+  .sheet-grab {
+    display: none;
+  }
+  .sheet-head {
+    padding-top: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.sheet {
+    transition: none;
+  }
+  dialog.sheet::backdrop {
+    transition: none;
+  }
+}
+
+/* Pull-to-refresh spinner. Fixed at the top, so it sits in the navy strip
+   that the pull-down exposes. */
+.ptr {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 24px);
+  left: 50%;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  z-index: 0;
+  color: var(--on-frame-accent);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.ptr svg {
+  width: 100%;
+  height: 100%;
+}
+.ptr.show {
+  opacity: 1;
+}
+.ptr.spin svg {
+  animation: ptr-spin 0.8s linear infinite;
+}
+@keyframes ptr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ptr.spin svg {
+    animation-duration: 2s;
+  }
+}
+
+/* A setting: its name and what it does on the left, the on/off switch on the right. */
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 44px;
+}
+.switch-row-main { display: grid; gap: 2px; min-width: 0; }
+.switch-row-title { font-size: 0.9375rem; font-weight: 600; }
+.switch-rows { margin-top: 10px; }
+.switch-rows .switch-row { padding: 10px 0; border-top: 1px solid var(--border); }
+.switch-rows .switch-row:last-child { padding-bottom: 0; }
+.switch-row .schedule-switch:disabled { opacity: 0.6; cursor: default; }
+
+/* The capybara pit stop (motion/pitStop.ts), over the loading screen or below. */
+.pit-stop-layer,
+.pit-stop-layer canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pit-stop-sound {
+  position: absolute;
+  left: 50%;
+  bottom: calc(64px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: #fff;
+  color: #0f2a44;
+  font: 600 1rem/1 Overpass, system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pit-stop-skip {
+  position: absolute;
+  inset: auto 0 calc(32px + env(safe-area-inset-bottom));
+  margin: 0;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+/* The pit stop played from Settings: phone-shaped, also on a computer. */
+.pit-stop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #0f2a44;
+  cursor: pointer;
+}
+.pit-stop-stage {
+  position: relative;
+  width: min(100vw, 56vh);
+  height: 100%;
+  overflow: hidden;
+}
+@media (max-width: 520px) { .pit-stop-stage { width: 100%; } }

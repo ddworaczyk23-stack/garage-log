@@ -164,7 +164,7 @@ The five named voices above (Display/Title/Body/Prose/Label) are the *semantic* 
 A half-pixel step (14.5px) is fine in the Small band, for tuning dense rows.
 
 ### Named Rules
-**The 14px Floor.** Nothing is smaller than 14px (David, 2026-12-29). `tests/textSize.test.ts` fails on anything under it in `app.css`. When a label does not fit, tighten its letter spacing, use Overpass instead of the wider mono, or let it wrap. Never shrink it. Sizes are written in rem (`0.875rem`), so the app follows the browser's text size; never set text in px.
+**The 14px Floor.** Nothing is smaller than 14px (David, 2026-12-29). `tests/textSize.test.ts` fails on anything under it in `src/styles/`. When a label does not fit, tighten its letter spacing, use Overpass instead of the wider mono, or let it wrap. Never shrink it. Sizes are written in rem (`0.875rem`), so the app follows the browser's text size; never set text in px.
 
 **The Two Fonts Rule.** Words in Overpass, numbers in Overpass Mono. Small mixed lines such as "Every 5,000 mi or 6 mo" use Overpass. No third face, ever. Verdicts never render in the mono. Overpass's middle dot has zero width, so a `Coast Dot` @font-face supplies U+00B7 from a system font (app.css top).
 

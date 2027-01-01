@@ -1,0 +1,215 @@
+/* ---------- Document grid ---------- */
+.doc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 10px;
+}
+.doc-thumb {
+  width: 100%;
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+  color: inherit;
+  background: var(--bg-inset);
+  border: 0.5px solid var(--border);
+  border-radius: 12px;
+  padding: 8px;
+  overflow: hidden;
+  transition: box-shadow 0.16s ease;
+}
+.doc-thumb:hover {
+  box-shadow: var(--shadow-card);
+}
+.doc-thumb img {
+  width: 100%;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.doc-thumb-icon {
+  font-size: 1.8rem;
+  height: 64px;
+  display: flex;
+  align-items: center;
+}
+.doc-thumb-name {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+.doc-thumb-meta {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  text-align: center;
+  width: 100%;
+  /* was opacity: 0.85 — even after deepening --text-muted, .85 opacity still
+     landed at 4.41:1 (needs 4.5). --text-muted is already muted; full opacity. */
+}
+/* Wrapper so the delete control can sit over the thumbnail. */
+.doc-cell {
+  position: relative;
+}
+.doc-remove-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(23, 27, 32, 0.5);
+  color: #fff;
+  font-size: 0.875rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* Visual icon stays a compact 22px circle so it doesn't swallow the thumbnail,
+ * but the tap target is expanded (invisibly) toward the grid gap/padding —
+ * 22px alone is well under the 44px touch-target minimum. */
+.doc-remove-btn::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+.doc-remove-btn:hover {
+  background: var(--sig-red);
+}
+
+/* ---------- Detail view ---------- */
+.back-link {
+  position: relative;
+  display: inline-block;
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
+  margin-bottom: 8px;
+}
+.nickname-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.nickname-editor input {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.placeholder {
+  opacity: 0.9;
+}
+
+/* ---------- Maintenance schedule list ---------- */
+.schedule-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 0.5px solid var(--border);
+}
+.schedule-row:first-child {
+  border-top: none;
+}
+.schedule-label {
+  font-weight: 600;
+  letter-spacing: -0.008em;
+}
+.status-pill {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+/* With large text on a small phone the label gives way before the car's name:
+   it wraps instead of lying on top of it. */
+.vehicle-row .status-pill { flex-shrink: 1; white-space: normal; text-align: center; border-radius: 14px; }
+.vehicle-row .list-row-main { min-width: min-content; }
+.status-overdue {
+  background: var(--c-overdue-bg);
+  color: var(--c-overdue);
+}
+.status-due-next {
+  background: var(--c-due-bg);
+  color: var(--c-due);
+}
+.status-watch-next {
+  background: var(--c-watch-bg);
+  color: var(--c-watch);
+}
+.status-completed {
+  background: var(--c-ok-bg);
+  color: var(--c-ok);
+}
+.status-not-applicable {
+  background: var(--bg-inset);
+  color: var(--text-muted);
+}
+.status-estimated {
+  background: var(--c-stale-bg);
+  color: var(--c-stale);
+}
+
+/* One small save confirmation, clear of the bottom navigation and sticky CTA. */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--nav-height) + 72px + env(safe-area-inset-bottom));
+  z-index: 50;
+  max-width: min(34rem, calc(100vw - 32px));
+  transform: translateX(-50%);
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--text);
+  color: var(--bg-card);
+  box-shadow: var(--shadow-raised);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+  animation: toast-in 0.2s var(--ease-paper);
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+/* Band-vocabulary pill variants (Vehicles.tsx) — same four-signal tokens as
+ * every other status readout, keyed by VerdictBand instead of the engine's
+ * MaintenanceStatus, so the list uses the same words as Dashboard/VehicleDetail. */
+.status-pill-fix-now {
+  background: var(--c-overdue-bg);
+  color: var(--c-overdue);
+}
+.status-pill-book-soon {
+  background: var(--c-due-bg);
+  color: var(--c-due);
+}
+.status-pill-coast,
+.status-pill-all-clear {
+  background: var(--c-watch-bg);
+  color: var(--c-watch);
+}
+.status-pill-not-set-up {
+  background: var(--c-stale-bg);
+  color: var(--c-stale);
+}

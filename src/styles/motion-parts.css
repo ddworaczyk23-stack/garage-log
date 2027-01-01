@@ -1,0 +1,310 @@
+/* ============================================================
+   Editorial-motion design system — shared primitives.
+   Type via --font-*, motion via --ease-*, status via --c-*.
+   Every animation resolves to a static state under reduce.
+   ============================================================ */
+
+/* --- editorial type utilities --- */
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.kicker {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-muted);
+}
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* --- reveal-on-scroll --- */
+.reveal {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 0.55s var(--ease-paper),
+    transform 0.55s var(--ease-paper);
+}
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+.reveal.is-instant {
+  transition: none;
+}
+
+/* --- collapsible fold (Collapsible.tsx) --- */
+/* One row everywhere, open or closed: title and count on the left, arrow on the
+   card's right edge, a line between it and whatever is above (DESIGN.md, Cards). */
+.fold {
+  margin: 0;
+}
+.card .fold:not(:first-child) {
+  border-top: 1px solid var(--border);
+}
+.fold-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 6px 0;
+  min-height: 48px;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+}
+.fold-titles {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.fold-title {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 1.1rem;
+  letter-spacing: -0.01em;
+}
+.fold-count {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-muted);
+}
+.chev {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-right: -10px; /* the drawn arrow, not its box, meets the card's edge */
+  border-radius: 8px;
+  transition:
+    transform 0.25s var(--ease-snap),
+    background 0.12s ease,
+    color 0.12s ease;
+}
+.chev svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+.fold.is-open .chev {
+  transform: rotate(180deg);
+}
+/* Real pointers only: on iPhone a tapped fold kept :hover, leaving a filled chevron. */
+@media (hover: hover) {
+  .fold-head:hover .chev {
+    background: var(--bg-inset);
+    color: var(--accent);
+  }
+}
+.fold-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.38s var(--ease-snap),
+    opacity 0.3s ease;
+}
+.fold.is-open .fold-body {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+/* padding must be 0 when collapsed, else it floors the 0fr track; animate it too */
+.fold-inner {
+  overflow: hidden;
+  min-height: 0;
+  padding-bottom: 0;
+  transition: padding-bottom 0.38s var(--ease-snap);
+}
+.fold.is-open .fold-inner {
+  padding-bottom: 14px;
+}
+/* The heading row already leaves the gap: what comes first adds none of its own,
+   and the last row leaves the gap below to the fold. */
+.fold-inner > :first-child,
+.fold-inner > .odo-card > .odo-head {
+  margin-top: 0;
+}
+.fold-inner > ul:first-child > li:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+.fold-inner > :last-child {
+  margin-bottom: 0;
+}
+.fold-inner > .odo-card,
+.fold-inner > ul:last-child > li:last-child,
+.fold-inner > .vd-mileage-inline:last-child li:last-child {
+  padding-bottom: 0;
+}
+/* A card holding one fold and nothing else. */
+.card:not(.box) > .fold:only-child {
+  margin: -12px 0;
+}
+
+/* --- bullet track (BulletTrack.tsx) --- */
+.bullet {
+  position: relative;
+  margin-top: 8px;
+}
+.bullet-track {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: linear-gradient(
+    90deg,
+    var(--c-ok-bg) 0 60%,
+    var(--c-due-bg) 60% 82%,
+    var(--c-overdue-bg) 82% 100%
+  );
+}
+.bullet-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  opacity: 0.9;
+  width: 0;
+  transition:
+    width 0.85s var(--ease-mech),
+    background 0.5s ease;
+}
+.bullet-fill.z-overdue {
+  background: var(--c-overdue);
+}
+.bullet-fill.z-due {
+  background: var(--c-due);
+}
+.bullet-fill.z-watch {
+  background: var(--c-watch);
+}
+.bullet-fill.z-ok {
+  background: var(--c-ok);
+}
+.bullet-tick {
+  position: absolute;
+  top: -1px;
+  width: 1.5px;
+  height: 8px;
+  background: var(--text);
+  opacity: 0.5;
+  border-radius: 2px;
+  transform: translateX(-50%);
+}
+
+/* --- odometer readout (Instrument.tsx): head row, big number, facts --- */
+.odo-card {
+  padding-bottom: 14px;
+}
+.odo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: -10px 0 0; /* the Update button's 44px tap area sits in the card padding */
+}
+.odo-label {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+.odo-note {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.odo {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: clamp(28px, 9vw, 36px);
+  letter-spacing: 0.02em;
+  margin: 2px 0 0;
+  line-height: 1.1;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.odo-comma {
+  margin: 0 -0.16em; /* trims the mono cell evenly on both sides */
+}
+.odo .unit {
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+.odo-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 0.5px solid var(--border);
+}
+.odo-facts dt {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  margin: 0 0 3px;
+}
+.odo-facts dd {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.odo-fact-main {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text);
+}
+.odo-fact-sub {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .fold-body,
+  .fold-inner,
+  .bullet-fill,
+  .chev,
+  .cost-bar-fill {
+    transition: none !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+  .vd-sticky {
+    animation: none;
+  }
+  .cv-ruler-pin {
+    transition: none;
+  }
+  .cv-ruler-pin.is-fix-now {
+    animation: none;
+  }
+  .vd-row-resolved {
+    animation: none;
+  }
+}

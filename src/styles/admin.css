@@ -1,0 +1,163 @@
+/* ---------- Template admin view ---------- */
+.admin-vehicle {
+  font-size: 1rem;
+  margin: 20px 0 8px;
+}
+.admin-row.is-na {
+  opacity: 0.6;
+}
+.admin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.admin-cat {
+  font-size: 0.875rem;
+}
+.admin-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  margin: 0 0 10px;
+}
+.admin-meta dt {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+.admin-meta dd {
+  margin: 1px 0 0;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.admin-note {
+  margin: 0 0 10px;
+}
+.admin-effective-custom {
+  color: var(--accent);
+}
+/* The small button (Edit, Turn off, All costs). It keeps the shape of a button,
+   a tinted fill with rounded corners, so nothing tappable reads as plain text. */
+.btn-link,
+.box-head > a {
+  display: inline-block;
+  background: var(--accent-tint);
+  color: var(--accent);
+  border: none;
+  padding: 7px 12px;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  align-self: flex-start;
+  border-radius: 8px;
+  position: relative;
+}
+/* 33px visual -> 45px tap height without moving anything. Vertical only, so
+   side-by-side pairs (Edit · Delete) never steal each other's taps. */
+.btn-link::after,
+.box-head > a::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+.btn-link:hover,
+.box-head > a:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.btn-link[disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+/* Beats .btn-link's accent color (same specificity, declared later). */
+.btn-link.btn-link-danger,
+.btn-link.danger {
+  background: var(--danger-tint);
+  color: var(--danger);
+}
+.btn-link.btn-link-danger:hover,
+.btn-link.danger:hover {
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+}
+/* A fold, not a button: it opens the fields below it, and has its own arrow. */
+.btn-link.more-options {
+  background: none;
+  padding: 8px 4px;
+}
+.admin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 0.5px solid var(--border);
+  padding-top: 10px;
+}
+/* As a standalone card (Add a car), keep the card's 16px top padding. */
+.card.admin-form {
+  padding-top: 16px;
+}
+.admin-when {
+  display: flex;
+  gap: 8px;
+}
+.admin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  /* flex-basis 0 + min-width 0: side-by-side fields split the row evenly and
+     can shrink below their control's intrinsic width. Without it, iOS Safari's
+     native date control (wide intrinsic min width) pushes the Date box into the
+     Odometer box on narrow phones. */
+  flex: 1 1 0;
+  min-width: 0;
+}
+.admin-form > .btn {
+  align-self: flex-end;
+}
+
+/* ---------- Reminders debug table ---------- */
+.debug-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  overflow-x: auto;
+  display: block;
+  white-space: nowrap;
+}
+.debug-table th,
+.debug-table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 0.5px solid var(--border);
+}
+.debug-table th {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+}
+
+/* ---------- Key/value (debug) ---------- */
+.kv {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kv > div {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 0.5px solid var(--border);
+  padding-bottom: 6px;
+}
+.kv dt {
+  color: var(--text-muted);
+}
+.kv dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}

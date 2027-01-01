@@ -1,0 +1,445 @@
+/* =========================================================================
+   NAVY FRAME (2026-10-13). The app's chrome — top bar, each page's title
+   band, bottom nav (desktop: the left rail) — is deep night-road navy, so
+   the screen isn't all grey and white. Cards stay white on concrete, so the
+   four signal colors keep their meaning and still stand out.
+   ========================================================================= */
+.app-header {
+  background: var(--frame);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom: 0;
+}
+.app-mark {
+  color: var(--on-frame-accent);
+}
+.app-title {
+  color: var(--on-frame);
+}
+
+/* Title band: the first block(s) of a page continue the header's navy and
+   bleed to both screen edges (box-shadow + clip-path extend it past the
+   centered 700px column on wide screens). */
+.page > .back-link:first-child,
+.page-header,
+.vd-masthead {
+  background: var(--frame);
+  color: var(--on-frame);
+  margin-inline: -16px;
+  padding-inline: 16px;
+  box-shadow: 0 0 0 100vmax var(--frame);
+  clip-path: inset(0 -100vmax);
+}
+/* Pull the band up under the header (cancels .app-main's 20px top pad). */
+.page > .back-link:first-child,
+.page > .page-header:first-child,
+.page > .vd-masthead:first-child,
+.page > .vd-rail:first-child > .vd-masthead:first-child {
+  margin-top: -20px;
+  padding-top: 12px;
+}
+.page > .back-link:first-child {
+  display: block;
+  margin-bottom: 0;
+  padding-bottom: 6px;
+  color: var(--on-frame-accent);
+}
+.page > .back-link:first-child + .vd-layout > .vd-rail:first-child > .vd-masthead:first-child,
+.page > .back-link:first-child + .page-header,
+.page > .back-link:first-child + * > .vd-masthead:first-child,
+.page > .back-link:first-child + .vd-masthead {
+  margin-top: 0;
+  padding-top: 4px;
+}
+.page-header,
+.vd-masthead {
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+}
+.page-header .rule-double,
+.vd-masthead .rule-double {
+  display: none;
+}
+.page-header .page-title,
+.vd-masthead .page-title {
+  color: var(--on-frame);
+}
+.page-header .eyebrow,
+.vd-masthead .eyebrow {
+  color: var(--on-frame-accent);
+}
+.page-header-meta,
+.page-header-prose,
+.page-header .muted,
+.vd-masthead .muted,
+.vd-masthead .vd-spec {
+  color: var(--on-frame-muted);
+}
+.page-header .btn-link,
+.vd-masthead .btn-link,
+.page-header a:not(.btn) {
+  color: var(--on-frame-accent);
+}
+.page-header .btn-link,
+.vd-masthead .btn-link {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* Bottom nav */
+.bottom-nav {
+  background: var(--frame);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-top: 0;
+}
+.nav-item,
+.nav-check {
+  color: var(--on-frame-muted);
+}
+.nav-item.is-active,
+.nav-check.is-active {
+  color: var(--on-frame);
+}
+.nav-item.is-active .nav-icon {
+  color: var(--on-frame-accent);
+}
+/* The raised Check disc keeps guide-sign blue; a navy ring separates it from
+   the bar instead of the old blue glow. */
+.nav-check-disc {
+  box-shadow: 0 0 0 4px var(--frame), inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+@media (min-width: 1024px) {
+  .app-header,
+  .bottom-nav {
+    background: var(--frame);
+    /* Same navy as the title band, so a faint line marks where the rail ends. */
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .nav-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--on-frame);
+  }
+  /* The disc is just an icon in the sidebar button; drop the phone ring. */
+  .nav-check-disc {
+    box-shadow: none;
+  }
+  .nav-item.is-active {
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--on-frame);
+  }
+  /* .app-main is the scroller here, so its own edges stop the bleed at the
+     rail; the band reaches both sides of the content area. */
+  .page > .back-link:first-child,
+  .page-header,
+  .vd-masthead {
+    clip-path: inset(0 -100vmax);
+  }
+  /* Cancel .app-main's 32px desktop top pad so the band meets the top. */
+  .page > .back-link:first-child,
+  .page > .page-header:first-child,
+  .page > .vd-masthead:first-child,
+  .page > .vd-rail:first-child > .vd-masthead:first-child {
+    margin-top: -32px;
+    padding-top: 22px;
+  }
+  /* Even space above and below the title (its own 2px/4px margins included). */
+  .page-header,
+  .vd-masthead {
+    padding-bottom: 16px;
+  }
+}
+
+/* Two-column vehicle page: the nickname form stays at rail width; the name
+   row and spec line use the full title band. */
+@media (min-width: 900px) and (max-width: 1023px), (min-width: 1200px) {
+  .vd-masthead > .nickname-editor {
+    max-width: 340px;
+  }
+}
+
+/* Car page: car switcher in the title band; mileage line and next jobs follow. */
+.vd-masthead .page-header-row {
+  align-items: center;
+}
+.vd-picker {
+  /* Equal halves, so the pill moves by exactly one segment width. */
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  flex: none;
+  max-width: 340px;
+  padding: 3px;
+  border: 1px solid var(--frame-line);
+  border-radius: var(--radius-control);
+}
+.vd-picker::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 2);
+  border-radius: calc(var(--radius-control) - 3px);
+  background: var(--on-frame);
+  transform: translateX(calc(var(--on, 0) * 100%));
+}
+.vd-picker.is-sliding::before {
+  animation: vd-pick-slide 0.26s var(--ease-snap);
+}
+@keyframes vd-pick-slide {
+  from {
+    transform: translateX(calc(var(--from) * 100%));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vd-picker.is-sliding::before {
+    animation: none;
+  }
+}
+.vd-picker a {
+  position: relative;
+  min-width: 0;
+  padding: 0 14px;
+  text-align: center;
+  border-radius: calc(var(--radius-control) - 3px);
+  color: var(--on-frame-muted);
+  text-decoration: none;
+  /* Line height = segment height, so the label sits centered. */
+  font: 600 0.875rem/36px var(--font-sans);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vd-picker a:hover {
+  color: var(--on-frame);
+}
+.vd-picker a.is-on {
+  color: var(--asphalt);
+}
+.vd-masthead .page-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vd-miles {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.vd-miles-num {
+  font: 600 1.125rem var(--font-mono);
+}
+.vd-miles-note {
+  font-size: 0.875rem;
+  opacity: 0.7;
+}
+.vd-miles .btn-link {
+  margin-left: auto;
+}
+
+.vd-picker-menu {
+  flex: none;
+  min-width: 0;
+  max-width: 340px;
+  min-height: 36px;
+  padding: 8px 36px 8px 12px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--frame-line);
+  border-radius: 10px;
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E")
+    no-repeat right 12px center;
+  color: var(--on-frame);
+  font: 600 1rem var(--font-sans);
+}
+.vd-picker-menu option {
+  color: var(--text);
+}
+@media (max-width: 599px) {
+  .vd-masthead .page-header-meta,
+  .vd-picker,
+  .vd-picker-menu {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .vd-picker a {
+    flex: 1;
+    line-height: 44px;
+  }
+  .vd-picker-menu {
+    min-height: 44px;
+  }
+}
+
+/* =========================================================================
+   Glass tab bar (phones and tablets, under 1024px). The bar floats as a
+   rounded pill above the bottom edge and blurs the page behind it. The active
+   tab sits in a soft glass capsule. Desktop keeps its sidebar untouched.
+   The web cannot bend light like Apple's real glass, so this is blur + a
+   bright edge + a soft shadow.
+   ========================================================================= */
+@media (max-width: 1023px) {
+  :root {
+    /* pill height 66 + 10 gap, so page padding, Log button and toast clear it */
+    --nav-height: 76px;
+  }
+  .bottom-nav {
+    left: 12px;
+    right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    width: auto;
+    height: 66px;
+    border-radius: 33px;
+    background: color-mix(in srgb, var(--bg-elevated) 58%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    backdrop-filter: blur(18px) saturate(180%);
+    border: 0.5px solid var(--glass-edge);
+    box-shadow:
+      0 8px 24px rgba(20, 30, 45, 0.16),
+      inset 0 1px 0 var(--glass-shine);
+  }
+  .nav-scroll {
+    padding: 0 6px;
+    border-radius: inherit;
+  }
+  .nav-check {
+    bottom: 0;
+    height: 66px;
+  }
+  .nav-item {
+    margin: 6px 0;
+    border-radius: 24px;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .nav-item,
+  .nav-check {
+    color: color-mix(in srgb, var(--text) 72%, transparent);
+  }
+  .nav-item.is-active,
+  .nav-check.is-active {
+    color: var(--sig-blue-deep);
+  }
+  .nav-item.is-active .nav-icon {
+    color: var(--sig-blue-deep);
+  }
+  /* The capsule is its own element (.nav-pill) that slides to the active tab,
+     so the tab itself no longer paints it. */
+  .nav-scroll {
+    position: relative;
+  }
+  .nav-pill {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 0;
+    width: var(--pill-w, 0px);
+    transform: translateX(var(--pill-x, 0px));
+    opacity: var(--pill-on, 0);
+    border-radius: 24px;
+    background: color-mix(in srgb, var(--text) 9%, transparent);
+    box-shadow: inset 0 0 0 0.5px var(--glass-shine);
+    pointer-events: none;
+    transition:
+      transform 0.42s var(--ease-glide),
+      width 0.42s var(--ease-glide),
+      opacity 0.2s ease;
+  }
+  .nav-item.is-active .nav-icon {
+    animation: navPop 0.4s var(--ease-glide);
+  }
+  @keyframes navPop {
+    0% { transform: scale(0.8); }
+    100% { transform: scale(1); }
+  }
+  /* An icon and its name. The bar cannot grow, so very large text stops at
+     what still fits a small phone. */
+  .nav-item {
+    gap: 1px;
+  }
+  .nav-item .nav-label,
+  .nav-check .nav-label {
+    font-size: min(0.875rem, 15px);
+    line-height: 1.2;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  .nav-icon svg {
+    width: 24px;
+    height: 24px;
+  }
+  /* The disc rises out of the bar so its name lines up with the others. */
+  .nav-check {
+    gap: 2px;
+    padding-bottom: 11px;
+    font-weight: inherit;
+  }
+  .nav-check-disc {
+    width: 46px;
+    height: 46px;
+    flex: none;
+    margin-top: 0;
+  }
+  /* Ring that separates the Check disc from the glass (was navy). */
+  .nav-check-disc {
+    box-shadow:
+      0 0 0 4px var(--glass-ring),
+      0 6px 16px rgba(27, 95, 170, 0.38);
+  }
+  /* After dark the disc is white with a black mark (David, 2026-12-29), like
+     the chosen car's tab. */
+  :root[data-theme='dark'] .nav-check-disc {
+    background: var(--on-frame);
+    box-shadow:
+      0 0 0 4px var(--glass-ring),
+      0 6px 16px rgba(0, 0, 0, 0.35);
+  }
+  :root[data-theme='dark'] .nav-check-disc svg {
+    stroke: var(--frame);
+  }
+}
+@media (min-width: 1024px) {
+  .nav-pill {
+    display: none;
+  }
+}
+@media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
+  .nav-pill {
+    transition: none;
+  }
+  .nav-item.is-active .nav-icon {
+    animation: none;
+  }
+}
+@media (max-width: 1023px) and (prefers-reduced-transparency: reduce) {
+  .bottom-nav {
+    background: var(--bg-elevated);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* "Increase contrast" on the phone: a solid bar, and lines that can be seen. */
+@media screen and (prefers-contrast: more) {
+  :root,
+  :root[data-theme='dark'] {
+    --border: rgb(var(--ink) / 0.55);
+    --text-muted: var(--text);
+  }
+}
+@media (max-width: 1023px) and (prefers-contrast: more) {
+  .bottom-nav {
+    background: var(--bg-elevated);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 1px solid var(--border);
+  }
+  .nav-item,
+  .nav-check {
+    color: var(--text);
+  }
+}
