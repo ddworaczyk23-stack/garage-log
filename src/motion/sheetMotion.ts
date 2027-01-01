@@ -156,7 +156,7 @@ export function createSheetDrag({ sheet, close, onGrab, leaving }: DragOptions) 
   }
 }
 
-/** When what is inside changes size (Service to Odometer, More options), the
+/** When what is inside changes size (Service to Odometer, a fold), the
  *  sheet's top edge glides to its new height instead of jumping. */
 export function glideHeight(el: HTMLDialogElement): () => void {
   if (typeof ResizeObserver === 'undefined') return () => {}

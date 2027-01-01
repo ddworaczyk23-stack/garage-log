@@ -99,15 +99,6 @@ export function ChevronRightIcon({ class: className = 'chevron-icon' }: IconProp
   )
 }
 
-/** Disclosure: points right when closed, rotates down when open (CSS). */
-export function DisclosureIcon({ open }: { open: boolean }) {
-  return (
-    <svg class={`disclosure-icon${open ? ' is-open' : ''}`} viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M7.5 4 13.5 10l-6 6" />
-    </svg>
-  )
-}
-
 /** In-app link arrow (→). The diagonal ↗ read as "leaves the app". */
 export function ArrowRightIcon({ class: className = '' }: IconProps) {
   return (

@@ -47,10 +47,10 @@ test('the log form can be pulled shut from anywhere, but not by accident', async
   await expect(sheet(page)).toBeVisible()
 
   // Scrolled down, the same pull scrolls the form.
-  await sheet(page).getByRole('button', { name: /More options/ }).click()
+  await sheet(page).getByRole('button', { name: /Also done in this visit/ }).click()
   const body = sheet(page).locator('.sheet-body')
-  await body.evaluate((el) => (el.scrollTop = 200))
-  await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBeGreaterThan(100)
+  // The fold opens over a moment, so there is not enough to scroll right away.
+  await expect.poll(() => body.evaluate((el) => (el.scrollTop = 200) && el.scrollTop)).toBeGreaterThan(100)
   await drag(page, spot.x, spot.y, 80, { hold: 150 })
   await expect(sheet(page)).toBeVisible()
   expect(await sheet(page).evaluate((el) => el.style.transform)).toBe('')

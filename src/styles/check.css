@@ -92,21 +92,6 @@
 }
 .chk-steps i.done { background: var(--on-frame-accent); }
 
-.disclosure-icon {
-  width: 14px;
-  height: 14px;
-  display: inline-block;
-  vertical-align: -0.15em;
-  margin-right: 2px;
-  transition: transform 0.15s ease;
-}
-.disclosure-icon.is-open {
-  transform: rotate(90deg);
-}
-@media (prefers-reduced-motion: reduce) {
-  .disclosure-icon { transition: none; }
-}
-
 /* --- verdict extras: causes, cost, escalation --- */
 .chk-sect {
   font-family: var(--font-mono);
