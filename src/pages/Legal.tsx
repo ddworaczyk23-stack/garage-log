@@ -8,7 +8,7 @@ import { PageHeader } from '../components/ui'
 const UPDATED = 'January 1, 2027'
 
 /** Where people write about privacy or to have an account deleted. */
-const CONTACT: { label: string; href: string } | null = null
+const CONTACT = 'coastcarapp@gmail.com'
 
 function Box({ title, children }: { title: string; children: ComponentChildren }) {
   return (
@@ -20,7 +20,7 @@ function Box({ title, children }: { title: string; children: ComponentChildren }
 }
 
 function Contact() {
-  return CONTACT ? <a href={CONTACT.href}>{CONTACT.label}</a> : <strong>[contact address goes here]</strong>
+  return <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
 }
 
 function LegalPage({ title, lead, children }: { title: string; lead: string; children: ComponentChildren }) {

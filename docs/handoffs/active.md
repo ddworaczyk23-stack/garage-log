@@ -13,8 +13,7 @@ aggressively, every time.
 
 ## Open
 
-- **Privacy, terms, 404 page, visit counter (2027-01-01).** Before the merge:
-  David picks the contact address (`CONTACT` in `src/pages/Legal.tsx`). After it:
+- **Privacy, terms, 404 page, visit counter (2027-01-01).** After the merge:
   apply `worker/push` migration 0004 and deploy the push Worker
   (`docs/worker-updates.md`); until then visits fail quietly and aren't counted.
   The store build needs its own shorter policy text: it sends nothing. Then
