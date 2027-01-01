@@ -70,7 +70,10 @@ export default defineConfig(({ mode }) => ({
         globPatterns: ['**/*.{js,css,html,png,svg,woff2,mp3}'],
         // Only link previews in Messages and Mail use this; phones never need it.
         // The picture reader (screenReader.ts) is about 5 MB, so it waits until used.
-        globIgnores: ['link-preview.png', '**/tesseract-core-*.js', '**/worker.min-*.js'],
+        globIgnores: ['link-preview.png', '404.html', '**/tesseract-core-*.js', '**/worker.min-*.js'],
+        // Only Coast's own address opens the app. A mistyped one goes to GitHub,
+        // which answers with public/404.html.
+        navigateFallbackAllowlist: [/^\/(garage-log\/)?(index\.html)?(\?|$)/],
         // Per-make model/trim files (scripts/build-vehicle-catalog.mjs): cached
         // on first use so a make's pickers work offline after that, refreshed
         // in the background on the next deploy's data.

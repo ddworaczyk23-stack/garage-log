@@ -27,3 +27,10 @@ binding = "DB"
 database_name = "coast-push"
 database_id = "8e24977f-c208-4c47-baa4-e37b2111f0c8"
 migrations_dir = "migrations"
+
+# Soft limit on the visit counter (approximate, per Cloudflare location).
+# namespace_id must be unique in this account: see worker/calendar-feed/wrangler.toml.
+[[ratelimits]]
+name = "VISIT_LIMIT"
+namespace_id = "3003"
+simple = { limit = 20, period = 60 }

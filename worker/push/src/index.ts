@@ -9,6 +9,8 @@
 //   POST   /sub/<id>/test   Bearer <key>   sends one test notification to that device
 //   PUT    /sub/<id>/alerts Bearer <key>   replaces that device's due-date alerts
 //
+// The anonymous visit counter (/visit, /visits) is in visits.ts.
+//
 // A cron trigger runs hourly; at 9am Eastern (DST-aware) it sends every alert
 // whose date has arrived and hasn't been sent. See `sendDueAlerts`.
 //
@@ -16,6 +18,7 @@
 // Only sha256(key) is stored. Writes and sends are capped per client IP per
 // hour with an exact D1 counter (same approach as worker/calendar-feed).
 
+import { handleVisits, visitStore, type Limiter } from './visits'
 import { b64urlDecode, isAllowedEndpoint, sendPush, type PushMessage, type PushSubscriptionRecord, type VapidKeys } from './webpush'
 
 export interface SubRecord extends PushSubscriptionRecord {
@@ -81,6 +84,7 @@ export interface Env {
   VAPID_PUBLIC_KEY: string
   VAPID_PRIVATE_KEY: string
   VAPID_SUBJECT: string
+  VISIT_LIMIT?: Limiter
 }
 
 /** Test seam: how a message is delivered (returns the push service's status). */
@@ -505,8 +509,9 @@ function liveSender(env: Env): Sender {
 }
 
 export default {
-  fetch(req: Request, env: Env): Promise<Response> {
-    return handle(req, d1Store(env.DB), liveSender(env))
+  async fetch(req: Request, env: Env): Promise<Response> {
+    const visit = await handleVisits(req, visitStore(env.DB), env.VISIT_LIMIT)
+    return visit ?? handle(req, d1Store(env.DB), liveSender(env))
   },
   async scheduled(_event: unknown, env: Env): Promise<void> {
     await sendDueAlerts(d1Store(env.DB), liveSender(env))

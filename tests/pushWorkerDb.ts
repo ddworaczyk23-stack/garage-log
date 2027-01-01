@@ -3,13 +3,17 @@
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { d1Store, type D1Like, type SubStore } from '../worker/push/src/index'
+import { visitStore } from '../worker/push/src/visits'
 
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite')
-const MIGRATIONS = ['0001_init.sql', '0002_alerts.sql', '0003_fair_sending.sql'].map((f) =>
+const MIGRATIONS = ['0001_init.sql', '0002_alerts.sql', '0003_fair_sending.sql', '0004_visits.sql'].map((f) =>
   readFileSync(new URL(`../worker/push/migrations/${f}`, import.meta.url), 'utf8'),
 )
 
-export function pushStore(): SubStore {
+export const pushStore = (): SubStore => d1Store(pushDb())
+export const visits = () => visitStore(pushDb())
+
+function pushDb(): D1Like {
   const db = new DatabaseSync(':memory:')
   for (const m of MIGRATIONS) db.exec(m)
   type Stmt = { bind(...v: unknown[]): Stmt; first<T>(): Promise<T | null>; all<T>(): Promise<{ results: T[] }>; run(): Promise<unknown>; exec(): unknown }
@@ -34,5 +38,5 @@ export function pushStore(): SubStore {
       }
     },
   }
-  return d1Store(d1)
+  return d1
 }

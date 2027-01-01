@@ -68,14 +68,14 @@ export async function setVehicleSpecs(id: string, patch: VehicleSpecsPatch): Pro
 
 /**
  * Delete a vehicle and everything scoped to it: events (+ their attached
- * documents), odometer readings, reminder rules, and glovebox documents — all
- * inside one transaction, so a failure partway through leaves nothing
+ * documents), odometer readings, reminder rules, and glovebox documents, and
+ * answers saved from Check — all inside one transaction, so a failure partway through leaves nothing
  * half-deleted.
  */
 export async function deleteVehicle(id: string): Promise<void> {
   await db.transaction(
     'rw',
-    [db.vehicles, db.events, db.odometerReadings, db.documents, db.reminderRules],
+    [db.vehicles, db.events, db.odometerReadings, db.documents, db.reminderRules, db.concerns],
     async () => {
       const events = await db.events.where('vehicleId').equals(id).toArray()
       const eventDocIds = events.flatMap((e) => e.documentIds)
@@ -89,6 +89,7 @@ export async function deleteVehicle(id: string): Promise<void> {
         db.events.where('vehicleId').equals(id).delete(),
         db.odometerReadings.where('vehicleId').equals(id).delete(),
         db.reminderRules.where('vehicleId').equals(id).delete(),
+        db.concerns.where('vehicleId').equals(id).delete(),
       ])
       await db.vehicles.delete(id)
     },

@@ -107,7 +107,14 @@ function SignInScreen({ now }: { now: SignInState }) {
             <button type="button" class="si-link" onClick={changeEmail}>Use a different email</button>
           </div>
         ) : (
-          <button type="button" class="si-link" onClick={closeSignIn}>Use Coast without an account</button>
+          <>
+            <button type="button" class="si-link" onClick={closeSignIn}>Use Coast without an account</button>
+            {/* A new tab, so what was typed here stays. */}
+            <nav class="legal-links" aria-label="Privacy and terms">
+              <a href="#/privacy" target="_blank" rel="noopener">Privacy policy</a>
+              <a href="#/terms" target="_blank" rel="noopener">Terms</a>
+            </nav>
+          </>
         )}
       </form>
     </div>
