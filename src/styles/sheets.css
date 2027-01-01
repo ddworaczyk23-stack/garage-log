@@ -184,26 +184,6 @@ dialog.sheet.is-in::backdrop {
 .sheet-body[inert] .form-actions {
   display: none;
 }
-.more-options {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  text-align: left;
-}
-.more-options-hint {
-  color: var(--text-muted);
-  font-weight: 400;
-  font-size: 0.875rem;
-  text-align: right;
-}
-.more-options-sub {
-  display: block;
-  margin-top: 6px;
-  padding-top: 10px;
-  border-top: 0.5px solid var(--border);
-}
 @media (min-width: 1024px) {
   dialog.sheet {
     inset: 0;

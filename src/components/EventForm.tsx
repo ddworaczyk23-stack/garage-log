@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks'
+import { useId, useState } from 'preact/hooks'
 import { ConfirmButton } from './ui'
 import { useMileageQuestion } from './mileageQuestion'
 import { db } from '../db/db'
@@ -7,10 +7,11 @@ import { recordCompletedEvent, updateEvent, type RuleOverrideInput } from '../db
 import { formatMoney, localDateISO, parseNumberInput } from '../domain/format'
 import { costLooksOff } from '../domain/cost'
 import { parseQuickEntry } from '../domain/quickEntry'
-import { DisclosureIcon, DocumentIcon } from './icons'
+import { notOnSchedule, SERVICE_GROUPS } from '../domain/serviceGroups'
+import { DocumentIcon } from './icons'
+import { Collapsible } from './motion/Collapsible'
 import {
   CATEGORY_LABELS,
-  MAINTENANCE_CATEGORIES,
   OVERRIDE_LABELS,
   PERFORMED_BY_LABELS,
   type MaintenanceCategory,
@@ -76,14 +77,14 @@ export function EventForm({
   const [odometerMiles, setOdometerMiles] = useState(
     existing?.odometerMiles?.toString() ?? (defaultOdometer != null ? String(defaultOdometer) : ''),
   )
+  const quickId = useId()
   const [quickEntryText, setQuickEntryText] = useState('')
   const [quickEntryHint, setQuickEntryHint] = useState('')
   const [category, setCategory] = useState<MaintenanceCategory>(
     existing?.category ?? initialCategory ?? (kind === 'maintenance' ? 'oil-change' : 'other'),
   )
   // "Also performed": extra categories this one visit covered (multi-point
-  // inspection, battery check, fluid top-off…). Collapsed unless editing an
-  // entry that already has some, so single-category logging stays fast.
+  // inspection, battery check, fluid top-off…).
   const [additionalCategories, setAdditionalCategories] = useState<MaintenanceCategory[]>(
     existing?.additionalCategories ?? initialAdditionalCategories ?? [],
   )
@@ -104,19 +105,32 @@ export function EventForm({
   const [fix, setFix] = useState(existing?.fix ?? '')
   const [labor, setLabor] = useState(existing?.labor ?? '')
 
-  // Maintenance-only: optional rule override (inside "More options").
+  // Maintenance-only: optional rule override (the "next due" fold).
   const [overrideKind, setOverrideKind] = useState<OverrideKind | ''>('')
   const [overrideNote, setOverrideNote] = useState('')
   const [customMiles, setCustomMiles] = useState('')
   const [customMonths, setCustomMonths] = useState('')
 
-  // Everything optional (quick fill, also performed, label/parts/vendor/notes,
-  // next-due override) sits behind ONE "More options" fold, collapsed on a
-  // fresh add — a routine oil change only needs category/date/odometer/cost/
-  // receipt. Editing an existing entry starts expanded so none of its
-  // already-filled detail is hidden from view.
-  // Open when editing, or when "Log as one visit" pre-ticked jobs to show.
-  const [showMore, setShowMore] = useState(!!existing || !!initialAdditionalCategories?.length)
+  // A routine oil change needs only the fields on top. Everything optional is in
+  // three named folds below them. A fold that already holds something when the
+  // form opens starts open, so nothing saved is out of sight.
+  const startsWithAlso = additionalCategories.some((c) => c !== category)
+  const startsWithDetails =
+    !!existing &&
+    [
+      notes,
+      parts,
+      fluids,
+      performedBy,
+      servicePerformed,
+      diagnosis,
+      fix,
+      labor,
+      // A name of its own, not the one Coast fills in.
+      title === (kind === 'maintenance' ? CATEGORY_LABELS[category] : symptom || 'Repair') ? '' : title,
+    ].some(Boolean)
+  const [showAllServices, setShowAllServices] = useState(false)
+  const rules = useQuery(() => db.reminderRules.where('vehicleId').equals(vehicleId).toArray(), [vehicleId])
 
   const [newFiles, setNewFiles] = useState<File[]>([])
   const [removedDocIds, setRemovedDocIds] = useState<string[]>([])
@@ -155,7 +169,7 @@ export function EventForm({
     }
     if (result.vendor && !vendor.trim()) setVendor(result.vendor)
     if (!title.trim() && quickEntryText.trim()) setTitle(quickEntryText.trim())
-    setQuickEntryHint(result.hadMatch ? '' : 'Couldn’t detect a category. Pick one above.')
+    setQuickEntryHint(result.hadMatch ? '' : 'Couldn’t detect a category. Pick one below.')
   }
 
   async function submit(e: Event) {
@@ -171,11 +185,11 @@ export function EventForm({
       return
     }
     if (customMiles.trim() && parseNumberInput(customMiles) == null) {
-      setError('Custom interval (mi) must be a number.')
+      setError('The miles until it’s due again must be a number.')
       return
     }
     if (customMonths.trim() && parseNumberInput(customMonths) == null) {
-      setError('Custom interval (mo) must be a number.')
+      setError('The months until it’s due again must be a number.')
       return
     }
     setError('')
@@ -207,7 +221,7 @@ export function EventForm({
     }
 
     const ruleOverride: RuleOverrideInput | undefined =
-      kind === 'maintenance' && showMore && (overrideKind || customMiles || customMonths)
+      kind === 'maintenance' && (overrideKind || customMiles || customMonths)
         ? {
             overrideKind: overrideKind || null,
             overrideNote: overrideNote.trim() || null,
@@ -231,7 +245,12 @@ export function EventForm({
     }
   }
 
-  const alsoCount = additionalCategories.filter((c) => c !== category).length
+  const also = additionalCategories.filter((c) => c !== category)
+  const setAside = notOnSchedule(rules ?? [])
+  // Ticked ones always show, or a tick could not be taken back.
+  const isShown = (c: MaintenanceCategory) => showAllServices || !setAside.has(c) || also.includes(c)
+  const hiddenCount = SERVICE_GROUPS.flatMap((g) => g.categories).filter((c) => c !== category && !isShown(c)).length
+  const nextDueChanged = !!(overrideKind || customMiles || customMonths || overrideNote)
 
   return (
     <form class="card event-form" onSubmit={submit}>
@@ -239,17 +258,48 @@ export function EventForm({
         {existing ? 'Edit' : 'Log'} {kind === 'maintenance' ? 'service' : 'repair'}
       </h3>
 
+      {!existing && (
+        <div class="admin-field quick-entry">
+          <label class="muted small" for={quickId}>Quick fill (optional)</label>
+          <div class="quick-entry-row">
+            <input
+              id={quickId}
+              type="text"
+              enterkeyhint="go"
+              placeholder="Oil change at Jiffy Lube, $45.99"
+              value={quickEntryText}
+              onInput={(e) => setQuickEntryText((e.target as HTMLInputElement).value)}
+              onKeyDown={(e) => {
+                // Enter fills in the fields. It must not save the form.
+                if (e.key !== 'Enter' || e.isComposing) return
+                e.preventDefault()
+                handleQuickFill()
+              }}
+            />
+            <button type="button" class="btn-link" onClick={handleQuickFill}>
+              Fill in ↓
+            </button>
+          </div>
+          {quickEntryHint && <p class="muted small quick-entry-hint" role="status">{quickEntryHint}</p>}
+        </div>
+      )}
+
       <label class="admin-field">
         <span class="muted small">{kind === 'maintenance' ? 'What was done' : 'Category'}</span>
         <select
           value={category}
           onChange={(e) => setCategory((e.target as HTMLSelectElement).value as MaintenanceCategory)}
         >
-          {MAINTENANCE_CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {CATEGORY_LABELS[c]}
-            </option>
+          {SERVICE_GROUPS.map((g) => (
+            <optgroup key={g.title} label={g.title}>
+              {g.categories.map((c) => (
+                <option key={c} value={c}>
+                  {CATEGORY_LABELS[c]}
+                </option>
+              ))}
+            </optgroup>
           ))}
+          <option value="other">{CATEGORY_LABELS.other}</option>
         </select>
       </label>
 
@@ -280,24 +330,30 @@ export function EventForm({
         </label>
       )}
 
-      <label class="admin-field">
-        <span class="muted small">Cost ($)</span>
-        <input
-          type="number"
-          inputMode="decimal"
-          step="0.01"
-          min="0"
-          value={cost}
-          aria-describedby={costLooksUnusual ? 'cost-sanity-note' : undefined}
-          onInput={(e) => setCost((e.target as HTMLInputElement).value)}
-        />
-        {costLooksUnusual && highestPriorCost != null && (
-          <span id="cost-sanity-note" class="cost-sanity-note">
-            That’s much higher than you’ve paid before for this ({formatMoney(highestPriorCost)}).
-            Double-check the amount.
-          </span>
-        )}
-      </label>
+      <div class="admin-when">
+        <label class="admin-field">
+          <span class="muted small">Cost ($)</span>
+          <input
+            type="number"
+            inputMode="decimal"
+            step="0.01"
+            min="0"
+            value={cost}
+            aria-describedby={costLooksUnusual ? 'cost-sanity-note' : undefined}
+            onInput={(e) => setCost((e.target as HTMLInputElement).value)}
+          />
+        </label>
+        <label class="admin-field">
+          <span class="muted small">Shop</span>
+          <input type="text" value={vendor} onInput={(e) => setVendor((e.target as HTMLInputElement).value)} />
+        </label>
+      </div>
+      {costLooksUnusual && highestPriorCost != null && (
+        <span id="cost-sanity-note" class="cost-sanity-note">
+          That’s much higher than you’ve paid before for this ({formatMoney(highestPriorCost)}).
+          Double-check the amount.
+        </span>
+      )}
 
       <div class="admin-field">
         <span class="muted small">Receipt or photo (optional)</span>
@@ -358,129 +414,98 @@ export function EventForm({
         </ul>
       )}
 
-      <div class="override-section">
-        <button type="button" class="btn-link more-options" aria-expanded={showMore} onClick={() => setShowMore((s) => !s)}>
-          <span>
-            <DisclosureIcon open={showMore} /> More options
-          </span>
-          {!showMore && (
-            <span class="more-options-hint">
-              {alsoCount > 0
-                ? `${alsoCount} also done`
-                : kind === 'maintenance'
-                  ? 'vendor, notes, also done, next due'
-                  : 'vendor, notes, diagnosis'}
-            </span>
-          )}
-        </button>
-        {showMore && (
-          <div class="admin-form">
-            {!existing && (
-                <div class="admin-field quick-entry">
-                  <span class="muted small">Quick fill (optional)</span>
-                  <div class="quick-entry-row">
-                    <input
-                      type="text"
-                      placeholder="e.g. Oil change at Jiffy Lube, $45.99"
-                      value={quickEntryText}
-                      onInput={(e) => setQuickEntryText((e.target as HTMLInputElement).value)}
-                    />
-                    <button type="button" class="btn-link" onClick={handleQuickFill}>
-                      Fill in ↓
-                    </button>
+      <div class="event-folds">
+        <Collapsible
+          title="Also done in this visit"
+          count={also.length === 1 ? CATEGORY_LABELS[also[0]] : also.length ? `${also.length} added` : undefined}
+          defaultOpen={startsWithAlso}
+        >
+          <div class="also-groups">
+            <p class="muted small">Each one updates its own reminder too.</p>
+            {SERVICE_GROUPS.map((g) => {
+              const shown = g.categories.filter((c) => c !== category && isShown(c))
+              if (!shown.length) return null
+              return (
+                <div key={g.title} role="group" aria-label={g.title}>
+                  <span class="also-group-title">{g.title}</span>
+                  <div class="also-chips">
+                    {shown.map((c) => {
+                      const on = additionalCategories.includes(c)
+                      return (
+                        <button
+                          key={c}
+                          type="button"
+                          class={`also-chip${on ? ' is-on' : ''}`}
+                          aria-pressed={on}
+                          data-edits
+                          onClick={() =>
+                            setAdditionalCategories((prev) =>
+                              prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c],
+                            )
+                          }
+                        >
+                          {CATEGORY_LABELS[c]}
+                        </button>
+                      )
+                    })}
                   </div>
-                  {quickEntryHint && <p class="muted small quick-entry-hint">{quickEntryHint}</p>}
                 </div>
+              )
+            })}
+            {hiddenCount > 0 && (
+              <button type="button" class="btn-link also-more" onClick={() => setShowAllServices(true)}>
+                Show {hiddenCount} not on this car’s schedule
+              </button>
             )}
+          </div>
+        </Collapsible>
 
-            <div class="admin-field">
-              <span class="muted small">Also done in this visit</span>
-              <p class="muted small" style="margin:0 0 4px">Each one also updates its own reminder.</p>
-              <div class="also-chips">
-                {MAINTENANCE_CATEGORIES.filter((c) => c !== 'other' && c !== category).map((c) => {
-                  const on = additionalCategories.includes(c)
-                  return (
-                    <button
-                      key={c}
-                      type="button"
-                      class={`also-chip${on ? ' is-on' : ''}`}
-                      aria-pressed={on}
-                      onClick={() =>
-                        setAdditionalCategories((prev) =>
-                          prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c],
-                        )
-                      }
-                    >
-                      {CATEGORY_LABELS[c]}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-
+        <Collapsible title="Notes and details" defaultOpen={startsWithDetails}>
+          <div class="fold-fields">
             <label class="admin-field">
-              <span class="muted small">Label (optional, shown in history)</span>
-              <input
-                type="text"
-                placeholder={kind === 'maintenance' ? CATEGORY_LABELS[category] : symptom || 'Repair'}
-                value={title}
-                onInput={(e) => setTitle((e.target as HTMLInputElement).value)}
-              />
+              <span class="muted small">Notes</span>
+              <input type="text" value={notes} onInput={(e) => setNotes((e.target as HTMLInputElement).value)} />
             </label>
-
             {kind === 'maintenance' ? (
               <>
-                <label class="admin-field">
-                  <span class="muted small">Service performed</span>
-                  <input
-                    type="text"
-                    placeholder={CATEGORY_LABELS[category]}
-                    value={servicePerformed}
-                    onInput={(e) => setServicePerformed((e.target as HTMLInputElement).value)}
-                  />
-                </label>
                 <div class="admin-when">
                   <label class="admin-field">
                     <span class="muted small">Parts</span>
-                    <input
-                      type="text"
-                      value={parts}
-                      onInput={(e) => setParts((e.target as HTMLInputElement).value)}
-                    />
+                    <input type="text" value={parts} onInput={(e) => setParts((e.target as HTMLInputElement).value)} />
                   </label>
                   <label class="admin-field">
                     <span class="muted small">Fluids</span>
-                    <input
-                      type="text"
-                      value={fluids}
-                      onInput={(e) => setFluids((e.target as HTMLInputElement).value)}
-                    />
+                    <input type="text" value={fluids} onInput={(e) => setFluids((e.target as HTMLInputElement).value)} />
                   </label>
                 </div>
-                <label class="admin-field">
-                  <span class="muted small">Performed by</span>
-                  <select
-                    value={performedBy}
-                    onChange={(e) => setPerformedBy((e.target as HTMLSelectElement).value as PerformedBy)}
-                  >
-                    <option value="">Not set</option>
-                    {PERFORMED_BY_KINDS.map((k) => (
-                      <option key={k} value={k}>
-                        {PERFORMED_BY_LABELS[k]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+              <label class="admin-field">
+                <span class="muted small">Who did it</span>
+                <select
+                  value={performedBy}
+                  onChange={(e) => setPerformedBy((e.target as HTMLSelectElement).value as PerformedBy)}
+                >
+                  <option value="">Not set</option>
+                  {PERFORMED_BY_KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {PERFORMED_BY_LABELS[k]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+                {/* Coast no longer asks for this: it says the same as the name below.
+                    Entries that have it keep it. */}
+                {existing?.servicePerformed && (
+                  <label class="admin-field">
+                    <span class="muted small">Service performed</span>
+                    <input type="text" value={servicePerformed} onInput={(e) => setServicePerformed((e.target as HTMLInputElement).value)} />
+                  </label>
+                )}
               </>
             ) : (
               <>
                 <label class="admin-field">
                   <span class="muted small">Diagnosis</span>
-                  <input
-                    type="text"
-                    value={diagnosis}
-                    onInput={(e) => setDiagnosis((e.target as HTMLInputElement).value)}
-                  />
+                  <input type="text" value={diagnosis} onInput={(e) => setDiagnosis((e.target as HTMLInputElement).value)} />
                 </label>
                 <label class="admin-field">
                   <span class="muted small">Fix</span>
@@ -489,86 +514,65 @@ export function EventForm({
                 <div class="admin-when">
                   <label class="admin-field">
                     <span class="muted small">Parts</span>
-                    <input
-                      type="text"
-                      value={parts}
-                      onInput={(e) => setParts((e.target as HTMLInputElement).value)}
-                    />
+                    <input type="text" value={parts} onInput={(e) => setParts((e.target as HTMLInputElement).value)} />
                   </label>
                   <label class="admin-field">
                     <span class="muted small">Labor</span>
-                    <input
-                      type="text"
-                      value={labor}
-                      onInput={(e) => setLabor((e.target as HTMLInputElement).value)}
-                    />
+                    <input type="text" value={labor} onInput={(e) => setLabor((e.target as HTMLInputElement).value)} />
                   </label>
                 </div>
               </>
             )}
-
             <label class="admin-field">
-              <span class="muted small">Vendor / shop</span>
-              <input
-                type="text"
-                value={vendor}
-                onInput={(e) => setVendor((e.target as HTMLInputElement).value)}
-              />
+              <span class="muted small">Name in your history</span>
+              <input type="text" placeholder={kind === 'maintenance' ? CATEGORY_LABELS[category] : symptom || 'Repair'} value={title} onInput={(e) => setTitle((e.target as HTMLInputElement).value)} />
             </label>
-
-            <label class="admin-field">
-              <span class="muted small">Notes</span>
-              <input type="text" value={notes} onInput={(e) => setNotes((e.target as HTMLInputElement).value)} />
-            </label>
-
-            {kind === 'maintenance' && (
-              <>
-                <span class="muted small more-options-sub">Next-due override</span>
-                  <label class="admin-field">
-                    <span class="muted small">Status override</span>
-                    <select
-                      value={overrideKind}
-                      onChange={(e) => setOverrideKind((e.target as HTMLSelectElement).value as OverrideKind | '')}
-                    >
-                      <option value="">None</option>
-                      {OVERRIDE_KINDS.map((k) => (
-                        <option key={k} value={k}>
-                          {OVERRIDE_LABELS[k]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <div class="admin-when">
-                    <label class="admin-field">
-                      <span class="muted small">Custom interval (mi)</span>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        value={customMiles}
-                        onInput={(e) => setCustomMiles((e.target as HTMLInputElement).value)}
-                      />
-                    </label>
-                    <label class="admin-field">
-                      <span class="muted small">Custom interval (mo)</span>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        value={customMonths}
-                        onInput={(e) => setCustomMonths((e.target as HTMLInputElement).value)}
-                      />
-                    </label>
-                  </div>
-                  <label class="admin-field">
-                    <span class="muted small">Override note</span>
-                    <input
-                      type="text"
-                      value={overrideNote}
-                      onInput={(e) => setOverrideNote((e.target as HTMLInputElement).value)}
-                    />
-                  </label>
-              </>
-            )}
           </div>
+        </Collapsible>
+
+        {kind === 'maintenance' && (
+          <Collapsible title="Change when it’s next due" count={nextDueChanged ? 'Changed' : undefined}>
+            <div class="fold-fields">
+              <div class="admin-when">
+                <label class="admin-field">
+                  <span class="muted small">Every (mi)</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    value={customMiles}
+                    onInput={(e) => setCustomMiles((e.target as HTMLInputElement).value)}
+                  />
+                </label>
+                <label class="admin-field">
+                  <span class="muted small">Every (months)</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    value={customMonths}
+                    onInput={(e) => setCustomMonths((e.target as HTMLInputElement).value)}
+                  />
+                </label>
+              </div>
+              <label class="admin-field">
+                <span class="muted small">Status for this vehicle</span>
+                <select
+                  value={overrideKind}
+                  onChange={(e) => setOverrideKind((e.target as HTMLSelectElement).value as OverrideKind | '')}
+                >
+                  <option value="">No change</option>
+                  {OVERRIDE_KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {OVERRIDE_LABELS[k]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label class="admin-field">
+                <span class="muted small">Note about this</span>
+                <input type="text" value={overrideNote} onInput={(e) => setOverrideNote((e.target as HTMLInputElement).value)} />
+              </label>
+            </div>
+          </Collapsible>
         )}
       </div>
 

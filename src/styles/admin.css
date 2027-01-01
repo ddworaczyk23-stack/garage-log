@@ -83,11 +83,6 @@
 .btn-link.danger:hover {
   background: color-mix(in srgb, var(--danger) 18%, transparent);
 }
-/* A fold, not a button: it opens the fields below it, and has its own arrow. */
-.btn-link.more-options {
-  background: none;
-  padding: 8px 4px;
-}
 .admin-form {
   display: flex;
   flex-direction: column;

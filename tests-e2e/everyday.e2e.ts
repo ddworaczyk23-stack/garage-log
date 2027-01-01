@@ -134,3 +134,35 @@ test('a service page shows its schedule once and names each visit by date', asyn
   await page.locator('.vd-rule-editor button[type=submit]').click()
   await expect(facts).toContainText('4,321 mi')
 })
+
+test('one visit, several services: fill in from one line, add a service, edit it later', async ({ page }) => {
+  await page.goto('/')
+  await addCar(page, { year: '2019', make: 'Toyota', model: 'Camry', miles: '48000' })
+  await page.getByRole('button', { name: 'Log', exact: true }).click()
+  await page.locator('#vd-log-sheet').getByRole('button', { name: 'Service' }).click()
+  const form = logForm(page)
+
+  // Enter fills in the fields and saves nothing yet.
+  await form.getByLabel('Quick fill').fill('Tire rotation at Jiffy Lube, $45.99')
+  await form.getByLabel('Quick fill').press('Enter')
+  await expect(form.getByLabel('What was done')).toHaveValue('tire-rotation')
+  await expect(form.getByLabel('Cost')).toHaveValue('45.99')
+  await expect(form.getByLabel('Shop', { exact: true })).toHaveValue('Jiffy Lube')
+
+  // Only what fits this car, until the rest is asked for.
+  const also = form.getByRole('button', { name: /Also done in this visit/ })
+  await also.click()
+  await expect(form.getByRole('button', { name: 'Timing belt' })).toHaveCount(0)
+  await form.getByRole('button', { name: /not on this car/ }).click()
+  await expect(form.getByRole('button', { name: 'Timing belt' })).toBeVisible()
+  await form.getByRole('button', { name: 'Brake inspection' }).click()
+  await also.click()
+  await expect(also).toContainText('Brake inspection')
+  await save(page)
+
+  // Editing opens the folds that hold something.
+  await section(page, 'Maintenance log').click()
+  await page.getByRole('button', { name: /^Edit Tire rotation at Jiffy/ }).click()
+  await expect(logForm(page).getByRole('button', { name: 'Brake inspection', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(logForm(page).getByLabel('Name in your history')).toHaveValue('Tire rotation at Jiffy Lube, $45.99')
+})

@@ -13,7 +13,6 @@
 .quick-entry-row {
   display: flex;
   gap: 8px;
-  align-items: center;
 }
 .quick-entry-row input {
   flex: 1;
@@ -191,11 +190,43 @@ input::placeholder {
   border-radius: var(--radius-control);
   font-size: 0.95rem;
 }
-.override-section {
-  border-top: 0.5px solid var(--border);
-  padding-top: 8px;
+/* The button is as tall as the field it fills from. */
+.event-form .quick-entry-row .btn-link {
+  flex: none;
+  align-self: stretch;
+  border-radius: var(--radius-control);
 }
-/* "Also performed" multi-category tagger in the event form. */
+/* The log form's three optional parts: one line above each. */
+.event-folds {
+  border-top: 1px solid var(--border);
+}
+.event-folds .fold-title {
+  font-size: 1.02rem;
+}
+/* Room for the focus ring, which the fold would cut off at its sides. */
+.event-folds .fold-inner {
+  margin: 0 -4px;
+  padding-inline: 4px;
+}
+.fold-fields,
+.also-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.also-groups p {
+  margin: 0;
+}
+.also-group-title {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.also-more {
+  align-self: flex-start;
+}
+/* "Also done in this visit" in the log form. */
 .also-chips {
   display: flex;
   flex-wrap: wrap;
@@ -206,14 +237,18 @@ input::placeholder {
   background: var(--bg-inset);
   color: var(--text-muted);
   border-radius: 999px;
-  padding: 7px 12px;
+  min-height: 40px;
+  padding: 7px 14px;
   font-size: 0.875rem;
   font-family: inherit;
   cursor: pointer;
   transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
-.also-chip:hover {
-  border-color: var(--accent);
+/* Real pointers only: on a phone the last chip tapped off would stay blue. */
+@media (hover: hover) {
+  .also-chip:hover {
+    border-color: var(--accent);
+  }
 }
 .also-chip.is-on {
   background: var(--accent-tint);

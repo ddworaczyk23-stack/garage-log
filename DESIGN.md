@@ -208,6 +208,7 @@ Matter-of-fact and sturdy: solid fills, 10px control radius, no ornamentation. C
 - **Dropdown rows** (`Collapsible`, David, 2026-12-30): every fold is the same 48px row, open or closed: title and count on the left, arrow on the card's right edge, a line above it unless it is first in the card. Open, the first item starts right under the heading (no extra margin, padding or line) and 14px follows the last one. Don't restyle a fold per card.
 
 - **Facts in a card** (`.sd-facts`, David, 2026-12-31: headers "need better visual separation from the connected numbers or text"): one fact per line with a hairline between, gray label on the left, bold value on the right, any extra detail small and gray under the value. Never a label stacked on its value in the same weight. Leave out what the sign above already says. Settings uses the same rows.
+- **The log form** (`EventForm`, David, 2027-01-01: "This needs better organizing"): what every visit has comes first and fits one phone screen. Optional parts sit below in named folds, each showing what it holds ("2 added"), never behind one "More options". Services are grouped the same way in the list and the chips (`SERVICE_GROUPS`), and ones that aren't on the car's schedule wait behind a button. Never ask for the same thing twice under two names.
 - **A setting** (`SwitchRow`): bold name with one small gray line on what it does, switch on the right, a hairline between settings. The card's buttons come last and share its full width (`.settings-actions`).
 
 ### Inputs / Fields
