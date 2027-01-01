@@ -102,7 +102,7 @@ export function Dashboard() {
     )
   }
 
-  const yearSpend = summary.vehicles.reduce((sum, v) => sum + v.spendThisYear, 0)
+  const yearSpend = summary.vehicles.reduce((sum, v) => sum + v.spendPastYear, 0)
   const tally = garageTally(summary.vehicles)
   const upcoming = comingUp(
     summary.vehicles.map((s) => ({ vehicleId: s.vehicle.id, vehicleName: vehicleLabel(s.vehicle), reminders: s.reminders })),
@@ -127,7 +127,7 @@ export function Dashboard() {
       {/* Stacks on mobile; a 2-up board on desktop (see .gb-today-grid, R2). */}
       <div class="gb-today-grid">
         {summary.vehicles.map((s) => (
-          <TodayCard key={s.vehicle.id} summary={s} year={summary.year} />
+          <TodayCard key={s.vehicle.id} summary={s} />
         ))}
       </div>
 
@@ -160,7 +160,7 @@ export function Dashboard() {
         )}
 
         <Reveal class="hm-spent">
-          <SpentBox summaries={summary.vehicles} year={summary.year} total={yearSpend} />
+          <SpentBox summaries={summary.vehicles} months={summary.months} total={yearSpend} />
         </Reveal>
 
         {recent.length > 0 && (
@@ -188,14 +188,14 @@ export function Dashboard() {
 }
 
 /** Own component so the in-view watcher starts when the bars first mount. */
-function SpendBars({ summaries, totals, high }: { summaries: VehicleSummary[]; totals: number[]; high: number }) {
+function SpendBars({ summaries, months, totals, high }: { summaries: VehicleSummary[]; months: string[]; totals: number[]; high: number }) {
   const reduced = useReducedMotion()
   const intro = useIntroGate('gl_intro_home_spent') && !reduced
   const { ref, inView } = useReveal<HTMLDivElement>()
   return (
     <div ref={ref} class={`hm-bars${intro ? ' is-intro' : ''}${inView ? ' in-view' : ''}`}>
       {totals.map((monthTotal, month) => (
-        <div class="hm-bar" role="img" key={MONTHS[month]} style={`height:${(monthTotal / high) * 100}%;--i:${month}`} aria-label={`${MONTHS[month]}: ${formatMoney(monthTotal)}`}>
+        <div class="hm-bar" role="img" key={months[month]} style={`height:${(monthTotal / high) * 100}%;--i:${month}`} aria-label={`${monthName(months[month])} ${months[month].slice(0, 4)}: ${formatMoney(monthTotal)}`}>
           {summaries.map((s, index) => s.spendByMonth[month] > 0 && (
             <i key={s.vehicle.id} style={`height:${(s.spendByMonth[month] / monthTotal) * 100}%;background:${BAR_COLORS[index % BAR_COLORS.length]}`} />
           ))}
@@ -206,26 +206,27 @@ function SpendBars({ summaries, totals, high }: { summaries: VehicleSummary[]; t
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+/** 'Jan' for '2027-01'. */
+const monthName = (month: string) => MONTHS[Number(month.slice(5)) - 1]
 // Guide blue, a lighter blue, then slate: solid enough to read as bars on a card.
 const BAR_COLORS = ['var(--bar-1)', 'var(--bar-2)', 'var(--bar-3)']
 
-function SpentBox({ summaries, year, total }: { summaries: VehicleSummary[]; year: number; total: number }) {
-  const monthCount = new Date().getMonth() + 1
-  const totals = Array.from({ length: monthCount }, (_, month) => summaries.reduce((sum, s) => sum + s.spendByMonth[month], 0))
-  const high = Math.max(...totals, 0) || 1 // all spend dated after this month
+function SpentBox({ summaries, months, total }: { summaries: VehicleSummary[]; months: string[]; total: number }) {
+  const totals = months.map((_, month) => summaries.reduce((sum, s) => sum + s.spendByMonth[month], 0))
+  const high = Math.max(...totals, 0)
   return (
     <section class="card box" aria-labelledby="hm-spent-title">
       <div class="box-head">
         <h3 id="hm-spent-title">Spent</h3>
-        <span class="box-key">{formatMoney(total)} in {year}</span>
+        <span class="box-key">{formatMoney(total)} past 12 months</span>
         <a href="#/costs">All costs</a>
       </div>
-      {total === 0 ? <p class="hm-empty">No costs logged in {year} yet.</p> : (
+      {total === 0 ? <p class="hm-empty">No costs logged in the past 12 months.</p> : (
         <div class="hm-spend">
-          <SpendBars summaries={summaries} totals={totals} high={high} />
-          <div class="hm-months">{MONTHS.slice(0, monthCount).map((month) => <span key={month}>{month[0]}</span>)}</div>
+          <SpendBars summaries={summaries} months={months} totals={totals} high={high} />
+          <div class="hm-months">{months.map((month) => <span key={month}>{monthName(month)[0]}</span>)}</div>
           <div class="hm-legend">
-            {summaries.map((s, index) => <span key={s.vehicle.id}><i style={`background:${BAR_COLORS[index % BAR_COLORS.length]}`} />{vehicleLabel(s.vehicle)} <b>{formatMoney(s.spendThisYear)}</b></span>)}
+            {summaries.map((s, index) => <span key={s.vehicle.id}><i style={`background:${BAR_COLORS[index % BAR_COLORS.length]}`} />{vehicleLabel(s.vehicle)} <b>{formatMoney(s.spendPastYear)}</b></span>)}
           </div>
         </div>
       )}
@@ -292,7 +293,7 @@ function QuickActions({ vehicles }: { vehicles: Vehicle[] }) {
   )
 }
 
-function TodayCard({ summary: s, year }: { summary: VehicleSummary; year: number }) {
+function TodayCard({ summary: s }: { summary: VehicleSummary }) {
   const v = s.vehicle
   const verdict = vehicleVerdict(s.reminders, s.openConcerns, localDateISO(new Date()))
   const sign = compactSign(verdict)
@@ -307,7 +308,7 @@ function TodayCard({ summary: s, year }: { summary: VehicleSummary; year: number
             <h3 class="cv-veh-name">{vehicleLabel(v)}</h3>
             <span class="cv-veh-meta">
               {s.mileage ? `${s.mileage.projected ? '~' : ''}${formatMiles(s.mileage.miles)}` : '— mi'}
-              {s.spendThisYear > 0 && <> · {formatMoney(s.spendThisYear)} in {year}</>}
+              {s.spendPastYear > 0 && <> · {formatMoney(s.spendPastYear)} in 12 months</>}
             </span>
           </span>
           <ChevronRightIcon />
