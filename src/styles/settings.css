@@ -1,0 +1,57 @@
+/* ---------- Settings page ---------- */
+.settings-sync,
+.settings-cars {
+  margin-bottom: 16px;
+}
+.settings-cars-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.settings-cars-row:first-of-type {
+  border-top: 0;
+}
+.settings-backup.settings-backup {
+  margin-bottom: 16px;
+}
+.settings-backup .list-row {
+  padding-inline: 20px;
+}
+/* The card's own padding is the only space under its last line. */
+.settings-theme .box-body > :last-child,
+.settings-notifications .box-body > :last-child {
+  margin-bottom: 0;
+}
+.settings-cars .settings-cars-row:last-child {
+  padding-bottom: 0;
+}
+/* The buttons at the end of a Settings card share its full width. */
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.settings-actions > .btn {
+  flex: 1;
+  text-align: center;
+}
+.settings-actions .confirm-note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.settings-actions .confirm-inline {
+  flex: 1 0 100%;
+}
+/* While "Turn off" asks, its question has the row to itself. */
+.settings-actions:has(.confirm-inline) > .settings-test {
+  display: none;
+}
+.settings-build {
+  margin: 18px 0 0;
+  text-align: center;
+}

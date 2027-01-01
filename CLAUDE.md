@@ -74,7 +74,10 @@ Read that file before changing `src/db/**` or `src/domain/**`. Rules that bite:
 - `src/domain/` is pure logic and unit-tested. Keep it free of DB calls.
 - One card shape app-wide: `.card.box` + `.box-head` (title, one muted
   `.box-key` fact, optional right link) + `.box-body`, and `.box-row` for
-  list rows (`src/styles/app.css`). Reuse them; don't add per-page heads.
+  list rows (`src/styles/cards.css`). Reuse them; don't add per-page heads.
+- Styles: `src/styles/app.css` is only the list of style files, one per screen or
+  part. Read it to find the right file. Order decides which rule wins: don't
+  reorder it. Delete a screen's styles when you delete the screen.
 
 
 ## Engine constants & invariants (don't drift these)

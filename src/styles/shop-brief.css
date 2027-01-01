@@ -1,0 +1,210 @@
+/* =========================================================================
+   COAST — shop brief page (Stage 3, design/COAST-PLAN.md)
+   Reuses the .chk-brief card from the Check flow; adds the fair-vs-decline
+   columns and print rules so the brief prints like a work order.
+   ========================================================================= */
+.sb-okdecline {
+  display: flex;
+  gap: 1px;
+  background: var(--border);
+  border-top: 1px solid var(--border);
+}
+.sb-okdecline > div {
+  flex: 1;
+  background: var(--bg-card);
+  padding: 13px 18px;
+  min-width: 0;
+}
+.sb-odl {
+  font-family: var(--font-signal);
+  font-weight: 800;
+  font-size: 0.875rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.sb-ok .sb-odl { color: var(--c-ok); }
+.sb-no .sb-odl { color: var(--text); }
+.sb-okdecline ul { margin: 0; padding-left: 16px; }
+.sb-okdecline li {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+@media (max-width: 520px) {
+  .sb-okdecline { flex-direction: column; }
+}
+
+/* --- quote verification (Stage 5C) — the "check the quote" tool ------------ */
+.qc {
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid var(--border, rgba(35, 39, 43, 0.13));
+  border-radius: 16px;
+  background: var(--bg-card);
+}
+.qc-title {
+  font-family: var(--font-signal);
+  font-weight: 800;
+  font-size: 1.0625rem;
+  margin: 0 0 2px;
+}
+.qc-field { display: block; margin: 14px 0; }
+.qc-field-lbl {
+  display: block;
+  font-family: var(--font-signal);
+  font-weight: 700;
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.qc-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 220px;
+  border: 1px solid var(--border, rgba(35, 39, 43, 0.18));
+  border-radius: 12px;
+  padding: 0 12px;
+  background: var(--bg-card);
+}
+.qc-input-wrap:focus-within { border-color: var(--accent); }
+.qc-dollar {
+  font-family: var(--font-mono);
+  font-size: 1.0625rem;
+  color: var(--text-muted);
+}
+/* Two classes so this beats the global input[type='text'] box, which drew a
+   second field inside the wrap. */
+.qc-input-wrap .qc-input {
+  flex: 1;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 11px 0;
+  min-height: 0;
+  font-family: var(--font-mono);
+  font-size: 1.0625rem;
+  color: var(--text);
+  outline: none;
+  min-width: 0;
+}
+.qc-checks { margin: 14px 0; }
+.qc-check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+}
+.qc-check + .qc-check { border-top: 1px solid var(--border, rgba(35, 39, 43, 0.1)); }
+.qc-check-label {
+  font-family: var(--font-sans);
+  font-size: 0.9062rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+.qc-check-btns { display: flex; gap: 6px; flex: none; }
+.qc-yn {
+  min-width: 46px;
+  padding: 6px 10px;
+  border: 1px solid var(--border, rgba(35, 39, 43, 0.2));
+  border-radius: 9px;
+  background: var(--bg-card);
+  font-family: var(--font-signal);
+  font-weight: 700;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.qc-yn.is-on {
+  border-color: var(--sig-green);
+  background: color-mix(in srgb, var(--sig-green) 14%, var(--bg-card));
+  color: var(--sig-green-ink); /* was --sig-green (4.40:1 on this tint) — same pattern as the amber-ink fix */
+}
+.qc-yn-no.is-on {
+  border-color: var(--sig-amber);
+  background: color-mix(in srgb, var(--sig-amber) 12%, var(--bg-card));
+  color: var(--sig-amber-ink);
+}
+.qc-result {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+}
+.qc-result.qc-ok {
+  background: color-mix(in srgb, var(--sig-green) 9%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--sig-green) 28%, transparent);
+}
+.qc-result.qc-high {
+  background: color-mix(in srgb, var(--sig-amber) 12%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--sig-amber) 32%, transparent);
+}
+.qc-result.qc-flag {
+  background: color-mix(in srgb, var(--sig-amber) 12%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--sig-amber) 32%, transparent);
+}
+/* Neutral: the amount genuinely wasn't checked (no price anchor) — deliberately
+   NOT green, so it never reads as "passed" the way qc-ok does. */
+.qc-result.qc-neutral {
+  background: color-mix(in srgb, var(--c-stale) 9%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--c-stale) 28%, transparent);
+}
+.qc-rating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-signal);
+  font-weight: 800;
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.qc-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.qc-ok .qc-rating { color: var(--c-ok); }
+.qc-ok .qc-dot { background: var(--sig-green); }
+.qc-high .qc-rating { color: var(--sig-amber-ink); } /* was --sig-amber (~2.4:1 on the light tint bg) */
+.qc-high .qc-dot { background: var(--sig-amber); }
+.qc-flag .qc-rating { color: var(--sig-amber-ink); }
+.qc-flag .qc-dot { background: var(--sig-amber); }
+.qc-reason {
+  font-family: var(--font-sans);
+  font-size: 0.9062rem;
+  line-height: 1.5;
+  color: var(--text);
+  margin: 8px 0 0;
+}
+.qc-script { margin-top: 12px; }
+.qc-script-lbl {
+  font-family: var(--font-signal);
+  font-weight: 700;
+  font-size: 0.875rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+.qc-script ul { margin: 0; padding-left: 18px; }
+.qc-script li {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+@media print {
+  /* Only the brief card prints — no app chrome, no buttons. */
+  .app-header,
+  .bottom-nav,
+  .sb-chrome {
+    display: none !important;
+  }
+  body { background: #fff; }
+  .app-main { max-width: none; padding: 0; }
+  .sb-brief { box-shadow: none; border: 1px solid #999; }
+}

@@ -1,0 +1,168 @@
+/* ---------------------------------------------------------------------------
+ * Milestone checkups (MilestoneCard on Vehicle Detail + #/milestone page).
+ * ------------------------------------------------------------------------- */
+.ms-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  margin: 4px 0 8px;
+  border: 0.5px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg-inset);
+  color: inherit;
+  text-decoration: none;
+}
+.ms-next-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ms-next-name {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+.ms-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ms-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 9px 0;
+  border-bottom: 0.5px solid var(--border);
+  color: inherit;
+  text-decoration: none;
+}
+.ms-list li:last-child .ms-row {
+  border-bottom: none;
+}
+.ms-row-progress {
+  font-family: var(--font-mono);
+}
+.ms-disclaimer {
+  margin: 8px 0 0;
+}
+.ms-actions {
+  margin: 14px 0 0;
+}
+.ms-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ms-item {
+  padding: 12px 0;
+  border-bottom: 0.5px solid var(--border);
+}
+.ms-item:first-child {
+  padding-top: 2px;
+}
+.ms-checklist li:last-child {
+  border-bottom: none;
+}
+.ms-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 3px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.ms-level-important {
+  color: var(--text-muted);
+}
+.ms-level-icon {
+  width: 13px;
+  height: 13px;
+}
+.ms-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.ms-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ms-chip.is-on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+}
+span.ms-chip {
+  cursor: default;
+}
+.ms-check-label {
+  display: block;
+  font-weight: 500;
+}
+.ms-check-hint {
+  display: block;
+  margin-top: 2px;
+}
+.ms .admin-form {
+  margin-top: 14px;
+}
+
+/* "Add reminders to Calendar" (CalendarExport) — Dashboard + schedule card. */
+.cal-export {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 0.5px solid var(--border);
+}
+/* Alone in its own card (Home): no divider above it. */
+.card > .cal-export:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+.cal-export-row {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.cal-export-row > .btn {
+  flex: 1;
+  text-align: center;
+}
+.cal-export-row > .muted {
+  flex-basis: 100%;
+}
+.cal-export-sheet .btn {
+  width: 100%;
+  text-align: center;
+}
+.cal-export-sheet p {
+  margin: -4px 0 0;
+}
+.cal-export-live,
+.cal-export-link {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cal-export-sheet .eyebrow {
+  margin: 4px 0 0;
+}

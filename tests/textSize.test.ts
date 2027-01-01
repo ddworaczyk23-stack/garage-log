@@ -1,12 +1,12 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 // Nothing in the app is smaller than 14px (David, 2026-12-29). See DESIGN.md.
 const MIN_PX = 14
 
 describe('small text', () => {
-  it('has no font size under 14px in app.css', () => {
-    const css = readFileSync('src/styles/app.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ''))
+  it.each(readdirSync('src/styles').filter((f) => f.endsWith('.css')))('has no font size under 14px in %s', (file) => {
+    const css = readFileSync(`src/styles/${file}`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ''))
     const tooSmall: string[] = []
     for (const m of css.matchAll(/(?<![\w-])font(?:-size)?:\s*([^;{}]+)/g)) {
       // A max(14px, …) floor is how an em size stays safe.

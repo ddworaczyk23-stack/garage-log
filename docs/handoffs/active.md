@@ -18,15 +18,11 @@ aggressively, every time.
   at phone size, including on David's real screenshot. David should add a test
   car on his iPhone and use a screenshot. Then delete this entry.
 
-- **Web push alerts (2026-11-19).** Test notification works on David's
-  iPhone (PR #99 merged, Worker live at coast-push.calendar-feed.workers.dev).
-  Branch `feat/push-due-alerts` adds the five alert switches + hourly cron
-  (see docs/architecture.md). Before merging, the Worker needs migration 0002
-  applied and a redeploy (cron trigger). Then David should switch on one or two
-  alerts and confirm one arrives at 9am Eastern. Delete this entry when it does.
+- **Web push alerts: see one arrive.** Live (PRs #99, #100): test notification
+  works on David's iPhone, alert switches and hourly cron are running. Left:
+  David confirms a real due-date alert arrives at 9am Eastern. Then delete.
 
-- **Checkup redesign: confirm on real data (2026-10-22).** Branch
-  `feat/checkup-log-to-schedule`: each checkup item has "Checked, OK" and
+- **Checkup redesign: confirm on real data (2026-10-22).** Live: each checkup item has "Checked, OK" and
   "Log service", with Safety/Important labels listed first. "Checked, OK" on
   brakes/tires/battery logs that inspection. Old ticks show as "Checked, OK".
   David should open his truck's 100k checkup and tap "Log service" on the
@@ -88,8 +84,3 @@ aggressively, every time.
   day. Ask him whether the truck's brake inspection shows May 27, 2027 there.
   If yes, delete this entry. If not, check the feed was added as "From URL"
   (not imported) and that the calendar is turned on in the Google app.
-
-- **Possible follow-up (not started, user chose calendar for now):** true
-  push + email reminders need a server (e.g. Cloudflare Worker cron + Web Push
-  for home-screen PWAs on iOS 16.4+, Resend for email). Means due dates leave
-  the device, so confirm with the user before building.

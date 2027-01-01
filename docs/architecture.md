@@ -221,3 +221,30 @@
 - **`vite.config.ts`** — `base: './'` (domain root AND `/garage-log/` subpath).
   PWA manifest + SW here; `registerType: 'autoUpdate'`, SW enabled in dev.
 
+## Where else to look (short list)
+
+Files the notes above don't name. Each one opens with a comment that says more.
+
+- **Styles:** `src/styles/app.css` lists the style files, one per screen or part;
+  `motion.css` holds all movement and loads last; `fonts.ts` bundles the fonts.
+- **Pages:** `ServiceDetail` (`#/service/…`), `MilestoneDetail` (`#/milestone/…`),
+  `ShopBrief` (`#/brief/…`, drawn by `components/ShopBriefView`), `Check` (`#/check`).
+- **Car page parts** (`src/components/`): `ScheduleRow` with `RuleOverrideEditor`
+  (interval, not needed, already done), `MilestoneCard`, `MileageHistory`,
+  `AnnualMileageEditor`, `VehicleSpecsEditor`, `ConcernList` (saved Check answers).
+- **Shared parts:** `VerdictPanel` (the colored sign and its ruler), `VehicleRow`
+  (the one car row), `Nav` (tab bar), `icons`, `saveFile` (download, or share sheet
+  in the store app), `briefShare`, `pullGuard` (when pull-to-refresh may run).
+- **Settings cards:** `ThemeCard`, `OpeningCard`, `NotificationsCard`. Home's
+  reminders offer is `RemindersOffer`.
+- **Domain:** `verdict` (bands and wording), `playbooks` (Check's questions and
+  answers), `shopBrief`, `quoteCheck`, `bundles` (jobs for the same visit),
+  `quickEntry` (one typed line into the log form), `concerns`.
+- **Db:** `traitTemplates` (schedules built from a car's traits), `localReminders`
+  (store app alerts).
+- **Movement** (`src/motion/`): `route` (which way a page moves), `pageMotion`
+  (page slides), `swipeBack`, `sheetMotion` (dragging pop-ups), `checkOpening`,
+  `leave` (animate out), `light` (Home's drifting light), `theme` (light or dark),
+  `hooks` (reduced motion, reveal, count up). `components/motion/` has the pieces:
+  `Collapsible`, `Instrument` (odometer), `BulletTrack`, `Rolling`, `RingCheck`,
+  `Reveal`, `Reflow`, `Light`.

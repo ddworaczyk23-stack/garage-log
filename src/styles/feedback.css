@@ -1,0 +1,272 @@
+/* ---------- Loading / empty / confirm / CTA (Milestone 9) ---------- */
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--text-muted);
+  padding: 24px 0;
+  font-size: 0.9rem;
+}
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgb(var(--ink) / 0.18);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2s;
+  }
+  a.list-row,
+  .doc-result,
+  .doc-thumb,
+  .btn {
+    transition: none;
+  }
+}
+
+/* ---------- Skeleton loaders ---------- */
+.skel {
+  display: block;
+  background: linear-gradient(90deg, var(--border) 25%, rgb(var(--ink) / 0.1) 37%, var(--border) 63%);
+  background-size: 400% 100%;
+  border-radius: var(--radius-control);
+  animation: skel-shimmer 1.4s ease infinite;
+}
+@keyframes skel-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skel {
+    animation: none;
+    background: var(--border);
+  }
+}
+.skel-title {
+  width: 40%;
+  height: 1.4rem;
+  margin-bottom: 20px;
+}
+.skel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.skel-row {
+  height: 60px;
+  border-radius: var(--radius);
+}
+
+/* ---------- Tooltip (icon-only controls; hover/focus, CSS-only) ---------- */
+/* Gated on (hover: hover) so touch never shows it — no hover to trigger it
+   there, and the child's aria-label/title already carries the accessible
+   name for touch/screen-reader users. */
+@media (hover: hover) {
+  .tooltip {
+    position: relative;
+    display: inline-flex;
+  }
+  .tooltip::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    background: var(--text);
+    color: var(--bg-card);
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    padding: 5px 9px;
+    border-radius: 6px;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 110;
+    transition:
+      opacity 0.12s ease-out,
+      transform 0.12s ease-out;
+  }
+  .tooltip:hover::after,
+  .tooltip:focus-within::after {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tooltip::after {
+      transition: none;
+    }
+  }
+}
+
+/* ---------- Touch hit areas ----------
+   Small inline controls keep their visual size but get an invisible ::after
+   that extends the tap area toward 44px, so rows don't grow taller. */
+.infotip-btn::after,
+.vd-interval-edit::after,
+.back-link::after {
+  content: '';
+  position: absolute;
+  inset: -14px -10px;
+}
+.infotip-btn::after {
+  inset: -15px;
+}
+/* Room under the last card so the floating "+ Log" never covers it. */
+.page.vd {
+  padding-bottom: 64px;
+}
+
+/* ---------- InfoTip (circled "?", click-toggle + desktop hover) ---------- */
+.infotip {
+  position: relative;
+  display: inline-flex;
+  /* Center the 15px icon on the capitals (cap height ≈ 0.72em). */
+  vertical-align: calc(0.36em - 7.5px);
+  margin-left: 6px;
+}
+.infotip-btn {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  position: relative;
+  cursor: pointer;
+}
+.infotip-btn svg {
+  width: 100%;
+  height: 100%;
+}
+.infotip-btn:hover,
+.infotip-btn:focus-visible {
+  color: var(--accent);
+}
+.infotip-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 110;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 32px));
+  background: var(--bg-card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-raised);
+  padding: 10px 12px;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.4;
+  /* Closed tips take no space: an invisible 260px box anchored near the right
+     edge used to widen the page (masked only by html overflow-x: hidden). */
+  display: none;
+}
+.infotip.is-open .infotip-pop {
+  display: block;
+  animation: infotip-in 0.12s ease-out;
+}
+@media (hover: hover) {
+  .infotip:hover .infotip-pop,
+  .infotip:focus-within .infotip-pop {
+    display: block;
+    animation: infotip-in 0.12s ease-out;
+  }
+}
+@keyframes infotip-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .infotip-pop {
+    animation: none !important;
+  }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 32px 16px;
+  color: var(--text-muted);
+}
+.empty-icon {
+  font-size: 1.6rem;
+  width: 52px;
+  height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-inset);
+  border-radius: 14px;
+  margin-bottom: 4px;
+}
+.empty-title {
+  margin: 4px 0 0;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+/* Inline two-step confirmation (ConfirmButton). */
+.confirm-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ConfirmButton's failure message — block so it drops to its own line even
+   when the button sits inside an inline-flowing parent (e.g. row-actions). */
+.confirm-error {
+  display: block;
+}
+
+/* Per-thumbnail delete confirmation (DocumentGrid). */
+.doc-confirm {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  gap: 4px;
+}
+.doc-confirm-yes,
+.doc-confirm-no {
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 700;
+  padding: 8px 10px;
+  line-height: 1;
+}
+.doc-confirm-yes {
+  background: var(--sig-red);
+  color: #fff;
+}
+.doc-confirm-no {
+  background: rgba(23, 27, 32, 0.55);
+  color: #fff;
+}

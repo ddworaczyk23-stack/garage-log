@@ -1,0 +1,239 @@
+/* Coast design system (Stage 4 identity cutover, design/COAST-PLAN.md).
+ *
+ * Light theme — "daylight road signage": concrete canvas, white cards
+ * with cool hairline borders, asphalt ink, and interstate guide-sign blue as
+ * the one interactive accent. Status colors ARE the three-signal verdict scale
+ * (fix-now red / book-soon amber / can-coast blue; all-clear shows as can-coast), so a
+ * status pill anywhere in the app and a verdict panel on Today speak the same
+ * language. All class names predate this pass — only presentation changed.
+ *
+ * Dark theme — the same tokens after sunset, in one block right after :root.
+ * It follows the phone's setting, or the choice in Settings. Anything that
+ * should change after dark must use a token, never a literal color. */
+
+/* Overpass draws the middle dot (U+00B7, our " · " separator) with zero
+   advance width, so it collides with the next word ("2026 ·89,500"). This
+   face supplies ONLY that character from a system font; everything else
+   still renders in Overpass. */
+@font-face {
+  font-family: 'Coast Dot';
+  src: local('Helvetica Neue'), local('Helvetica'), local('Arial'), local('Roboto');
+  unicode-range: U+00B7;
+}
+
+:root {
+  /* Palette — daylight concrete + asphalt, signed in guide-sign blue. */
+  --bg: #efefea; /* daylight concrete canvas */
+  /* Night-road navy frame (header, page title band, nav). Chrome, not
+     status: it never means "can coast" — signal colors stay inside cards. */
+  --frame: #0f2a44;
+  --frame-line: rgba(255, 255, 255, 0.12);
+  --on-frame: #ffffff;
+  --on-frame-muted: rgba(255, 255, 255, 0.74); /* 8.6:1 on --frame */
+  --on-frame-accent: #9cc3f0; /* links, eyebrows, icons, step dots on navy: 8.2:1. Light blue lives ONLY on navy. */
+  --bg-elevated: #fafaf7;
+  --bg-card: #ffffff; /* sign-face white */
+  --bg-inset: #f0f0eb; /* concrete wells inside cards */
+  --bg-picked: #ffffff; /* the chosen part of a segmented control */
+  --border: rgb(var(--ink) / 0.13); /* cool hairline */
+  --ink: 35 39 43; /* asphalt, for see-through lines and fills: rgb(var(--ink) / 0.13) */
+  --text: #23272b; /* asphalt ink */
+  --text-muted: #5a6167; /* deepened from #6b7076 — the original failed 4.5:1 on the canvas and inset wells (4.33/4.37), passing only on white cards */
+  --accent: #1b5faa; /* interstate guide-sign blue — links, icons, outlines. A solid fill under white text is --sig-blue. */
+  --accent-tint: rgba(27, 95, 170, 0.11);
+  --accent-text: #ffffff;
+  --danger: #b3402e; /* signal red */
+  --danger-tint: rgba(179, 64, 46, 0.09);
+
+  /* Status hues = the four-signal scale (+ neutrals for stale/cost).
+   * overdue → fix-now red · due → book-soon amber · watch → can-coast blue
+   * (watch-next literally means "you can coast for now"). ok green is no longer
+   * a verdict color (all-clear shows as can-coast); it marks done work. Text tones are deepened for contrast on their tints. */
+  --c-overdue: #a63a29;
+  --c-overdue-bg: rgba(179, 64, 46, 0.12);
+  --c-due: #8a5800; /* amber ink, readable on tint */
+  --c-due-bg: rgba(217, 138, 0, 0.15);
+  --c-watch: var(--accent); /* guide-sign blue (the one accent) */
+  --c-watch-bg: rgba(27, 95, 170, 0.11);
+  --c-ok: #1e7a44; /* highway guide green */
+  --c-ok-bg: rgba(30, 122, 68, 0.12);
+  --c-stale: #5c636b; /* cool slate */
+  --c-stale-bg: rgba(92, 99, 107, 0.12);
+  --c-cost: #4a5057; /* asphalt-soft: money is data, not a warning */
+  --c-cost-bg: rgba(74, 80, 87, 0.1);
+
+  /* Signal tones (Coast verdict layer — VerdictPanel, UrgencyRuler, Check's
+   * chk-drive/qc-rating): the SAME four-signal meaning as --c-* above, but
+   * tuned for solid panel fills with white text rather than ink-on-tint, so
+   * red/amber deliberately differ from --c-overdue/--c-due (a brighter panel
+   * reads better than a pill-tuned dark ink would). Where a value is
+   * identical to its --c-* counterpart, it aliases rather than repeats it —
+   * these used to live in a second, separate :root block with no comment
+   * explaining the split, which read as accidental drift. It wasn't; this is
+   * the single source of truth for both usages now. */
+  --sig-red: #b3402e;
+  --sig-amber: #f5b700;
+  --asphalt: #23272b; /* ink on yellow signs and white pills, day and night */
+  --sig-amber-ink: #8a5800; /* readable text on amber tints — see DESIGN.md */
+  --sig-blue: #1b5faa; /* also every solid blue button: white text, day and night */
+  --sig-slate: #5c636b;
+  --sig-blue-deep: var(--c-watch);
+  --sig-green: #1e7a44;
+  --sig-green-ink: #1a6a3c; /* text-on-tint green — --sig-green itself measured 4.40:1 on its own 14% tint, just under 4.5:1 */
+  --font-signal: var(--font-sans);
+
+  /* Elevation — cool-tinted, soft */
+  --shadow-card: 0 1px 2px rgba(35, 39, 43, 0.05), 0 10px 26px -14px rgba(35, 39, 43, 0.18);
+  --shadow-raised: 0 2px 6px rgba(35, 39, 43, 0.07), 0 16px 34px -18px rgba(35, 39, 43, 0.26);
+  --shadow-modal: 0 24px 60px rgba(23, 27, 32, 0.22);
+
+  /* Metrics */
+  --radius: 16px; /* cards */
+  --radius-control: 10px; /* inputs, small buttons */
+  --gap: 16px;
+  --nav-height: 60px;
+
+  /* Type identity — two fonts (self-hosted, see styles/fonts.ts).
+     Overpass = every word (UI, headings, verdicts, explanations),
+     Overpass Mono = the data spine (money, miles, dates). The Newsreader serif
+     was dropped 2026-10-13: three fonts read as inconsistent on a phone. */
+  --font-sans:
+    'Coast Dot', 'Overpass', -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI',
+    Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'Overpass Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* Motion vocabulary — one coherent physics across the app. */
+  --ease-paper: cubic-bezier(0.22, 0.61, 0.36, 1); /* soft settle: fades / rises */
+  --ease-mech: cubic-bezier(0.34, 0.9, 0.28, 1); /* weighted: meters, bars */
+  --ease-snap: cubic-bezier(0.4, 0, 0.2, 1); /* quick: fold toggles */
+
+  /* Over the page, behind a sheet */
+  --scrim: rgba(15, 42, 68, 0.45);
+  /* Over the page underneath, during a swipe back */
+  --page-dim: rgba(15, 42, 68, 0.22);
+
+  /* The glass tab bar's lit edges */
+  --glass-edge: rgba(255, 255, 255, 0.75);
+  --glass-shine: rgba(255, 255, 255, 0.7);
+  --glass-ring: rgba(255, 255, 255, 0.55);
+
+  /* Spending bars, one per car */
+  --bar-1: #1b5faa;
+  --bar-2: #8fb3dc;
+  --bar-3: #5c636b;
+
+  color-scheme: only light; /* `only`: Chrome on Android must not recolor it */
+}
+
+/* After dark. Same hue, same meaning: the solid signs (--sig-*) carry over.
+   The frame stays navy; everything under it is gray. Text on a tint gets a
+   lighter shade of its own color. motion/theme.ts sets data-theme. `screen`
+   keeps a printed shop brief light. */
+@media screen {
+  :root[data-theme='dark'] {
+    --bg: #141618;
+    --bg-elevated: #383c42;
+    --bg-card: #282b2f;
+    --bg-inset: #3a3f45; /* lighter than a card, not darker: a dark tile disappears */
+    --bg-picked: #5b636d;
+    --ink: 240 241 243;
+    --border: rgb(var(--ink) / 0.2);
+    --text: #f5f6f7;
+    --text-muted: #c1c5ca;
+    --accent: #a9cdf6;
+    --accent-tint: rgba(156, 195, 240, 0.14);
+    --danger: #ffab9b;
+    --danger-tint: rgba(247, 154, 136, 0.13);
+
+    --c-overdue: #ffab9b;
+    --c-overdue-bg: rgba(247, 154, 136, 0.15);
+    --c-due: #f3c04b;
+    --c-due-bg: rgba(243, 192, 75, 0.15);
+    --c-watch-bg: rgba(156, 195, 240, 0.15);
+    --c-ok: #7fcf9d;
+    --c-ok-bg: rgba(127, 207, 157, 0.15);
+    --c-stale: #b9bec4;
+    --c-stale-bg: rgba(185, 190, 196, 0.14);
+    --c-cost: #c6cacf;
+    --c-cost-bg: rgba(198, 202, 207, 0.13);
+
+    /* A step brighter, as far as white text allows: the day tones look dull here. */
+    --sig-red: #c54733;
+    --sig-blue: #2d76ca;
+    --sig-slate: #62676d;
+    --sig-amber-ink: #f3c04b;
+    --sig-green-ink: #7fcf9d;
+
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-raised: 0 2px 6px rgba(0, 0, 0, 0.35), 0 16px 34px -18px rgba(0, 0, 0, 0.7);
+    --shadow-modal: 0 24px 60px rgba(0, 0, 0, 0.6);
+
+    --scrim: rgba(0, 0, 0, 0.6);
+    --page-dim: rgba(0, 0, 0, 0.4);
+
+    --glass-edge: rgba(255, 255, 255, 0.16);
+    --glass-shine: rgba(255, 255, 255, 0.1);
+    --glass-ring: rgba(255, 255, 255, 0.12);
+
+    --bar-1: #4a8fdd;
+    --bar-2: #b9d8f8;
+    --bar-3: #858b92;
+
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  /* Safety net, not a fix for reflowed content: on pages tall enough to need
+     a vertical scrollbar, `position: fixed; left:0; right:0` elements (the
+     bottom nav) can size a few px wider than the visible viewport in some
+     engines — a scrollbar-gutter quirk in how the fixed containing block is
+     computed, unrelated to any single component. There is no intentional
+     horizontal-scrolling UI anywhere in the app, so clipping here is free. */
+  overflow-x: hidden;
+}
+
+/* Form controls don't inherit font by default; without this every <button>
+   falls back to the UA font (Arial / system-ui) instead of Overpass. */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+/* Navy behind everything: pulling the page down on a phone exposes this, so
+   it matches the status bar and header instead of flashing white. The body
+   keeps the normal page color and is at least a screen tall. */
+html {
+  background: var(--frame);
+}
+
+body {
+  min-height: 100dvh;
+  font-family: var(--font-sans);
+  background: var(--frame);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Lower half of a page: a flick past the end shows the page color, not the
+   navy meant for the top (components/pageEnd.ts sets the class). */
+html.near-end,
+html.near-end body {
+  background: var(--bg);
+}
+
+/* Consistent, visible keyboard focus everywhere. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

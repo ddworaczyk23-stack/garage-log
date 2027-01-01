@@ -1,0 +1,120 @@
+/* =========================================================================
+   SIGN-IN SCREEN (components/SignIn.tsx). The drawing's own shapes are in
+   motion/scene.ts, shared with the loading screen; this only places them and
+   the form. --si-crest = where the hill's top sits.
+   ========================================================================= */
+.sign-in {
+  --si-crest: clamp(168px, 32.7vh, 276px);
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg);
+}
+.sign-in .sc {
+  --crest: var(--si-crest);
+  /* The hill's body is the page itself, so the form can scroll past one screen. */
+  height: calc(var(--si-crest) + 14vw);
+  bottom: auto;
+}
+.sign-in .sc-ring {
+  --ring: 60px;
+  top: calc(var(--si-crest) * 0.38);
+  left: calc(50% - 110px);
+}
+.sign-in .sc-word {
+  --em: 30px;
+  top: calc(var(--si-crest) * 0.38 + 11px);
+  left: calc(50% - 34px);
+}
+.si-form {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: calc(var(--si-crest) + min(14vw, 150px) + 34px) calc(28px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(28px + env(safe-area-inset-left));
+}
+.si-form h2 {
+  margin: 0;
+  font-size: 1.875rem;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  outline: none;
+}
+.si-lead {
+  margin: 8px 0 22px;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.si-lead b {
+  color: var(--text);
+  font-weight: 600;
+}
+.si-form label {
+  margin-bottom: 7px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.si-form input {
+  width: 100%;
+  height: 52px;
+  padding: 2px 14px 0;
+  border: 1px solid rgb(var(--ink) / 0.2);
+  border-radius: var(--radius-control);
+  background: var(--bg-card);
+  color: var(--text);
+  font-size: 1.0625rem;
+}
+.si-form input[aria-invalid] {
+  border-color: var(--danger);
+}
+.si-problem {
+  min-height: 24px;
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.si-problem:not(:empty) {
+  padding: 8px 0 14px;
+}
+.si-go {
+  height: 52px;
+  font-size: 1.0625rem;
+}
+.si-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 24px;
+}
+.si-link {
+  min-height: 48px;
+  margin-top: 10px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.si-link[disabled] {
+  opacity: 0.55;
+}
+.si-notice {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* Check saved a "Fix now" answer by itself. */
+.chk-saved { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.doc-first { display: grid; gap: 10px; justify-items: center; margin-top: 8px; }
+.page-title:focus { outline: none; }

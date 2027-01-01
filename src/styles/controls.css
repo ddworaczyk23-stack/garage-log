@@ -1,0 +1,126 @@
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-block;
+  background: var(--sig-blue);
+  color: var(--accent-text);
+  border: none;
+  border-radius: var(--radius-control);
+  padding: 12px 18px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.008em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.12s ease, filter 0.12s ease;
+}
+.btn:hover {
+  background: var(--sig-blue);
+}
+/* A press shows the moment it lands, then eases back. `scale`, not
+   `transform`, so it adds to the hover lift instead of replacing it. */
+.btn:active:not([disabled]) {
+  filter: brightness(0.92);
+  scale: 0.96;
+  transition-duration: 0s;
+}
+.btn[disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+/* Secondary actions: tinted, not filled, so a stacked pair (e.g. Check's
+ * "Add to my list" + "Make my shop brief", the brief's Share + Print) reads
+ * as one primary + one lesser action instead of two shouting primaries. */
+.btn.btn-secondary {
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+.btn.btn-secondary:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.btn-danger,
+.btn.btn-danger:hover {
+  background: var(--sig-red);
+}
+.card.danger {
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
+}
+code {
+  background: var(--bg-inset);
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: max(14px, 0.85em);
+}
+
+/* ---------- Bottom navigation ---------- */
+/* .bottom-nav itself stays overflow-visible (its default) so the raised
+   .nav-check disc can float above the bar's top edge instead of being
+   clipped by it — the horizontal-scroll safety net (below) lives on the
+   inner .nav-scroll instead, scoped to just the 4 flanking tabs, so it no
+   longer clips the disc vertically along with it. */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  /* A fixed-position flex container with width:auto apparently doesn't
+     reliably resolve to "fill the containing block" the way a plain block
+     does when its content can't shrink to fit — measured resolving to its
+     un-shrunk content width instead, same symptom as the .account-bar bug.
+     An explicit width removes the ambiguity. */
+  width: 100%;
+  height: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--bg-elevated) 84%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border-top: 0.5px solid var(--border);
+  z-index: 20;
+}
+.nav-scroll {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  /* At 200% text zoom, 5 nav items' min-content floor (~293px) exceeds a
+     375px viewport and used to overflow the whole page horizontally
+     (WCAG 1.4.4). Contain the overflow to the nav bar itself instead — it
+     scrolls, the page doesn't. */
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.nav-check-spacer {
+  flex: 0 1 120px;
+  min-width: 0;
+}
+.nav-item {
+  flex: 0 1 120px;
+  /* Flex items default to min-width: auto — at 200% text zoom, 5 items'
+     un-shrinkable label text can force .bottom-nav's own box wider than the
+     viewport even with overflow-x:auto and an explicit width set on the
+     container, because the container's automatic sizing still accounts for
+     its items' content-width floor. min-width: 0 lets each item actually
+     shrink (and truncate/wrap) instead. */
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  text-decoration: none;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.nav-item.is-active {
+  color: var(--accent);
+}
+.nav-label { font-size: 0.875rem; }
+.nav-icon {
+  display: flex;
+}
+.nav-icon svg {
+  width: 23px;
+  height: 23px;
+  display: block;
+}

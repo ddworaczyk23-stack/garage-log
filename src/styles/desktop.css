@@ -1,0 +1,308 @@
+/* =========================================================================
+   DESKTOP LAYER — left sidebar (responsive plan R1, design/COAST-RESPONSIVE-PLAN.md)
+   ≥1024px only, so mobile/tablet are byte-for-byte unchanged. Pure CSS: the
+   same chrome elements (header, bottom-nav) are re-placed by
+   grid into a fixed left rail — brand at top, nav filling the middle — with the content column scrolling on its own. No DOM/JS change;
+   the ".bottom-nav" class name is a mobile-era misnomer here but kept to avoid
+   rippling through Nav.tsx.
+   ========================================================================= */
+@media (min-width: 1024px) {
+  .app-shell {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'brand main'
+      'nav   main';
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden; /* the content column scrolls, not the page body */
+  }
+
+  /* --- brand block (was the sticky top header) --- */
+  .app-header {
+    grid-area: brand;
+    position: static;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 22px 20px 16px;
+    border-bottom: none;
+    border-right: 0.5px solid var(--border);
+    background: var(--bg-elevated);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .app-mark {
+    width: 22px;
+    height: 22px;
+  }
+  .app-title {
+    font-size: 1rem;
+  }
+
+  /* --- sidebar nav (was the fixed bottom tab bar) --- */
+  .bottom-nav {
+    grid-area: nav;
+    position: static;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 3px;
+    height: auto;
+    padding: 8px 12px;
+    border-top: none;
+    border-right: 0.5px solid var(--border);
+    background: var(--bg-elevated);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    overflow-y: auto;
+  }
+  /* Mobile's .nav-scroll exists only to scope the horizontal-scroll safety
+     net around the 4 flanking tabs (so it doesn't also clip the floating
+     Check disc) — on desktop the rail is one plain vertical list, so this
+     just needs to un-become a scroll container. */
+  .nav-scroll {
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 3px;
+    width: auto;
+    height: auto;
+    padding-bottom: 0;
+    overflow: visible;
+  }
+  .nav-check-spacer {
+    display: none;
+  }
+  .nav-item {
+    flex: 0 0 auto;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .nav-item:hover {
+    background: var(--bg-inset);
+    color: var(--text);
+  }
+  .nav-item.is-active {
+    background: var(--accent-tint);
+    color: var(--accent);
+  }
+  .nav-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Check: the raised FAB becomes a full-width primary button, pinned to the
+     top of the rail (order:-1) as the app's headline action. Un-does the
+     mobile absolute-positioning (needed there to float the disc above the
+     bar) back to normal flow. */
+  .nav-check {
+    position: static;
+    left: auto;
+    bottom: auto;
+    transform: none;
+    width: auto;
+    height: auto;
+    order: -1;
+    flex-direction: row;
+    justify-content: center;
+    gap: 8px;
+    margin: 4px 0 10px;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--sig-blue);
+    color: var(--accent-text);
+    font-size: 0.92rem;
+    transition: background 0.15s ease;
+  }
+  .nav-check.is-active {
+    color: var(--accent-text);
+  }
+  .nav-check:hover {
+    background: var(--sig-blue);
+  }
+  .nav-check-disc {
+    width: auto;
+    height: auto;
+    margin: 0;
+    background: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .nav-check-disc svg {
+    width: 20px;
+    height: 20px;
+  }
+  .nav-check:hover .nav-check-disc {
+    transform: none;
+  }
+
+  /* --- content column: scrolls independently; the fixed-nav bottom padding is
+     no longer needed. Wider measures than mobile (R2) so overview screens use
+     the space the sidebar frames, not a 700px ribbon. --- */
+  .app-main {
+    grid-area: main;
+    overflow-y: auto;
+    /* Full-width scroll container so the scrollbar rides the screen's right
+       edge, not the edge of a centred 980px box floating mid-column. Content is
+       still centred + measure-capped, now via responsive side padding instead
+       of max-width (which is what pulled the bar inward). */
+    max-width: none;
+    padding: 32px max(40px, calc((100% - 980px) / 2)) 48px;
+  }
+  .app-main.app-main-wide {
+    /* override the base .app-main.app-main-wide max-width (1080px) too — it's
+       more specific than the .app-main:none above, so without this the wide
+       pages would stay capped and the scrollbar would float inward again. */
+    max-width: none;
+    padding-left: max(40px, calc((100% - 1200px) / 2));
+    padding-right: max(40px, calc((100% - 1200px) / 2));
+  }
+}
+
+/* =========================================================================
+   DESKTOP OVERVIEW GRIDS (responsive plan R2) — the overview screens spread
+   into real multi-column layouts at desktop width; the flow screens (Check,
+   single-column docs like Backup) stay linear. Gated ≥1024px so mobile/tablet
+   remain single-column stacks. Markup is unchanged except two grid wrappers
+   (.gb-today-grid, .cost-vehicle-grid) added in Dashboard/Costs.
+   ========================================================================= */
+@media (min-width: 1024px) {
+  /* Today: both vehicles' verdict cards side by side (a 2-car household sees
+     both at once); a lone vehicle fills the row. */
+  .gb-today-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+    gap: 16px;
+    /* stretch (the grid default) — a fix-now verdict's extra reason line and a
+       longer coast list make one card's content taller than the other's; both
+       cards should still read as the same height, so we don't fight the
+       default here (see the flex chain below for how the footer stays pinned
+       to the bottom of that stretched box either way). */
+  }
+  /* The stacked-mobile spacing rule (.cv-card + .cv-card) would push the second
+     vehicle's card down within its grid cell; here the grid `gap` handles
+     spacing, so reset it to keep both cards top-aligned. */
+  .gb-today-grid > .cv-card + .cv-card { margin-top: 0; }
+
+  .hm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm-recent,
+  .hm-spent:first-child { grid-column: span 2; }
+  /* Boxes side by side share one height (the Reveal wrapper is the grid item). */
+  .hm-grid .box { height: 100%; }
+
+  /* Costs: per-vehicle breakdown cards as a board rather than a tall stack. */
+  .cost-vehicle-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
+
+  /* Documents: result rows become a 2-column grid so the list doesn't run as
+     one narrow ribbon down a wide page. */
+  .doc-result-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 8px;
+  }
+  .doc-result-list > li {
+    display: flex;
+  }
+  .doc-result {
+    width: 100%;
+  }
+}
+
+/* =========================================================================
+   DENSITY & INTERACTION POLISH (responsive plan R3) — the finish pass. Two
+   surfaces, two sets of affordances: desktop gets hover + a frame sized to its
+   wider measure; touch keeps big targets and no latching hover states.
+   ========================================================================= */
+
+/* --- Touch: neutralize desktop hover affordances ---
+   On a touch device :hover latches after a tap and stays until you press
+   something else, so the lift/elevation sticks on the row you just tapped and
+   reads as selected. These are mouse affordances; :active still gives touch its
+   own press feedback, so nothing is lost here. */
+@media (hover: none) {
+  .btn:hover,
+  a.list-row:hover {
+    transform: none;
+  }
+  .doc-result:hover {
+    box-shadow: var(--shadow-card);
+  }
+  .chk-choice:hover {
+    border-color: var(--border);
+    box-shadow: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* Cards here are 350–550px wide rather than a phone's ~343px; the mobile
+     16px padding reads tight against that measure. Frame only — the type scale
+     is deliberately unchanged, so this adds room without shrinking anything. */
+  .card {
+    padding: 18px 20px;
+  }
+
+  /* The triage flow stays linear and narrow on EVERY surface: a decision is one
+     question at a time, and a 3-option chooser stretched across 900px is harder
+     to scan, not easier. Cap and centre it in the content column instead. */
+  .page.chk {
+    max-width: 580px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* The floating "+ Log" pill is anchored to the bottom nav and centred on the
+     viewport — both wrong on desktop, where there is no bottom nav and left:50%
+     ignores the 248px sidebar (it landed visibly off-centre). Dock it to the
+     bottom-right, clear of the rail. The entry keyframe hardcodes the mobile
+     translateX(-50%) centring trick, and an animation outranks these
+     declarations while it plays, so desktop needs its own keyframe too. */
+  .vd-sticky {
+    left: auto;
+    right: 32px;
+    bottom: 24px;
+    transform: none;
+    animation-name: stickyInDesktop;
+  }
+  .vd-log-sheet {
+    right: 32px;
+    bottom: 78px;
+  }
+}
+
+@keyframes stickyInDesktop {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* The reduced-motion override above and the desktop animation-name rule are
+ * both a plain `.vd-sticky` selector — identical specificity — so whichever
+ * comes LAST in source order wins the cascade, and the desktop rule was
+ * winning regardless of the user's OS-level reduced-motion preference. A
+ * combined query that's unconditionally later in source fixes it for real,
+ * rather than relying on rule ordering to stay correct. */
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .vd-sticky {
+    animation: none;
+  }
+  .vd-log-sheet {
+    animation: none;
+  }
+}

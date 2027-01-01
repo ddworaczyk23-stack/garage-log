@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { SCENE_CSS } from '../src/motion/scene'
 import { THEME_SCRIPT } from '../src/motion/theme'
 
-// The dark theme is one block of tokens in app.css. See DESIGN.md, "After dark".
-const css = readFileSync('src/styles/app.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+// The dark theme is one block of tokens in theme.css. See DESIGN.md, "After dark".
+const css = readFileSync('src/styles/theme.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 const tokensIn = (block: string) =>
   Object.fromEntries([...block.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]))
 

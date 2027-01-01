@@ -380,7 +380,7 @@ export function SkeletonPage({ rows = 4 }: { rows?: number }) {
 /**
  * Styled tooltip for icon-only controls. Wraps a single focusable child and
  * shows `label` on hover/focus via CSS only (no JS, no library) — see
- * `.tooltip` in app.css. `hover`-media-gated so it's inert on touch, where
+ * `.tooltip` in feedback.css. `hover`-media-gated so it's inert on touch, where
  * there's no hover to trigger it; the child's own `aria-label`/`title` stays
  * the accessible name.
  */

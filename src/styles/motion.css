@@ -74,7 +74,6 @@ select {
 }
 /* ...and controls that shrink or change color keep their full strength. */
 .btn:active,
-.vehicle-summary:active,
 a.list-row:active,
 .hm-car:active,
 .ms-next:active,
@@ -454,7 +453,6 @@ dialog.sheet.is-in::backdrop {
   }
 
   /* ---------- A press shows the moment it lands, then eases back ---------- */
-  .vehicle-summary,
   a.list-row,
   .chk-choice,
   .doc-result,
@@ -469,7 +467,6 @@ dialog.sheet.is-in::backdrop {
   .nav-check-disc {
     transition: scale 0.18s ease-out, transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
   }
-  .vehicle-summary:active,
   a.list-row:active,
   .chk-choice:active,
   .doc-result:active,

@@ -1,0 +1,445 @@
+/* ============================================================
+   Home: page top and car tiles
+   ============================================================ */
+.gb-top {
+  margin-bottom: 18px;
+}
+.gb-top .eyebrow {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.gb-tile {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+}
+
+/* =========================================================================
+   COAST — verdict layer (Stage 1, design/COAST-PLAN.md)
+   Road-signage instruments over the reminder engine: the VerdictPanel (a
+   solid signal-colored sign with a white inner keyline) and the four-zone
+   UrgencyRuler. Signal tones (--sig-*) and --font-signal are declared in the
+   main :root at the top of this file, alongside --c-* — see the comment
+   there for why the two status-color families exist. Overpass (Highway
+   Gothic descendant) is the voice for all words; Overpass Mono stays the
+   data spine.
+   ========================================================================= */
+
+/* --- Verdict panel (the sign) --- */
+.cv-panel {
+  border-radius: 18px;
+  padding: 7px;
+  color: #fff;
+  box-shadow: var(--shadow-card, 0 1px 2px rgba(35, 39, 43, 0.06), 0 8px 24px rgba(35, 39, 43, 0.07));
+}
+.cv-panel.cv-red { background: var(--sig-red); }
+/* Stop-sign read: fix-now gets a thick solid white band, not the faint keyline. */
+.cv-panel.cv-red .cv-inner { border: 4px solid #fff; padding: 13px 14px 11px; }
+/* Bright road-sign yellow uses asphalt ink for high-contrast verdicts. */
+.cv-panel.cv-amber { background: var(--sig-amber); color: var(--asphalt); }
+.cv-panel.cv-amber .cv-inner { border-color: rgba(35, 39, 43, 0.45); }
+.cv-panel.cv-blue { background: var(--sig-blue); }
+/* The honest unknown state — slate, deliberately outside the signal scale
+   (white on #5c636b ≈ 5.9:1, AA at all sizes used on the panel). */
+.cv-panel.cv-slate { background: var(--sig-slate); }
+
+/* --- First-run (empty garage) + not-set-up setup actions ------------------ */
+.fr-actions {
+  margin-top: 14px;
+  display: flex;
+  flex-flow: row-reverse wrap;
+  align-items: center;
+  gap: 14px;
+}
+.fr-note {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  max-width: 34ch;
+}
+.fr-what {
+  margin: 0;
+  max-width: 44ch;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+/* First screen: the button, then its note under it, both from the left. */
+.fr-actions:has(> .fr-note) { flex-direction: row; }
+.fr-actions > .fr-note { flex: 1 1 100%; max-width: none; }
+.fr-actions + .fr-note { margin: 18px 0 0; }
+/* Add to Home Screen steps (InstallGuide.tsx): a picture of each button. */
+.fr-install {
+  margin-top: 20px;
+}
+.install-steps {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.install-steps li {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  align-items: center;
+  gap: 14px;
+}
+.install-picture {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-control);
+  background: var(--bg-inset);
+  color: var(--accent);
+  overflow: hidden;
+}
+.install-picture svg {
+  width: 26px;
+  height: 26px;
+}
+.install-add {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.install-text,
+.install-hint {
+  display: block;
+}
+.fr-backup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: none;
+  margin: 0 0 14px;
+}
+/* Under a not-set-up verdict on VehicleDetail: the import-history setup
+   action. Odometer updates live in the quiet odometer row. */
+.vd-setup {
+  margin-top: 12px;
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 14px;
+}
+.cv-inner {
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-radius: 12px;
+  padding: 15px 16px 13px;
+}
+.cv-headline {
+  font-family: var(--font-signal);
+  font-weight: 800;
+  font-size: 1.5rem;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  margin: 0 0 8px;
+  text-wrap: balance;
+}
+.cv-sentence {
+  font-family: var(--font-sans);
+  font-size: 0.9688rem;
+  line-height: 1.45;
+  margin: 0;
+  opacity: 0.96;
+}
+
+/* --- Urgency ruler --- */
+.cv-ruler { margin: 14px 2px 2px; }
+.cv-ruler-wrap { position: relative; }
+/* Same look as Home's mini ruler: three rounded pieces, thin pin. */
+.cv-ruler-track {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  height: 5px;
+}
+.cv-ruler-track i { border-radius: 3px; }
+.cv-ruler-track i.cv-red { background: var(--sig-red); }
+.cv-ruler-track i.cv-amber { background: var(--sig-amber); }
+.cv-ruler-track i.cv-blue { background: var(--sig-blue); }
+.cv-ruler-pin {
+  position: absolute;
+  top: -4px;
+  width: 3px;
+  height: 13px;
+  background: var(--text);
+  border-radius: 2px;
+  transform: translateX(-50%);
+  transition: left 0.3s var(--ease-snap);
+}
+.cv-ruler-pin.is-fix-now {
+  /* Two pulses to draw the eye, then still: no endless alarm (DESIGN.md
+     Ambient-Only Rule, PRODUCT.md anti-reference "fear-mongering car app"). */
+  animation: ruler-pin-pulse 2.4s ease-in-out 2;
+}
+@keyframes ruler-pin-pulse {
+  0%,
+  100% {
+    box-shadow: none;
+  }
+  50% {
+    box-shadow: 0 0 7px 2px var(--sig-red);
+  }
+}
+.cv-ruler-labels { display: flex; margin-top: 5px; }
+.cv-ruler-labels span {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  color: var(--text-muted);
+  text-align: center;
+  text-transform: uppercase;
+}
+.cv-ruler-labels span.on { color: var(--text); font-weight: 600; }
+.chk-why {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--text);
+  margin: 14px 0 18px;
+}
+
+/* --- Today card (dashboard): panel + ruler + coast list per vehicle --- */
+.cv-card { display: block; }
+.cv-card + .cv-card { margin-top: 16px; }
+/* When a verdict card is directly followed by a plain card (e.g. Vehicle
+   Detail's odometer/specifications card), .card's own margin-bottom doesn't
+   help — that only spaces what comes *after* it. Without this the ruler
+   note's tight 8px top margin was the only gap, reading as cramped. */
+.cv-card + .card { margin-top: var(--gap); }
+.cv-veh-name {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 1.0625rem;
+  letter-spacing: -0.005em;
+  margin: 0;
+}
+.cv-veh-meta {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+.cv-coast-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--sig-blue);
+  margin-top: 5px;
+  flex: none;
+}
+
+/* --- Home: garage line, quick buttons, small car cards, coming up -------- */
+.hm-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 2px 0 0;
+  font-size: 0.9375rem;
+  color: var(--on-frame-muted);
+}
+.hm-line b { color: var(--on-frame); font-weight: 700; }
+/* The status sits on the title's line, right after "Your Garage". */
+.hm-head .page-header-row { justify-content: flex-start; align-items: baseline; }
+.hm-head .hm-line { margin: 0; }
+.hm-sq {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  margin-right: 7px;
+  vertical-align: -1px;
+}
+.hm-sq.is-fix-now { background: var(--sig-red); }
+.hm-sq.is-book-soon { background: var(--sig-amber); }
+.hm-quick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+.hm-quick > * {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 64px;
+  justify-content: center;
+  padding: 10px 4px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid var(--frame-line);
+  color: var(--on-frame);
+  font: 600 0.875rem var(--font-sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+.page-header .hm-quick > a:not(.btn) { color: var(--on-frame); }
+.hm-quick > *:hover,
+.hm-quick > .is-on { background: rgba(255, 255, 255, 0.18); }
+.hm-quick svg { width: 20px; height: 20px; color: var(--on-frame-accent); }
+.hm-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.hm-pick-q { color: var(--on-frame-muted); font-size: 0.875rem; margin-right: 2px; }
+.hm-pick button {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--frame-line);
+  background: var(--bg-card);
+  color: var(--text);
+  font: 600 0.875rem var(--font-sans);
+  cursor: pointer;
+}
+.hm-car-row { display: flex; align-items: center; gap: 12px; }
+.hm-car-row .chevron-icon { margin-left: auto; color: var(--text-muted); }
+.hm-car-id { display: grid; gap: 1px; min-width: 0; }
+.hm-sign { margin-top: 12px; padding: 5px; border-radius: 12px; }
+.hm-sign .cv-inner {
+  display: flex;
+  flex-wrap: wrap; /* large text: the label drops under the headline */
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px 8px;
+  border-radius: 8px;
+}
+.cv-panel.cv-red.hm-sign .cv-inner { border-width: 3px; padding: 8px 10px 7px; }
+.hm-sign-head {
+  margin: 0;
+  flex: 1 1 0;
+  min-width: min(100%, 7em);
+  font: 800 1.0312rem/1.2 var(--font-sans);
+  letter-spacing: -0.01em;
+}
+.hm-sign-tag {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.hm-ruler {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  height: 5px;
+  margin-top: 10px;
+}
+.hm-ruler i { border-radius: 3px; }
+.hm-ruler i.cv-red { background: var(--sig-red); }
+.hm-ruler i.cv-amber { background: var(--sig-amber); }
+.hm-ruler i.cv-blue { background: var(--sig-blue); }
+.hm-ruler-pin {
+  position: absolute;
+  top: -4px;
+  width: 3px;
+  height: 13px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--text);
+}
+.hm-also {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 0 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+.hm-also .cv-coast-dot { margin-top: 4px; width: 9px; height: 9px; }
+.cv-coast-dot.is-fix-now { background: var(--sig-red); }
+.cv-coast-dot.is-book-soon { background: var(--sig-amber); }
+.cv-coast-dot.is-not-set-up { background: var(--c-stale); }
+.cv-coast-dot.is-all-clear { background: var(--sig-green); }
+.hm-grid { display: grid; gap: 16px; margin-top: 16px; }
+.hm-grid .box { margin-bottom: 0; }
+/* The box rows run edge to edge, so the card drops its own padding. No
+   overflow clip: the Calendar InfoTip popover lives in the footer. */
+.box-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto auto 14px; align-items: center; gap: 12px; padding: 13px 20px; border-top: 1px solid var(--border); color: inherit; text-decoration: none; }
+.box-head + .box-row { border-top: 0; }
+/* Real pointers only: on a phone it stayed on after a tap. */
+@media (hover: hover) {
+  .box-row:hover { background: var(--bg-elevated); }
+}
+.box-row .cv-coast-dot { width: 9px; height: 9px; margin: 0; }
+.box-row-title { min-width: 0; overflow-wrap: anywhere; text-wrap: pretty; font-size: 0.9375rem; font-weight: 600; }
+.box-tag { padding: 3px 9px; border-radius: 999px; background: var(--bg-inset); color: var(--text-muted); font-size: 0.875rem; white-space: nowrap; }
+.box-row-value { font: 500 0.875rem var(--font-mono); text-align: right; white-space: nowrap; color: var(--text); }
+.box-row-value small { display: block; color: var(--text-muted); font: 0.875rem var(--font-sans); }
+.box-row .chevron-icon { color: var(--text-muted); }
+.box-row-main { display: grid; min-width: 0; gap: 2px; }
+/* A history entry: name and amount on top, then the details with Edit at the
+   bottom right. The details never run under the button. */
+.event-row,
+.odometer-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: start; }
+.event-row > .box-row-main,
+.odometer-row > .box-row-main { grid-area: 1 / 1 / 3 / 2; }
+.event-row > .row-actions,
+.odometer-row > .row-actions { grid-area: 2 / 2; align-self: end; justify-self: end; }
+/* No cost logged: Edit sits level with the middle of the entry. */
+.event-row:not(:has(> .box-row-value)) > .row-actions { grid-row: 1 / 3; align-self: center; }
+.row-link { display: flex; align-items: center; gap: 3px; }
+.row-link-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.box-row-title.row-link .row-link-text { color: inherit; }
+.row-link-arrow { flex: none; width: 14px; height: 14px; color: var(--text-muted); }
+.row-failed { grid-column: 1 / -1; margin: 4px 0 0; }
+/* Delete lives at the end of the edit form, not on every row. */
+.form-delete { margin-top: 4px; }
+.btn.btn-delete { background: var(--danger-tint); color: var(--danger); }
+.btn.btn-delete:hover { background: color-mix(in srgb, var(--danger) 18%, transparent); }
+.form-delete .confirm-inline,
+.settings-actions .confirm-inline { display: flex; gap: 10px; }
+.form-delete .confirm-inline > *,
+.settings-actions .confirm-inline > * { flex: 1; width: auto; max-width: none; padding: 12px 18px; border-radius: var(--radius-control); font-size: 0.95rem; }
+.form-delete .confirm-inline .btn-delete,
+.settings-actions .confirm-inline .btn-delete { background: var(--sig-red); color: #fff; }
+/* The rows' own padding spaces the list. */
+.list:has(> .box-row) { gap: 0; }
+.mileage-event-row { grid-template-columns: minmax(0, 1fr) auto; }
+.cost-row { grid-template-columns: minmax(0, 1fr) auto; }
+.cost-row .cost-bar { grid-column: 1 / -1; width: 100%; margin: 0; }
+.settings-cars-row { grid-template-columns: minmax(0, 1fr) auto; }
+/* Inside a padded .box-body the body already insets the row. */
+.box-body .box-row { padding-inline: 0; }
+.box-footer { border-top: 1px solid var(--border); }
+.box-head + .box-footer { border-top: 0; }
+.box-footer .cal-export { margin-top: 0; border-top: 0; padding: 14px 20px; }
+.vd-bundle { display: grid; gap: 6px; padding: 14px 20px; }
+.vd-bundle .btn { margin-top: 4px; }
+.hm-spend { padding: 16px 20px 18px; }
+.hm-bars { display: flex; align-items: flex-end; gap: 8px; height: 120px; border-bottom: 1px solid var(--border); }
+.hm-bar { flex: 1; display: flex; flex-direction: column-reverse; min-width: 0; border-radius: 4px 4px 0 0; overflow: hidden; }
+.hm-bar i { display: block; }
+/* First visit per session: bars grow up from the axis, left to right, once in view. */
+.hm-bars.is-intro .hm-bar {
+  transform-origin: bottom;
+  animation: hm-bar-grow 0.55s var(--ease-paper) both;
+  animation-delay: calc(var(--i) * 45ms);
+}
+.hm-bars.is-intro:not(.in-view) .hm-bar { animation-play-state: paused; }
+@keyframes hm-bar-grow { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .hm-bars.is-intro .hm-bar { animation: none; } }
+.hm-months { display: flex; gap: 8px; margin-top: 6px; }
+.hm-months span { flex: 1; color: var(--text-muted); font-size: 0.875rem; text-align: center; }
+.hm-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; font-size: 0.875rem; }
+.hm-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; }
+.hm-legend b { margin-left: 6px; font: 600 0.875rem var(--font-mono); }
+.hm-empty { margin: 0; padding: 18px 20px; color: var(--text-muted); }
+@media (max-width: 430px) {
+  .cv-headline { font-size: 1.3125rem; }
+  .box-head { flex-wrap: wrap; row-gap: 2px; }
+  .box-key { flex-basis: 100%; order: 3; }
+  .box-row { gap: 10px; padding-inline: 16px; }
+}

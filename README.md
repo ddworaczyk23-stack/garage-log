@@ -85,7 +85,7 @@ garage-log/
    │  └─ useQuery.ts        # reactive liveQuery hook
    ├─ pages/                # Dashboard, Vehicles, VehicleDetail, Debug
    ├─ components/           # Nav (bottom tab bar)
-   └─ styles/app.css        # theme (CSS variables) + layout
+   └─ styles/app.css        # list of the style files, one per screen or part
 ```
 
 ## Data & backups

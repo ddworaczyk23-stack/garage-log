@@ -120,7 +120,7 @@ A restrained daylight palette under four saturated signal colors that carry all 
 - **Hairline** (rgba(35,39,43,0.13)): Borders and dividers, 0.5–1px.
 
 ### After dark
-Coast has a dark theme (David, 2026-12-29, after Chrome on Android recolored the light one badly). It follows the phone's setting, and Settings has a Theme choice: Auto, Light or Dark. `src/motion/theme.ts` decides and sets `data-theme` on `<html>`. The colors are one block of tokens right after `:root` in `src/styles/app.css`.
+Coast has a dark theme (David, 2026-12-29, after Chrome on Android recolored the light one badly). It follows the phone's setting, and Settings has a Theme choice: Auto, Light or Dark. `src/motion/theme.ts` decides and sets `data-theme` on `<html>`. The colors are one block of tokens right after `:root` in `src/styles/theme.css`.
 - **Gray under a navy header.** David picked this from three looks (2026-12-29). The frame stays #0f2a44, the page is #141618, cards #282b2f. Wells, icon tiles and pills are #3a3f45: lighter than cards, the opposite of the light theme, because a darker tile disappears. Borders are ink at 20%. A navy page was live first; David found it low in contrast and "a lot of navy".
 - **What stays:** the navy frame, the amber sign with its asphalt text, and the navy sky of the opening and sign-in screens.
 - **What changes:** text #f5f6f7, secondary text #c1c5ca. The solid red (#c54733), blue (#2d76ca) and slate (#62676d) are one step brighter. Colored text and links use a lighter shade of the same hue (`--accent` is #a9cdf6).
@@ -164,9 +164,9 @@ The five named voices above (Display/Title/Body/Prose/Label) are the *semantic* 
 A half-pixel step (14.5px) is fine in the Small band, for tuning dense rows.
 
 ### Named Rules
-**The 14px Floor.** Nothing is smaller than 14px (David, 2026-12-29). `tests/textSize.test.ts` fails on anything under it in `app.css`. When a label does not fit, tighten its letter spacing, use Overpass instead of the wider mono, or let it wrap. Never shrink it. Sizes are written in rem (`0.875rem`), so the app follows the browser's text size; never set text in px.
+**The 14px Floor.** Nothing is smaller than 14px (David, 2026-12-29). `tests/textSize.test.ts` fails on anything under it in `src/styles/`. When a label does not fit, tighten its letter spacing, use Overpass instead of the wider mono, or let it wrap. Never shrink it. Sizes are written in rem (`0.875rem`), so the app follows the browser's text size; never set text in px.
 
-**The Two Fonts Rule.** Words in Overpass, numbers in Overpass Mono. Small mixed lines such as "Every 5,000 mi or 6 mo" use Overpass. No third face, ever. Verdicts never render in the mono. Overpass's middle dot has zero width, so a `Coast Dot` @font-face supplies U+00B7 from a system font (app.css top).
+**The Two Fonts Rule.** Words in Overpass, numbers in Overpass Mono. Small mixed lines such as "Every 5,000 mi or 6 mo" use Overpass. No third face, ever. Verdicts never render in the mono. Overpass's middle dot has zero width, so a `Coast Dot` @font-face supplies U+00B7 from a system font (theme.css top).
 
 ### Words
 - **No long dashes** in anything Coast says (David, 2026-12-30: they read as AI-written). Use two short sentences, a colon or a comma. `tests/dashes.test.ts` fails on one. A dash alone may stand for an empty value.

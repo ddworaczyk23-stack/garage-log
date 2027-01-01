@@ -1,6 +1,6 @@
 // Light or dark. Auto (the default) follows the phone, also while Coast is
 // open; Settings, Theme can pin it. The answer sits on <html data-theme>, which
-// styles/app.css and motion/scene.ts read. Remembered per device.
+// styles/theme.css and motion/scene.ts read. Remembered per device.
 //
 // vite.config.ts writes THEME_SCRIPT into index.html, so the very first frame
 // is already right. Keep this file free of imports.

@@ -6,7 +6,7 @@
 // shows before the app's own code and styles have arrived. Import nothing here
 // that isn't as self-contained as this file. Sizes are in vw where the shape has to fit any screen: the hill
 // is a circle of radius 208vw, 6vw tall at the screen's edges. The hill and
-// road colors match --bg in styles/app.css, light and dark.
+// road colors match --bg in styles/theme.css, light and dark.
 
 import { THEME_SCRIPT } from './theme'
 
