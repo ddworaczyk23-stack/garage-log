@@ -22,9 +22,17 @@ export function useLeave(
       const scrolled = [...node.querySelectorAll('.sheet-body')].map((b) => b.scrollTop)
       makeInert(copy)
       copy.classList.add(className)
-      // Read while the original is still on the page, so a dragged popup
-      // leaves from where it is.
-      copy.style.setProperty('--from', getComputedStyle(node).transform)
+      // Read while the original is still on the page, so a popup that is being
+      // dragged, or is still opening, leaves from where it is.
+      const leaveFrom = (from: Element | null, to: HTMLElement | null) => {
+        if (!from || !to) return
+        const { transform, opacity } = getComputedStyle(from)
+        to.style.setProperty('--from', transform)
+        to.style.setProperty('--from-opacity', opacity)
+      }
+      leaveFrom(node, copy)
+      // The photo viewer: its panel moves, the dialog around it only fades.
+      leaveFrom(node.querySelector('.modal-panel'), copy.querySelector('.modal-panel'))
       document.body.appendChild(copy)
       copy.querySelectorAll('.sheet-body').forEach((b, i) => (b.scrollTop = scrolled[i]))
       const done = () => copy.remove()

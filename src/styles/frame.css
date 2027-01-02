@@ -116,9 +116,11 @@
     /* Same navy as the title band, so a faint line marks where the rail ends. */
     border-right: 1px solid rgba(255, 255, 255, 0.12);
   }
-  .nav-item:hover {
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--on-frame);
+  @media (hover: hover) and (pointer: fine) {
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--on-frame);
+    }
   }
   /* The disc is just an icon in the sidebar button; drop the phone ring. */
   .nav-check-disc {
@@ -212,8 +214,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.vd-picker a:hover {
-  color: var(--on-frame);
+@media (hover: hover) and (pointer: fine) {
+  .vd-picker a:hover {
+    color: var(--on-frame);
+  }
 }
 .vd-picker a.is-on {
   color: var(--asphalt);
@@ -346,16 +350,9 @@
     box-shadow: inset 0 0 0 0.5px var(--glass-shine);
     pointer-events: none;
     transition:
-      transform 0.42s var(--ease-glide),
-      width 0.42s var(--ease-glide),
+      transform 0.25s var(--ease-glide),
+      width 0.25s var(--ease-glide),
       opacity 0.2s ease;
-  }
-  .nav-item.is-active .nav-icon {
-    animation: navPop 0.4s var(--ease-glide);
-  }
-  @keyframes navPop {
-    0% { transform: scale(0.8); }
-    100% { transform: scale(1); }
   }
   /* An icon and its name. The bar cannot grow, so very large text stops at
      what still fits a small phone. */
@@ -411,9 +408,6 @@
 @media (max-width: 1023px) and (prefers-reduced-motion: reduce) {
   .nav-pill {
     transition: none;
-  }
-  .nav-item.is-active .nav-icon {
-    animation: none;
   }
 }
 @media (max-width: 1023px) and (prefers-reduced-transparency: reduce) {

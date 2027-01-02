@@ -27,6 +27,8 @@
 
 /* iOS-style segmented control for the All-time / year toggle. */
 .seg {
+  --of: 2;
+  position: relative;
   display: flex;
   gap: 2px;
   background: var(--bg-inset);
@@ -34,8 +36,23 @@
   padding: 2px;
   margin-bottom: var(--gap);
 }
+.seg:has(> :nth-child(3)) { --of: 3; }
+/* One thumb that slides under the pick, like the log form's (motion.css). */
+.seg::before {
+  content: '';
+  position: absolute;
+  inset: 2px auto 2px 2px;
+  width: calc((100% - 2px) / var(--of) - 2px);
+  border-radius: 8px;
+  background: var(--bg-picked);
+  box-shadow: var(--shadow-card);
+}
+.seg:has(> :nth-child(2).is-active)::before { transform: translateX(calc(100% + 2px)); }
+.seg:has(> :nth-child(3).is-active)::before { transform: translateX(calc(200% + 4px)); }
 .seg-btn {
+  position: relative;
   flex: 1;
+  min-width: 0;
   border: none;
   background: transparent;
   color: var(--text-muted);
@@ -48,9 +65,7 @@
   cursor: pointer;
 }
 .seg-btn.is-active {
-  background: var(--bg-picked);
   color: var(--text);
-  box-shadow: var(--shadow-card);
 }
 
 .settings-theme .seg { margin-bottom: 0; }

@@ -34,8 +34,10 @@
   background: var(--accent-tint);
   color: var(--accent);
 }
-.btn.btn-secondary:hover {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .btn.btn-secondary:hover {
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+  }
 }
 .btn-danger,
 .btn.btn-danger:hover {

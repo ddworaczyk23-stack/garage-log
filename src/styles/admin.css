@@ -65,9 +65,11 @@
   position: absolute;
   inset: -6px 0;
 }
-.btn-link:hover,
-.box-head > a:hover {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .btn-link:hover,
+  .box-head > a:hover {
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+  }
 }
 .btn-link[disabled] {
   opacity: 0.55;
@@ -79,9 +81,11 @@
   background: var(--danger-tint);
   color: var(--danger);
 }
-.btn-link.btn-link-danger:hover,
-.btn-link.danger:hover {
-  background: color-mix(in srgb, var(--danger) 18%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .btn-link.btn-link-danger:hover,
+  .btn-link.danger:hover {
+    background: color-mix(in srgb, var(--danger) 18%, transparent);
+  }
 }
 .admin-form {
   display: flex;

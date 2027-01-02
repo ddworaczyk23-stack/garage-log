@@ -8,7 +8,9 @@
    ========================================================================= */
 :root {
   --ease-glide: cubic-bezier(0.32, 0.72, 0, 1); /* pages, sheets: fast start, long soft landing */
-  --ease-leave: cubic-bezier(0.4, 0, 1, 1);
+  --ease-leave: cubic-bezier(0.23, 1, 0.32, 1); /* popups going: away at once, never a slow start */
+  --press: 0.96; /* how far a pressed control shrinks... */
+  --press-card: 0.98; /* ...and a wide card */
 }
 
 /* ---------- Touch: controls answer the finger, not the browser ---------- */
@@ -82,10 +84,6 @@ a.list-row:active,
 .doc-result:active,
 .doc-thumb:active,
 .vd-sticky:active,
-.sheet-close:active,
-.modal-close:active,
-.check-close:active,
-.nav-item:active,
 .nav-check:active,
 .schedule-switch:active,
 .sheet-seg button:active,
@@ -274,7 +272,7 @@ dialog.sheet::backdrop {
   opacity: 0;
 }
 dialog.sheet.is-in::backdrop {
-  opacity: var(--sheet-scrim, 1);
+  opacity: 1; /* under a finger: sheetMotion.ts */
 }
 @media (max-width: 1023px) {
   /* White continues below the sheet, so it can ride up without showing a gap. */
@@ -334,13 +332,13 @@ dialog.sheet.is-in::backdrop {
       transition: transform 0.32s var(--ease-glide);
     }
     .bottom-nav.is-away {
-      transition: transform 0.2s var(--ease-leave), visibility 0s 0.2s;
+      transition: transform 0.2s var(--ease-glide), visibility 0s 0.2s;
     }
     .check-close {
-      transition: scale 0.18s ease-out;
+      transition: scale 0.18s ease-out, opacity 0.18s ease-out;
     }
     .check-close:active {
-      scale: 0.88;
+      scale: var(--press);
       transition-duration: 0s;
     }
   }
@@ -365,10 +363,10 @@ dialog.sheet.is-in::backdrop {
   }
   .modal-backdrop.is-leaving {
     pointer-events: none;
-    animation: fade-out 0.2s ease-out both;
+    animation: fade-out 0.26s ease-out both;
   }
   .modal-backdrop.is-leaving .modal-panel {
-    animation: sink-out 0.2s var(--ease-leave) both;
+    animation: sink-out 0.26s var(--ease-glide) both;
   }
   @media (min-width: 640px) {
     .modal-panel {
@@ -425,16 +423,16 @@ dialog.sheet.is-in::backdrop {
 
   /* ---------- Folds: open softly, close quicker ---------- */
   .fold-body {
-    transition: grid-template-rows 0.24s var(--ease-glide), opacity 0.16s ease-out;
+    transition: grid-template-rows 0.2s var(--ease-glide), opacity 0.16s ease-out;
   }
   .fold.is-open .fold-body {
-    transition: grid-template-rows 0.36s var(--ease-glide), opacity 0.28s ease-out;
+    transition: grid-template-rows 0.25s var(--ease-glide), opacity 0.25s ease-out;
   }
   .fold-inner {
-    transition: padding-bottom 0.3s var(--ease-glide);
+    transition: padding-bottom 0.25s var(--ease-glide);
   }
   .chev {
-    transition: transform 0.32s var(--ease-glide), background 0.12s ease, color 0.12s ease;
+    transition: transform 0.25s var(--ease-glide), background 0.12s ease, color 0.12s ease;
   }
 
   /* ---------- Verdict: the sign and pin change smoothly after you log ---------- */
@@ -465,7 +463,7 @@ dialog.sheet.is-in::backdrop {
   .modal-close,
   .nav-icon,
   .nav-check-disc {
-    transition: scale 0.18s ease-out, transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    transition: scale 0.18s ease-out, opacity 0.18s ease-out, transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
   }
   a.list-row:active,
   .chk-choice:active,
@@ -473,7 +471,7 @@ dialog.sheet.is-in::backdrop {
   .hm-car:active,
   .ms-next:active {
     transform: none;
-    scale: 0.98;
+    scale: var(--press-card);
     transition-duration: 0s;
   }
   .hm-quick > *:active,
@@ -481,13 +479,13 @@ dialog.sheet.is-in::backdrop {
   .schedule-switch:active,
   .vd-sticky:active,
   .nav-check:active .nav-check-disc {
-    scale: 0.94;
+    scale: var(--press);
     transition-duration: 0s;
   }
   .sheet-close:active,
   .modal-close:active,
   .nav-item:active .nav-icon {
-    scale: 0.88;
+    scale: var(--press);
     transition-duration: 0s;
   }
 
@@ -516,15 +514,16 @@ dialog.sheet.is-in::backdrop {
   }
 
   @keyframes fade-in { from { opacity: 0; } }
-  @keyframes fade-out { to { opacity: 0; } }
+  /* Leaving starts from wherever it was, also halfway in (motion/leave.ts). */
+  @keyframes fade-out { from { opacity: var(--from-opacity, 1); } to { opacity: 0; } }
   @keyframes swap-in { from { opacity: 0; transform: translateY(6px); } }
   @keyframes rise-in { from { transform: translateY(100%); } }
-  @keyframes sink-out { to { transform: translateY(100%); } }
+  @keyframes sink-out { from { transform: var(--from, none); } to { transform: translateY(100%); } }
   @keyframes panel-in { from { opacity: 0; transform: scale(0.95); } }
-  @keyframes panel-leave { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.97); } }
-  @keyframes menu-in { from { opacity: 0; transform: scale(0.6); } }
-  @keyframes menu-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.8); } }
-  @keyframes toast-out { to { opacity: 0; transform: translateX(-50%) translateY(8px); } }
+  @keyframes panel-leave { from { opacity: var(--from-opacity, 1); transform: var(--from, none); } to { opacity: 0; transform: scale(0.97); } }
+  @keyframes menu-in { from { opacity: 0; transform: scale(0.92); } }
+  @keyframes menu-out { from { opacity: var(--from-opacity, 1); transform: var(--from, none); } to { opacity: 0; transform: scale(0.95); } }
+  @keyframes toast-out { from { opacity: var(--from-opacity, 1); transform: var(--from, translateX(-50%)); } to { opacity: 0; transform: translateX(-50%) translateY(8px); } }
 }
 
 /* ---------- Service / Repair / Odometer: one white thumb slides under the pick ---------- */
@@ -550,8 +549,10 @@ dialog.sheet.is-in::backdrop {
   box-shadow: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .sheet-seg::before { transition: transform 0.3s var(--ease-glide); }
-  .sheet-seg button { transition: color 0.2s ease; }
+  .sheet-seg::before,
+  .seg::before { transition: transform 0.25s var(--ease-glide); }
+  .sheet-seg button,
+  .seg-btn { transition: color 0.2s ease; }
 }
 
 /* ---------- A filtered list rearranges itself (motion/Reflow.tsx) ---------- */
@@ -677,8 +678,8 @@ dialog.sheet.is-in::backdrop {
 .sign-in.is-leaving { pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) {
   .sign-in.is-entering { animation: fade-in 0.22s ease-out; }
-  .sign-in.is-leaving { animation: si-out 0.2s ease-in both; }
-  @keyframes si-out { to { opacity: 0; } }
+  .sign-in.is-leaving { animation: si-out 0.2s ease-out both; }
+  @keyframes si-out { from { opacity: var(--from-opacity, 1); } to { opacity: 0; } }
 }
 
 /* ---------- Title bands ----------

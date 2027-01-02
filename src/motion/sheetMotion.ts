@@ -15,6 +15,57 @@ export function closesOnRelease(dy: number, height: number, v: number): boolean 
   return dy > height * FAR
 }
 
+/** A change of direction smaller than this is a finger wobbling as it lifts. */
+const TURN_PX = 4
+
+/** How fast the finger was going when it let go, in px/ms: over its last 90 ms,
+ *  but only since it last turned around. Without that, a quick flick back still
+ *  counts as going on. Held still first = 0. */
+export function letGoSpeed(trail: { at: number; t: number }[], now: number): number {
+  const last = trail[trail.length - 1]
+  if (now - last.t > 80) return 0
+  let from = last
+  for (let i = trail.length - 2; i >= 0 && last.t - trail[i].t < 90; i--) {
+    const sofar = Math.abs(from.at - last.at)
+    if (sofar >= TURN_PX && Math.abs(trail[i].at - last.at) < sofar) break
+    from = trail[i]
+  }
+  return (last.at - from.at) / Math.max(1, last.t - from.t)
+}
+
+/** The dark page behind a sheet, as dim as the sheet is far up. Moved by its
+ *  own animation: a CSS variable on the sheet would make the browser restyle
+ *  the whole form on every touch. */
+function createScrim() {
+  let move: Animation | undefined
+  let shown = 1
+  const play = (el: HTMLElement, to: number, duration: number, fill: FillMode) => {
+    move?.cancel()
+    move = undefined
+    if (!(el instanceof HTMLDialogElement)) return // the photo viewer dims itself
+    try {
+      move = el.animate([{ opacity: shown }, { opacity: to }], { pseudoElement: '::backdrop', duration, easing: 'linear', fill })
+    } catch {
+      // An old browser that can't: the page behind just stays dim.
+    }
+  }
+  return {
+    follow(el: HTMLElement, share: number) {
+      if (move?.playState !== 'paused') {
+        shown = 1
+        play(el, 0, 1000, 'both')
+        move?.pause()
+      }
+      shown = 1 - share
+      if (move) move.currentTime = share * 1000
+    },
+    settle(el: HTMLElement, to: 0 | 1, ms: number) {
+      if (prefersReducedMotion()) move?.cancel()
+      else play(el, to, ms, to ? 'none' : 'forwards')
+    },
+  }
+}
+
 /** Pulled past its top: follows less and less instead of stopping dead. */
 export function stretch(over: number): number {
   const reach = 60
@@ -45,12 +96,14 @@ interface DragOptions {
 export function createSheetDrag({ sheet, close, onGrab, leaving }: DragOptions) {
   let grab: { id: number; from: number } | null = null
   let dy = 0
-  let trail: { y: number; t: number }[] = []
+  let height = 1
+  let trail: { at: number; t: number }[] = []
+  const scrim = createScrim()
 
   function place(el: HTMLElement) {
     const at = dy >= 0 ? dy : -stretch(-dy)
     el.style.transform = `translateY(${at}px)`
-    el.style.setProperty('--sheet-scrim', String(1 - Math.max(0, at) / el.offsetHeight))
+    scrim.follow(el, Math.min(1, Math.max(0, at) / height))
   }
   function take(id: number, y: number) {
     const el = sheet()
@@ -61,7 +114,8 @@ export function createSheetDrag({ sheet, close, onGrab, leaving }: DragOptions) 
     const now = new DOMMatrixReadOnly(getComputedStyle(el).transform).m42
     grab = { id, from: y - now }
     dy = now
-    trail = [{ y, t: performance.now() }]
+    height = el.offsetHeight
+    trail = [{ at: y, t: performance.now() }]
     el.classList.add('is-in', 'is-dragging')
     place(el)
     return true
@@ -70,7 +124,7 @@ export function createSheetDrag({ sheet, close, onGrab, leaving }: DragOptions) 
     const el = sheet()
     if (!el || grab?.id !== id) return
     dy = Math.max(lowest, y - grab.from)
-    trail.push({ y, t: performance.now() })
+    trail.push({ at: y, t: performance.now() })
     if (trail.length > 12) trail.shift()
     place(el)
   }
@@ -78,18 +132,15 @@ export function createSheetDrag({ sheet, close, onGrab, leaving }: DragOptions) 
     const el = sheet()
     if (!el || grab?.id !== id) return
     grab = null
-    const last = trail[trail.length - 1]
-    const first = trail.find((p) => last.t - p.t < 90) ?? last
-    // Held still before letting go = no speed.
-    const v = performance.now() - last.t > 80 ? 0 : (last.y - first.y) / Math.max(1, last.t - first.t)
-    const goes = !cancelled && closesOnRelease(dy, el.offsetHeight, v)
-    el.style.setProperty('--sheet-ms', `${releaseMs(goes ? el.offsetHeight - dy : Math.abs(dy), goes ? v : 0)}ms`)
+    const v = letGoSpeed(trail, performance.now())
+    const goes = !cancelled && closesOnRelease(dy, height, v)
+    const ms = releaseMs(goes ? height - dy : Math.abs(dy), goes ? v : 0)
+    el.style.setProperty('--sheet-ms', `${ms}ms`)
     el.classList.remove('is-dragging')
     if (goes) close()
-    else {
-      el.style.transform = ''
-      el.style.removeProperty('--sheet-scrim')
-    }
+    else el.style.transform = ''
+    // With something typed in, close() asks first and the sheet stays.
+    scrim.settle(el, goes && !el.classList.contains('is-in') ? 0 : 1, ms)
   }
 
   return {

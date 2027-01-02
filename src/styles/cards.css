@@ -183,8 +183,10 @@ a.list-row.add-car-row {
 a.list-row {
   transition: box-shadow 0.16s ease, transform 0.16s ease;
 }
-a.list-row:hover {
-  box-shadow: var(--shadow-raised);
+@media (hover: hover) and (pointer: fine) {
+  a.list-row:hover {
+    box-shadow: var(--shadow-raised);
+  }
 }
 a.list-row:active {
   transform: scale(0.99);

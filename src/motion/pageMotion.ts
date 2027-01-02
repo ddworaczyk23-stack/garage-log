@@ -254,7 +254,7 @@ function finishEntrances(): void {
 }
 /**
  * The system already moved the page: just land in the right place. The swipe
- * showed the finished page, so the tab bar's pill, its icon and the page's own
+ * showed the finished page, so the tab bar's pill and the page's own
  * parts must not play their entrances again; that reads as a flicker.
  */
 export function placePage(toY: number, onPlaced?: () => void): void {

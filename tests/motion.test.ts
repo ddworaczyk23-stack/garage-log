@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { pageMove } from '../src/motion/route'
 import { goesBack } from '../src/motion/swipeBack'
-import { closesOnRelease, pullsSheet, releaseMs, stretch } from '../src/motion/sheetMotion'
+import { closesOnRelease, letGoSpeed, pullsSheet, releaseMs, stretch } from '../src/motion/sheetMotion'
 
 describe('which way a page moves', () => {
   it('comes in from the right going deeper and leaves the same way going back', () => {
@@ -60,6 +60,25 @@ describe('letting go of a sheet', () => {
     expect(releaseMs(400, 3)).toBeLessThan(releaseMs(400, 0.6))
     expect(releaseMs(10, 5)).toBe(140)
     expect(releaseMs(600, 0)).toBe(340)
+  })
+})
+
+describe('how fast the finger let go', () => {
+  /** One point every 8 ms. */
+  const trail = (...ats: number[]) => ats.map((at, i) => ({ at, t: i * 8 }))
+  const speed = (...ats: number[]) => letGoSpeed(trail(...ats), (ats.length - 1) * 8)
+  it('reads a steady flick', () => {
+    expect(speed(0, 8, 16, 24, 32)).toBe(1)
+  })
+  it('notices a quick flick back, however far it came', () => {
+    expect(speed(0, 20, 40, 60, 80, 100, 92, 84)).toBe(-1)
+  })
+  it('ignores a wobble as the finger lifts', () => {
+    expect(speed(0, 20, 40, 60, 80, 100, 99)).toBeGreaterThan(1)
+  })
+  it('is nothing after a rest, or for a tap', () => {
+    expect(letGoSpeed(trail(0, 40, 80), 200)).toBe(0)
+    expect(speed(5)).toBe(0)
   })
 })
 

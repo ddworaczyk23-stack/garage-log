@@ -32,9 +32,13 @@
   color: var(--on-frame-muted);
   cursor: pointer;
 }
-.vd-rename-icon:hover,
 .vd-rename-icon:focus-visible {
   color: var(--on-frame);
+}
+@media (hover: hover) and (pointer: fine) {
+  .vd-rename-icon:hover {
+    color: var(--on-frame);
+  }
 }
 .vd-rename-icon svg {
   width: 18px;

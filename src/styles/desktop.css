@@ -85,9 +85,11 @@
     font-weight: 600;
     transition: background 0.15s ease, color 0.15s ease;
   }
-  .nav-item:hover {
-    background: var(--bg-inset);
-    color: var(--text);
+  @media (hover: hover) and (pointer: fine) {
+    .nav-item:hover {
+      background: var(--bg-inset);
+      color: var(--text);
+    }
   }
   .nav-item.is-active {
     background: var(--accent-tint);
@@ -124,8 +126,10 @@
   .nav-check.is-active {
     color: var(--accent-text);
   }
-  .nav-check:hover {
-    background: var(--sig-blue);
+  @media (hover: hover) and (pointer: fine) {
+    .nav-check:hover {
+      background: var(--sig-blue);
+    }
   }
   .nav-check-disc {
     width: auto;
@@ -226,24 +230,9 @@
    wider measure; touch keeps big targets and no latching hover states.
    ========================================================================= */
 
-/* --- Touch: neutralize desktop hover affordances ---
-   On a touch device :hover latches after a tap and stays until you press
-   something else, so the lift/elevation sticks on the row you just tapped and
-   reads as selected. These are mouse affordances; :active still gives touch its
-   own press feedback, so nothing is lost here. */
-@media (hover: none) {
-  .btn:hover,
-  a.list-row:hover {
-    transform: none;
-  }
-  .doc-result:hover {
-    box-shadow: var(--shadow-card);
-  }
-  .chk-choice:hover {
-    border-color: var(--border);
-    box-shadow: none;
-  }
-}
+/* Touch: :hover sticks after a tap until you press something else, and reads
+   as selected. So every hover style sits in a (hover: hover) and
+   (pointer: fine) block, next to the rule it changes. */
 
 @media (min-width: 1024px) {
   /* Cards here are 350–550px wide rather than a phone's ~343px; the mobile
