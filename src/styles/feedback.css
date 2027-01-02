@@ -157,9 +157,13 @@
   width: 100%;
   height: 100%;
 }
-.infotip-btn:hover,
 .infotip-btn:focus-visible {
   color: var(--accent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .infotip-btn:hover {
+    color: var(--accent);
+  }
 }
 .infotip-pop {
   position: absolute;

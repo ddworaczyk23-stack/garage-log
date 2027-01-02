@@ -279,8 +279,10 @@
   cursor: pointer;
 }
 .page-header .hm-quick > a:not(.btn) { color: var(--on-frame); }
-.hm-quick > *:hover,
 .hm-quick > .is-on { background: rgba(255, 255, 255, 0.18); }
+@media (hover: hover) and (pointer: fine) {
+  .hm-quick > *:hover { background: rgba(255, 255, 255, 0.18); }
+}
 .hm-quick svg { width: 20px; height: 20px; color: var(--on-frame-accent); }
 .hm-pick {
   display: flex;
@@ -398,7 +400,9 @@
 /* Delete lives at the end of the edit form, not on every row. */
 .form-delete { margin-top: 4px; }
 .btn.btn-delete { background: var(--danger-tint); color: var(--danger); }
-.btn.btn-delete:hover { background: color-mix(in srgb, var(--danger) 18%, transparent); }
+@media (hover: hover) and (pointer: fine) {
+  .btn.btn-delete:hover { background: color-mix(in srgb, var(--danger) 18%, transparent); }
+}
 .form-delete .confirm-inline,
 .settings-actions .confirm-inline { display: flex; gap: 10px; }
 .form-delete .confirm-inline > *,

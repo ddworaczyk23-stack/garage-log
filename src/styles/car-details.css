@@ -21,8 +21,10 @@
   overflow: hidden;
   transition: box-shadow 0.16s ease;
 }
-.doc-thumb:hover {
-  box-shadow: var(--shadow-card);
+@media (hover: hover) and (pointer: fine) {
+  .doc-thumb:hover {
+    box-shadow: var(--shadow-card);
+  }
 }
 .doc-thumb img {
   width: 100%;
@@ -83,8 +85,10 @@
   position: absolute;
   inset: -8px;
 }
-.doc-remove-btn:hover {
-  background: var(--sig-red);
+@media (hover: hover) and (pointer: fine) {
+  .doc-remove-btn:hover {
+    background: var(--sig-red);
+  }
 }
 
 /* ---------- Detail view ---------- */

@@ -20,9 +20,11 @@
 .list-row-link span {
   color: var(--accent);
 }
-.list-row-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) and (pointer: fine) {
+  .list-row-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 .sd-status-row {
   display: flex;

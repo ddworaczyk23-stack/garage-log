@@ -58,8 +58,10 @@
   font-size: inherit;
   transition: box-shadow 0.16s ease, transform 0.16s ease;
 }
-.doc-result:hover {
-  box-shadow: var(--shadow-raised);
+@media (hover: hover) and (pointer: fine) {
+  .doc-result:hover {
+    box-shadow: var(--shadow-raised);
+  }
 }
 .doc-result:active {
   transform: scale(0.99);
@@ -191,9 +193,11 @@
   align-items: center;
   justify-content: center;
 }
-.modal-close:hover {
-  background: rgb(var(--ink) / 0.13);
-  color: var(--text);
+@media (hover: hover) and (pointer: fine) {
+  .modal-close:hover {
+    background: rgb(var(--ink) / 0.13);
+    color: var(--text);
+  }
 }
 .modal-preview {
   display: flex;

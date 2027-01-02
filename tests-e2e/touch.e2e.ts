@@ -7,7 +7,7 @@ import { addCar, daysAgo, expect, logForm, openCar, photos, save, tab, test } fr
 test.use({ contextOptions: { reducedMotion: 'no-preference' } })
 
 /** Drag one finger from a point straight down (or up, if `by` is negative). */
-async function drag(page: Page, x: number, y: number, by: number, { steps = 12, hold = 0 } = {}) {
+async function drag(page: Page, x: number, y: number, by: number, { steps = 12, hold = 0, back = 0 } = {}) {
   const cdp = await page.context().newCDPSession(page)
   const at = (now: number) => [{ x, y: now, id: 1 }]
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(y) })
@@ -15,7 +15,9 @@ async function drag(page: Page, x: number, y: number, by: number, { steps = 12, 
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(y + (by * i) / steps) })
     await page.waitForTimeout(16)
   }
-  await page.waitForTimeout(hold)
+  // A quick flick the other way, right before letting go.
+  if (back) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(y + by - back) })
+  if (hold) await page.waitForTimeout(hold)
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
 }
 
@@ -55,8 +57,15 @@ test('the log form can be pulled shut from anywhere, but not by accident', async
   await expect(sheet(page)).toBeVisible()
   expect(await sheet(page).evaluate((el) => el.style.transform)).toBe('')
 
-  // From the top, a long pull closes it.
+  // From the top, a long pull that is flicked back up at the end stays open,
+  // and the page behind is dim again. (The speed itself: motion.test.ts.)
   await body.evaluate((el) => (el.scrollTop = 0))
+  await drag(page, spot.x, spot.y, 380, { steps: 6, back: 24 })
+  await page.waitForTimeout(450)
+  await expect(sheet(page)).toBeVisible()
+  expect(await sheet(page).evaluate((el) => getComputedStyle(el, '::backdrop').opacity)).toBe('1')
+
+  // Without the flick back, it closes.
   await drag(page, spot.x, spot.y, 380)
   await expect(sheet(page)).toHaveCount(0)
 

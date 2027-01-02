@@ -1,6 +1,6 @@
 import { endMove, GLIDE, headerRides, pageScroll, picture, placePage, SLIDE_MAX_WIDTH } from './pageMotion'
 import { keepLightInStep } from './light'
-import { releaseMs } from './sheetMotion'
+import { letGoSpeed, releaseMs } from './sheetMotion'
 import { inCheck } from './route'
 import { prefersReducedMotion } from './still'
 
@@ -207,14 +207,11 @@ export function trackSwipeBack(): () => void {
     const { mode, trail, target, page, dx, pic } = touch
     touch = null
     const cancelled = e.type === 'touchcancel'
-    const last = trail[trail.length - 1]
-    const first = trail.find((p) => last.t - p.t < 90) ?? last
-    const still = performance.now() - last.t > 80
-    const speed = (a: number, b: number) => (still ? 0 : (b - a) / Math.max(1, last.t - first.t))
+    const speed = (axis: 'x' | 'y') => letGoSpeed(trail.map((p) => ({ at: p[axis], t: p.t })), performance.now())
     if (mode === 'wait') {
       if (!cancelled) target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }))
     } else if (mode === 'scroll') {
-      let v = cancelled ? 0 : speed(last.y, first.y)
+      let v = cancelled ? 0 : -speed('y')
       let before = performance.now()
       const glide = (now: number) => {
         const ms = Math.min(32, now - before)
@@ -225,7 +222,7 @@ export function trackSwipeBack(): () => void {
       }
       if (Math.abs(v) > 0.1) coast = requestAnimationFrame(glide)
     } else {
-      const v = speed(first.x, last.x)
+      const v = speed('x')
       const back = !cancelled && goesBack(dx, innerWidth, v)
       busy = true
       page!.release(dx, v, back, () => {

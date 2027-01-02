@@ -196,7 +196,6 @@ export function Sheet({
       return
     }
     // A swipe may have left the panel part way down.
-    ref.current?.style.removeProperty('--sheet-scrim')
     if (ref.current) ref.current.style.transform = ''
     setAsking(true)
   }
@@ -236,7 +235,6 @@ export function Sheet({
     window.setTimeout(finish, 450)
     // From wherever a swipe left it, on down and away.
     dialog.style.transform = ''
-    dialog.style.removeProperty('--sheet-scrim')
     dialog.classList.remove('is-in')
   }
   const closeRef = useRef(requestClose)
