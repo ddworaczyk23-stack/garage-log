@@ -1,5 +1,6 @@
 import { Component, type ComponentChildren } from 'preact'
 import { useEffect, useId, useRef, useState } from 'preact/hooks'
+import { ErrorDetails, WarningIcon } from './ErrorDetails'
 import { RingCheck } from './motion/RingCheck'
 import { foldAway, useLeave } from '../motion/leave'
 import { createSheetDrag, glideHeight } from '../motion/sheetMotion'
@@ -618,14 +619,13 @@ export class ErrorBoundary extends Component<{ children: ComponentChildren }, { 
     if (this.state.error) {
       return (
         <div class="empty-state">
-          <span class="empty-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 2.8 20h18.4zM12 10v4.5M12 17.3v.1" /></svg>
-          </span>
+          <WarningIcon />
           <p class="empty-title">Something went wrong</p>
           <p class="muted small">This screen hit an unexpected error and couldn't load.</p>
           <button class="btn" type="button" onClick={() => this.setState({ error: null })}>
             Try again
           </button>
+          <ErrorDetails error={this.state.error} />
         </div>
       )
     }

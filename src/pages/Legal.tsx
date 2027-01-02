@@ -1,14 +1,12 @@
 import type { ComponentChildren } from 'preact'
 import { PageHeader } from '../components/ui'
+import { CONTACT } from '../domain/contact'
 
 // The privacy policy and the terms. Plain words, and every line must match what
 // the code does: change what Coast stores or sends, and change this page too,
 // with its date.
 
-const UPDATED = 'January 1, 2027'
-
-/** Where people write about privacy or to have an account deleted. */
-const CONTACT = 'coastcarapp@gmail.com'
+const UPDATED = 'January 2, 2027'
 
 function Box({ title, children }: { title: string; children: ComponentChildren }) {
   return (
@@ -60,6 +58,8 @@ export function Privacy() {
           <li>
             <strong>Sync, if you sign in.</strong> Your email address and everything you've entered, photos and files
             included, are stored by <a href="https://dexie.org/privacy">Dexie Cloud</a>, on servers in the United States.
+            About once a month, the person who runs Coast also saves a private copy of the synced data on their own
+            computer, in case the sync service loses it. Copies are deleted after about six months.
           </li>
           <li>
             <strong>Notifications, if you turn them on.</strong> Coast's server, run on Cloudflare, keeps the address your
@@ -103,7 +103,7 @@ export function Privacy() {
             <strong>Live calendar:</strong> Add reminders to Calendar, Stop sharing. Do this before you remove Coast. A
             calendar you leave on stays on the server.
           </li>
-          <li><strong>Your sync account:</strong> write to <Contact /> and ask for it to be deleted. Signing out only clears this device.</li>
+          <li><strong>Your sync account:</strong> write to <Contact /> and ask for it to be deleted. Signing out only clears this device. Monthly copies that still hold it are deleted within about six months.</li>
           <li><strong>Everything on this device:</strong> delete Coast's site data in your browser settings. Without sync or a backup, it can't be brought back.</li>
         </ul>
       </Box>

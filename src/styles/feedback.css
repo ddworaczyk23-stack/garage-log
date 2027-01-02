@@ -235,6 +235,39 @@
   color: var(--text);
 }
 
+/* "Copy error details", under Try again on the error screens. */
+.error-details {
+  width: 100%;
+  max-width: 420px;
+  margin-top: 8px;
+}
+.error-details p:empty {
+  display: none;
+}
+.error-details a {
+  color: var(--accent);
+}
+.error-details details {
+  margin-top: 4px;
+}
+.error-details summary {
+  padding: 12px 0;
+  cursor: pointer;
+}
+.error-details pre {
+  margin: 0;
+  padding: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  text-align: left;
+  font-size: 0.875rem;
+  color: var(--text);
+  background: var(--bg-inset);
+  border-radius: 10px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 /* Inline two-step confirmation (ConfirmButton). */
 .confirm-inline {
   display: inline-flex;
