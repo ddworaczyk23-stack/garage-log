@@ -74,9 +74,18 @@ export function inspect(ndjson, blobBytes) {
 
 const escapeXml = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
+// Node's folder can carry its version number (nvm), so an update would leave the
+// job pointing at nothing, silently. This falls back to any node on the Mac, and
+// says so when there is none.
+const START = `for n in "$1" "$HOME"/.nvm/versions/node/*/bin/node /opt/homebrew/bin/node /usr/local/bin/node; do
+  if [ -x "$n" ]; then PATH="$(dirname "$n"):/usr/bin:/bin:/usr/sbin:/sbin" exec "$n" "$2" auto "$3"; fi
+done
+osascript -e 'display notification "The monthly copy of the sync data needs Node, and it was not found." with title "Coast backup"'
+exit 1`
+
 /** Looks once a day and at sign-in, so a Mac that was off on the 1st still gets its copy. */
-export function agentPlist({ node, script, repo, log, path }) {
-  const args = [node, script, 'auto', repo].map((a) => `    <string>${escapeXml(a)}</string>`).join('\n')
+export function agentPlist({ node, script, repo, log }) {
+  const args = ['/bin/sh', '-c', START, 'coast', node, script, repo].map((a) => `    <string>${escapeXml(a)}</string>`).join('\n')
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -87,11 +96,6 @@ export function agentPlist({ node, script, repo, log, path }) {
   <array>
 ${args}
   </array>
-  <key>EnvironmentVariables</key>
-  <dict>
-    <key>PATH</key>
-    <string>${escapeXml(path)}</string>
-  </dict>
   <key>StartCalendarInterval</key>
   <dict>
     <key>Hour</key>
@@ -114,7 +118,7 @@ const names = () => (existsSync(COPIES) ? readdirSync(COPIES) : [])
 
 function exportTo(file, repo) {
   for (const needed of ['dexie-cloud.json', 'dexie-cloud.key']) {
-    if (!existsSync(join(repo, needed))) throw new Error(`${needed} is missing from ${repo}. Run: npx dexie-cloud connect`)
+    if (!existsSync(join(repo, needed))) throw new Error(`${needed} is missing from ${repo}. Run this there: npx dexie-cloud connect https://zcrqdxpc7.dexie.cloud`)
   }
   return new Promise((done, fail) => {
     // No keyboard input: with a bad key the tool would wait for an emailed code.
@@ -186,12 +190,10 @@ function install(repo) {
   mkdirSync(home, { recursive: true })
   const script = join(home, 'sync-backup.mjs')
   copyFileSync(fileURLToPath(import.meta.url), script)
-  // The name on the PATH, not the versioned file behind it, which an update removes.
   const node = execFileSync('which', ['node'], { encoding: 'utf8' }).trim()
-  const path = [...new Set([dirname(node), '/usr/local/bin', '/usr/bin', '/bin', '/usr/sbin', '/sbin'])].join(':')
   mkdirSync(dirname(AGENT), { recursive: true })
   stop()
-  writeFileSync(AGENT, agentPlist({ node, script, repo, log: join(home, 'last-run.log'), path }))
+  writeFileSync(AGENT, agentPlist({ node, script, repo, log: join(home, 'last-run.log') }))
   execFileSync('launchctl', ['bootstrap', `gui/${process.getuid()}`, AGENT])
   console.log(`On. A copy is made once a month in ${COPIES}`)
 }

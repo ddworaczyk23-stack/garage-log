@@ -1,3 +1,7 @@
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, it } from 'vitest'
 // @ts-expect-error plain JS script, no types
 import { KEEP_DAYS, agentPlist, copiesIn, copyName, expired, inspect, isDue } from '../scripts/sync-backup.mjs'
@@ -33,7 +37,17 @@ it('removes only old copies, never the newest or a file that is not a copy', () 
 })
 
 it('writes a schedule that survives odd characters in a folder name', () => {
-  const plist = agentPlist({ node: '/bin/node', script: '/a & b/s.mjs', repo: '/r', log: '/l', path: '/bin' })
+  const plist = agentPlist({ node: '/bin/node', script: '/a & b/s.mjs', repo: '/r', log: '/l' })
   expect(plist).toContain('<string>/a &amp; b/s.mjs</string>')
-  expect(plist).toContain('<string>auto</string>')
+})
+
+it('still starts after an update moves Node to another folder', () => {
+  const home = mkdtempSync(join(tmpdir(), 'coast-'))
+  const bin = join(home, '.nvm/versions/node/v99.0.0/bin')
+  mkdirSync(bin, { recursive: true })
+  writeFileSync(join(bin, 'node'), '#!/bin/sh\necho "$@"', { mode: 0o755 })
+  const plist: string = agentPlist({ node: '/gone/node', script: '/s.mjs', repo: '/my repo', log: '/l' })
+  const plain = (x: string) => x.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+  const [cmd, ...args] = [...plist.split('ProgramArguments')[1].split('</array>')[0].matchAll(/<string>([^<]*)<\/string>/g)].map((m) => plain(m[1]))
+  expect(execFileSync(cmd, args, { env: { HOME: home, PATH: '/usr/bin:/bin' }, encoding: 'utf8' })).toBe('/s.mjs auto /my repo\n')
 })

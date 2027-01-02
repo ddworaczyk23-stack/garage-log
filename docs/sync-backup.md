@@ -11,7 +11,10 @@ shared folder.
 ## Commands
 
 Run these from the `garage-log` folder. They need `dexie-cloud.json` and
-`dexie-cloud.key` there, and they only read from the sync service.
+`dexie-cloud.key` there, and they only read from the sync service. On a computer
+without those two files, run this once in the folder and type the code it emails
+to the database's owner:
+`npx dexie-cloud connect https://zcrqdxpc7.dexie.cloud`
 
 ```
 npm run sync-backup                 make a copy now
