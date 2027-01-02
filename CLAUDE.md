@@ -169,6 +169,17 @@ sync activates only when `VITE_DEXIE_CLOUD_URL` is present at build time.
   PowerShell execution-policy block), or `Set-ExecutionPolicy -Scope Process
   -ExecutionPolicy Bypass` for the session.
 
+## Design skills (`.claude/skills/`)
+
+Emil Kowalski's advice on motion and touch (MIT, copied unchanged from
+github.com/emilkowalski/skills, commit `f5ea3bc`). Advice only: where one
+disagrees with `DESIGN.md`, `DESIGN.md` wins.
+
+- `emil-design-eng`: building or polishing one animation, button or popup.
+- `improve-animations`: reviewing or auditing the motion already here.
+- `gestures`: anything a finger drags, like the sheets and swipe back.
+- `mobile-native`: making the web app feel installed on a phone.
+
 ## Working with Codex
 
 This repo is worked on with both Claude Code and Codex. `AGENTS.md` is
