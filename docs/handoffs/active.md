@@ -13,6 +13,10 @@ aggressively, every time.
 
 ## Open
 
+- **Monthly copy of the sync data (2027-01-02).** After the merge: on David's Mac
+  run `npm run sync-backup`, check the counts, then `npm run sync-backup -- install`.
+  Putting a copy back is not tried yet. Then delete this entry.
+
 - **Privacy, terms, 404 page, visit counter (2027-01-01).** After the merge:
   apply `worker/push` migration 0004 and deploy the push Worker
   (`docs/worker-updates.md`); until then visits fail quietly and aren't counted.

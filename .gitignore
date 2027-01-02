@@ -17,3 +17,7 @@ dexie-cloud.key
 
 # Pictures from failed end-to-end tests.
 tests-e2e/results/
+
+# Copies of the sync data (npm run sync-backup) hold other people's records.
+coast-sync-*.zip
+zcrqdxpc7-*.zip

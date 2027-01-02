@@ -164,6 +164,9 @@ sync activates only when `VITE_DEXIE_CLOUD_URL` is present at build time.
 - **End-user management is NOT in the CLI** — use **https://manager.dexie.cloud**
   (admin email). Promote users evaluation→production there (evaluation sync stops
   after ~30 active sync-days). CLI `authorize`/`clients` are for API admins.
+- **Monthly copy:** `npm run sync-backup` saves and checks a private copy on David's
+  Mac (`docs/sync-backup.md`). Copies hold other people's records: never in this
+  public repo. Retention is promised in `src/pages/Legal.tsx`.
 - **Free tier:** 3 production users, 100 MB, 10 DBs, 10 connections, 20 req/s.
 - **Windows:** call the CLI as `npx.cmd dexie-cloud …` (bare `npx` hits the
   PowerShell execution-policy block), or `Set-ExecutionPolicy -Scope Process
